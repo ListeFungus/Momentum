@@ -43,3 +43,53 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`; the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+
+## Momentum development workflow
+
+GitHub Issues are the canonical backlog and work-status source. Existing
+planning/test documents remain the source of detailed requirements and decisions,
+not a second actively maintained issue list. Preserve original IDs (e.g. N06,
+#014) in the issue body; they are not GitHub issue numbers.
+
+Issue structure:
+- Concise descriptive title, followed by short problem/current situation and
+  desired outcome.
+- After a separator: original reference, confirmed requirements, technical
+  boundaries, open questions, acceptance criteria and links to source documents.
+- Distinguish user observation, confirmed defect, proposed solution, implementation
+  and device acceptance. Do not silently drop confirmed requirements.
+
+Labels: use one main kind (bug, improvement, feature, concept, technical,
+documentation), relevant `area: ...` labels and the existing triage roles.
+Large work uses a parent issue (`epic`) and linked sub-issues as needed.
+A concept or a backlog entry is not permission to implement. Only apply
+`ready-for-agent` after scope and acceptance are clear and approved.
+
+Planning target: one linked Project **Momentum – Development**, with priority
+(P0 critical, P1 high, P2 normal, P3 low, unassessed), effort (XS–XL, open)
+and workflow (Backlog, In Planung, Umsetzungsbereit, In Umsetzung, Bereit zur
+Abnahme, Abgeschlossen). Use the actual project field values as the canonical
+priority/status once set up. Until then `priority:`, `status:` and `target:`
+labels preserve imported information. After migration, do not maintain two
+independent priority/status lists. Keep triage labels for agent readiness.
+
+Milestones (proposed scope, not fixed release dates): M01 Stabilisierung,
+M02 Tasks & Habits Erweiterungen, M03 Erster Store-Release, M04 Cloud & Sync,
+M05 Workout Tracker MVP. Leave unplanned ideas without a milestone. Use native
+milestones as the canonical target when available, not target labels.
+
+An issue remains open until the required acceptance is complete; implementation
+alone is not device acceptance. Link PRs and relevant test evidence. Do not use
+automatic closing keywords for items still awaiting manual acceptance.
+
+One-time setup: [setup_github_project.py](../../scripts/setup_github_project.py)
+creates or reuses labels, native milestones and the linked Project using an
+authorized local GitHub CLI account. Run from the repository root with
+`python3 scripts/setup_github_project.py`. If project permissions are missing,
+the owner may authorize them using `gh auth refresh -s project`.
+Existing project items are not reset. The script does not change application
+code, create duplicate issues or close issues. Custom views and auto-add
+workflow are configured in the GitHub Project UI. Hide the default Status
+field and use Bearbeitungsstand for the custom board; configure automatic
+completion consistently if used. Create views for open issues, bug,
+improvement, feature, concept, current milestone, board and roadmap.

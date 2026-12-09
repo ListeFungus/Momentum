@@ -10,6 +10,62 @@ import 'package:momentum/features/calendar/presentation/calendar_timeline.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 
 void main() {
+  testWidgets('Tag zu Monat aktualisiert die Ansicht sofort', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final today = DateTime(2026, 10, 21);
+    final tasks = AufgabenRepository(db, now: () => today);
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => tasks.createTask(
+        name: 'Monatstermin',
+        beschreibung: '',
+        erfassungsmodus: 'checkbox',
+        projectId: null,
+        taskType: 'task',
+        recurrence: 'none',
+        dueDate: DateTime(2026, 10, 22),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CalendarScreen(tasks: tasks, projects: ProjectRepository(db)),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tag'));
+    await tester.pump();
+    await tester.tap(find.text('Monat'));
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Monat'))
+          .selected,
+      isTrue,
+    );
+    expect(find.text('21.10.2026'), findsOneWidget);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    final dayCard = find.ancestor(
+      of: find.text('22'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(of: dayCard, matching: find.text('1')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets(
     'Kalender zeigt vier Ansichten, persistente Filter und schreibfreie Details',
     (tester) async {

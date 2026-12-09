@@ -201,7 +201,7 @@ class _TaskValueBundleCreateScreenState
                     labelText: 'Zuordnung der Teilwerte',
                     border: OutlineInputBorder(),
                     helperText:
-                        'Für Schlaf kann der erste Wert vom Vortag kommen.',
+                        'Für Fasten oder Schlaf kann der erste Wert vom Vortag kommen.',
                   ),
                   items: const [
                     DropdownMenuItem(

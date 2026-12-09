@@ -73,8 +73,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
   );
   Future<void> _settings() async {
-    await repository.saveSettings(filter, view);
-    if (mounted) _reload();
+    _reload();
+    try {
+      await repository.saveSettings(filter, view);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Kalendereinstellungen konnten nicht gespeichert werden.',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   void _step(int direction) {
@@ -273,7 +285,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     padding: const EdgeInsets.all(4),
     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: 7,
-        childAspectRatio: .55,
+      childAspectRatio: .55,
     ),
     itemCount: 42,
     itemBuilder: (context, index) {
@@ -410,6 +422,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
         Expanded(
           child: StreamBuilder<CalendarRange>(
+            key: ObjectKey(stream),
             stream: stream,
             builder: (context, snapshot) {
               if (snapshot.hasError) {

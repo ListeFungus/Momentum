@@ -118,19 +118,10 @@ class TaskInstanceScheduler {
     required String? taskType,
   }) async {
     final cutoffDate = _dateOnly(referenceDate);
-    final query = _database.select(_database.taskEntries).join([
-      innerJoin(
-        _database.aufgaben,
-        _database.aufgaben.id.equalsExp(_database.taskEntries.taskId),
-      ),
-    ])..where(
-      _database.aufgaben.isActive.equals(true) &
-          _database.aufgaben.trashedAt.isNull() &
-          _database.taskEntries.status.equals(TaskEntryStatus.pending) &
-          _database.taskEntries.scheduledDate.isSmallerThanValue(cutoffDate),
+    final rows = await _pendingEntriesForPolicy(
+      cutoffDate: cutoffDate,
+      policy: MissedPolicy.direct,
     );
-
-    final rows = await query.get();
     if (rows.isEmpty) {
       return 0;
     }
@@ -178,19 +169,10 @@ class TaskInstanceScheduler {
     required String? taskType,
   }) async {
     final cutoffDate = _dateOnly(referenceDate);
-    final query = _database.select(_database.taskEntries).join([
-      innerJoin(
-        _database.aufgaben,
-        _database.aufgaben.id.equalsExp(_database.taskEntries.taskId),
-      ),
-    ])..where(
-      _database.aufgaben.isActive.equals(true) &
-          _database.aufgaben.trashedAt.isNull() &
-          _database.taskEntries.status.equals(TaskEntryStatus.pending) &
-          _database.taskEntries.scheduledDate.isSmallerThanValue(cutoffDate),
+    final rows = await _pendingEntriesForPolicy(
+      cutoffDate: cutoffDate,
+      policy: MissedPolicy.buffer,
     );
-
-    final rows = await query.get();
     if (rows.isEmpty) {
       return 0;
     }
@@ -249,83 +231,101 @@ class TaskInstanceScheduler {
     required String? taskType,
   }) async {
     final cutoffDate = _dateOnly(referenceDate);
-    final taskQuery = _database.select(_database.aufgaben)
-      ..where((task) => task.isActive.equals(true) & task.trashedAt.isNull());
-
-    final tasks = await taskQuery.get();
+    final rows = await _pendingEntriesForPolicy(
+      cutoffDate: cutoffDate,
+      policy: MissedPolicy.carryover,
+      includeCutoff: true,
+      plannedOnly: true,
+    );
     var updatedCount = 0;
+    final groups = <String, List<(TaskEntry, Aufgabe)>>{};
+    for (final row in rows) {
+      final task = row.readTable(_database.aufgaben);
+      final entry = row.readTable(_database.taskEntries);
+      final historicalTask = await _definitionResolver.taskForEntry(
+        task,
+        entry,
+      );
+      if (historicalTask.missedPolicy != MissedPolicy.carryover) continue;
+      final key =
+          '${task.id}:${historicalTask.maxCarryoverCount}:'
+          '${historicalTask.missedConsequence}';
+      groups.putIfAbsent(key, () => <(TaskEntry, Aufgabe)>[]).add((
+        entry,
+        historicalTask,
+      ));
+    }
 
-    for (final task in tasks) {
-      final pendingEntries =
-          await (_database.select(_database.taskEntries)
-                ..where(
-                  (entry) =>
-                      entry.taskId.equals(task.id) &
-                      entry.status.equals(TaskEntryStatus.pending) &
-                      entry.planningOrigin.equals(
-                        TaskEntryPlanningOrigin.planned,
-                      ) &
-                      entry.scheduledDate.isSmallerOrEqualValue(cutoffDate),
-                )
-                ..orderBy([(entry) => OrderingTerm.asc(entry.scheduledDate)]))
-              .get();
-
-      final groups = <String, List<(TaskEntry, Aufgabe)>>{};
-      for (final entry in pendingEntries) {
-        final historicalTask = await _definitionResolver.taskForEntry(
-          task,
-          entry,
-        );
-        if (historicalTask.missedPolicy != MissedPolicy.carryover) {
-          continue;
-        }
-        final key =
-            '${historicalTask.maxCarryoverCount}:'
-            '${historicalTask.missedConsequence}';
-        groups.putIfAbsent(key, () => <(TaskEntry, Aufgabe)>[]).add((
-          entry,
-          historicalTask,
-        ));
+    for (final group in groups.values) {
+      final rule = group.first.$2;
+      final overflowCount = group.length - rule.maxCarryoverCount;
+      if (overflowCount <= 0) {
+        continue;
       }
+      final now = _now();
+      final status =
+          rule.missedConsequence == MissedConsequence.keepNeutral
+              ? TaskEntryStatus.noEntry
+              : TaskEntryStatus.failure;
 
-      for (final group in groups.values) {
-        final rule = group.first.$2;
-        final overflowCount = group.length - rule.maxCarryoverCount;
-        if (overflowCount <= 0) {
-          continue;
-        }
-        final now = _now();
-        final status =
-            rule.missedConsequence == MissedConsequence.keepNeutral
-                ? TaskEntryStatus.noEntry
-                : TaskEntryStatus.failure;
-
-        for (final pair in group.take(overflowCount)) {
-          if (taskType != null && pair.$2.taskType != taskType) continue;
-          final entry = pair.$1;
-          await (_database.update(_database.taskEntries)
-            ..where((candidate) => candidate.id.equals(entry.id))).write(
-            TaskEntriesCompanion(
-              status: Value(status),
-              updatedAt: Value(now),
-              respondedAt: const Value(null),
-              finalizedAt: Value(now),
-              effectiveAt: Value(cutoffDate),
-              resolutionOrigin: const Value(
-                TaskEntryResolutionOrigin.automatic,
-              ),
-              appliedMissedPolicy: const Value(MissedPolicy.carryover),
-              appliedMissedConsequence: Value(rule.missedConsequence),
-              checkboxValue: const Value(null),
-              revision: Value(entry.revision + 1),
-            ),
-          );
-          updatedCount++;
-        }
+      for (final pair in group.take(overflowCount)) {
+        if (taskType != null && pair.$2.taskType != taskType) continue;
+        final entry = pair.$1;
+        await (_database.update(_database.taskEntries)
+          ..where((candidate) => candidate.id.equals(entry.id))).write(
+          TaskEntriesCompanion(
+            status: Value(status),
+            updatedAt: Value(now),
+            respondedAt: const Value(null),
+            finalizedAt: Value(now),
+            effectiveAt: Value(cutoffDate),
+            resolutionOrigin: const Value(TaskEntryResolutionOrigin.automatic),
+            appliedMissedPolicy: const Value(MissedPolicy.carryover),
+            appliedMissedConsequence: Value(rule.missedConsequence),
+            checkboxValue: const Value(null),
+            revision: Value(entry.revision + 1),
+          ),
+        );
+        updatedCount++;
       }
     }
 
     return updatedCount;
+  }
+
+  Future<List<TypedResult>> _pendingEntriesForPolicy({
+    required DateTime cutoffDate,
+    required String policy,
+    bool includeCutoff = false,
+    bool plannedOnly = false,
+  }) {
+    final entries = _database.taskEntries;
+    final versions = _database.taskDefinitionVersions;
+    final query = _database.select(entries).join([
+      innerJoin(
+        _database.aufgaben,
+        _database.aufgaben.id.equalsExp(entries.taskId),
+      ),
+      leftOuterJoin(
+        versions,
+        versions.id.equalsExp(entries.taskDefinitionVersionId),
+      ),
+    ])..where(
+      _database.aufgaben.isActive.equals(true) &
+          _database.aufgaben.trashedAt.isNull() &
+          entries.status.equals(TaskEntryStatus.pending) &
+          (includeCutoff
+              ? entries.scheduledDate.isSmallerOrEqualValue(cutoffDate)
+              : entries.scheduledDate.isSmallerThanValue(cutoffDate)) &
+          (versions.missedPolicy.equals(policy) | versions.id.isNull()) &
+          (plannedOnly
+              ? entries.planningOrigin.equals(TaskEntryPlanningOrigin.planned)
+              : const Constant(true)),
+    );
+    if (includeCutoff) {
+      query.orderBy([OrderingTerm.asc(entries.scheduledDate)]);
+    }
+    return query.get();
   }
 
   Future<bool> isDueOnDate(

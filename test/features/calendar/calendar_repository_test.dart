@@ -63,6 +63,19 @@ void main() {
               .toList(),
   });
 
+  test(
+    'Kalenderansicht kann mehrfach gewechselt und gespeichert werden',
+    () async {
+      await calendar.saveSettings(const CalendarFilter(), 'day');
+      await calendar.saveSettings(const CalendarFilter(), 'month');
+
+      final saved = await calendar.settings();
+      expect(saved?.id, 1);
+      expect(saved?.view, 'month');
+      expect(await db.select(db.calendarSettings).get(), hasLength(1));
+    },
+  );
+
   test('Erste historische Notiz übernimmt damalige Planungszeit', () async {
     final yesterday = calendarAddDays(today, -1);
     await tasks.createTask(

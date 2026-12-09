@@ -312,7 +312,12 @@ String _formatCalculation(TaskValueBundleForDate bundle) {
   final calculation = bundle.calculation;
 
   if (calculation == null) {
-    return bundle.isPartial ? 'Zweiter Wert fehlt noch' : 'Noch kein Ergebnis';
+    if (bundle.isPartial) {
+      return bundle.firstTask.entryValue == null
+          ? 'Erster Wert fehlt noch'
+          : 'Zweiter Wert fehlt noch';
+    }
+    return 'Noch kein Ergebnis';
   }
 
   if (calculation.valueType == TaskValueType.duration) {

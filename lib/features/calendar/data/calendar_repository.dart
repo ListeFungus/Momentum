@@ -17,6 +17,7 @@ class CalendarRepository {
       .into(database.calendarSettings)
       .insertOnConflictUpdate(
         CalendarSettingsCompanion.insert(
+          id: const Value(1),
           showTasks: Value(filter.tasks),
           showHabits: Value(filter.habits),
           showTrackers: Value(filter.trackers),

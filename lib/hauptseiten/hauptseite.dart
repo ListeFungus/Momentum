@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 import 'package:momentum/features/calendar/presentation/calendar_screen.dart';
 import 'package:momentum/core/settings/options_screen.dart';
@@ -7,11 +8,15 @@ import 'package:momentum/core/backup/backup_screen.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgabe_hinzufuegen_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgaben_screen.dart';
+import 'package:momentum/features/aufgaben/presentation/completed_one_time_tasks_screen.dart';
+import 'package:momentum/features/aufgaben/presentation/one_time_task_collection_analytics_screen.dart';
+import 'package:momentum/features/aufgaben/presentation/task_lifecycle_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_creation_mode.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 import 'package:momentum/features/projekte/presentation/project_create_screen.dart';
 import 'package:momentum/features/projekte/presentation/projects_screen.dart';
-import 'package:momentum/widgets/expandable_floating_action_button.dart';
+
+enum _TaskLibraryAction { completed, analytics, pausedAndTrash }
 
 class Hauptseite extends StatefulWidget {
   const Hauptseite({
@@ -96,14 +101,37 @@ class _HauptseiteState extends State<Hauptseite> {
     );
   }
 
+  Future<void> _openTaskLibrary(_TaskLibraryAction action) async {
+    if (!await _drafts.confirm(context) || !mounted) return;
+    final page = switch (action) {
+      _TaskLibraryAction.completed => CompletedOneTimeTasksScreen(
+        repository: widget.aufgabenRepository,
+        projectRepository: widget.projectRepository,
+      ),
+      _TaskLibraryAction.analytics => OneTimeTaskCollectionAnalyticsScreen(
+        repository: widget.aufgabenRepository,
+      ),
+      _TaskLibraryAction.pausedAndTrash => TaskLifecycleScreen(
+        repository: widget.aufgabenRepository,
+        projectRepository: widget.projectRepository,
+      ),
+    };
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isTaskPage = _selectedIndex == 0;
+    final isProjectPage = _selectedIndex == 2;
     final pages = [
       AufgabenScreen(
         displaySession: _taskViewSession,
         aufgabenRepository: widget.aufgabenRepository,
         projectRepository: widget.projectRepository,
+      ),
+      CalendarScreen(
+        tasks: widget.aufgabenRepository,
+        projects: widget.projectRepository,
+        embedded: true,
       ),
       ProjectsScreen(
         repository: widget.projectRepository,
@@ -118,64 +146,72 @@ class _HauptseiteState extends State<Hauptseite> {
         onPopInvokedWithResult: (didPop, result) async {
           if (didPop) return;
           if (await _drafts.confirm(context) && context.mounted) {
-            Navigator.of(context).pop(result);
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop(result);
+            } else {
+              SystemNavigator.pop();
+            }
           }
         },
         child: Scaffold(
-          appBar: AppBar(title: const Text('Momentum'), toolbarHeight: 48),
+          appBar: AppBar(
+            title: Text(switch (_selectedIndex) {
+              0 => 'Aufgaben & Habits',
+              1 => 'Kalender',
+              _ => 'Projekte',
+            }),
+            actions: [
+              if (_selectedIndex == 0)
+                PopupMenuButton<_TaskLibraryAction>(
+                  tooltip: 'Weitere Aufgabenbereiche',
+                  icon: const Icon(Icons.more_vert),
+                  onSelected: _openTaskLibrary,
+                  itemBuilder:
+                      (_) => const [
+                        PopupMenuItem(
+                          value: _TaskLibraryAction.completed,
+                          child: Text('Abgeschlossene Aufgaben'),
+                        ),
+                        PopupMenuItem(
+                          value: _TaskLibraryAction.analytics,
+                          child: Text('Auswertung einmaliger Aufgaben'),
+                        ),
+                        PopupMenuItem(
+                          value: _TaskLibraryAction.pausedAndTrash,
+                          child: Text('Pausierte & Papierkorb'),
+                        ),
+                      ],
+                ),
+            ],
+          ),
           drawer: Drawer(
             child: SafeArea(
               child: ListView(
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.all(24),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Text(
                       'Momentum',
-                      style: TextStyle(
-                        fontSize: 24,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.check_circle_outline),
-                    title: const Text('Aufgaben & Habits'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _selectPage(0);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.folder_outlined),
-                    title: const Text('Projekte'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _selectPage(1);
-                    },
-                  ),
                   const Divider(),
-                  ListTile(
-                    leading: const Icon(Icons.calendar_month),
-                    title: const Text('Kalender'),
-                    onTap: () async {
-                      if (!await _drafts.confirm(context) || !context.mounted) {
-                        return;
-                      }
-                      Navigator.pop(context);
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder:
-                              (_) => CalendarScreen(
-                                tasks: widget.aufgabenRepository,
-                                projects: widget.projectRepository,
-                              ),
-                        ),
-                      );
-                    },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                    child: Text(
+                      'Einstellungen & Daten',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                   ListTile(
                     leading: const Icon(Icons.settings_outlined),
                     title: const Text('Optionen'),
+                    trailing: const Icon(Icons.chevron_right),
                     onTap: () async {
                       if (!await _drafts.confirm(context) || !context.mounted) {
                         return;
@@ -192,6 +228,7 @@ class _HauptseiteState extends State<Hauptseite> {
                     leading: const Icon(Icons.save_outlined),
                     title: const Text('Import & Export'),
                     subtitle: const Text('Datensicherung'),
+                    trailing: const Icon(Icons.chevron_right),
                     onTap: _openBackup,
                   ),
                 ],
@@ -204,25 +241,26 @@ class _HauptseiteState extends State<Hauptseite> {
                     ? const SizedBox.shrink()
                     : IndexedStack(index: _selectedIndex, children: pages),
           ),
-          floatingActionButton: ExpandableFloatingActionButton(
-            key: ValueKey(_selectedIndex),
-            options:
-                isTaskPage
-                    ? [
-                      FloatingActionOption(
-                        label: 'Freie Erstellung',
-                        icon: Icons.tune,
-                        onPressed: _openTaskCreateScreen,
-                      ),
-                    ]
-                    : [
-                      FloatingActionOption(
-                        label: 'Projekt hinzufügen',
-                        icon: Icons.create_new_folder,
-                        onPressed: _openProjectCreateScreen,
-                      ),
-                    ],
-          ),
+          floatingActionButton:
+              _selectedIndex == 1
+                  ? null
+                  : FloatingActionButton.extended(
+                    heroTag: 'main-create-$_selectedIndex',
+                    tooltip:
+                        isProjectPage
+                            ? 'Projekt hinzufügen'
+                            : 'Aufgabe oder Habit hinzufügen',
+                    onPressed:
+                        isProjectPage
+                            ? _openProjectCreateScreen
+                            : _openTaskCreateScreen,
+                    icon: Icon(
+                      isProjectPage
+                          ? Icons.create_new_folder_outlined
+                          : Icons.add,
+                    ),
+                    label: Text(isProjectPage ? 'Projekt' : 'Erstellen'),
+                  ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,
             onDestinationSelected: _selectPage,
@@ -231,6 +269,11 @@ class _HauptseiteState extends State<Hauptseite> {
                 icon: Icon(Icons.check_circle_outline),
                 selectedIcon: Icon(Icons.check_circle),
                 label: 'Aufgaben',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                selectedIcon: Icon(Icons.calendar_month),
+                label: 'Kalender',
               ),
               NavigationDestination(
                 icon: Icon(Icons.folder_outlined),

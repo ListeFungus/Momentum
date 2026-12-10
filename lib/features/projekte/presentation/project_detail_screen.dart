@@ -65,7 +65,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 appBar: AppBar(
                   title: Text(detail?.project.name ?? 'Projekt'),
                   bottom: const TabBar(
-                    tabs: [Tab(text: 'Uebersicht'), Tab(text: 'Analyse')],
+                    tabs: [Tab(text: 'Übersicht'), Tab(text: 'Analyse')],
                   ),
                 ),
                 body: _ProjectDetailBody(

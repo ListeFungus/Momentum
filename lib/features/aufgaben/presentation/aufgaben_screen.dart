@@ -15,10 +15,7 @@ import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
-import 'package:momentum/features/aufgaben/presentation/completed_one_time_tasks_screen.dart';
-import 'package:momentum/features/aufgaben/presentation/one_time_task_collection_analytics_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_detail_screen.dart';
-import 'package:momentum/features/aufgaben/presentation/task_lifecycle_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_edit_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_value_bundle_create_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_value_bundle_detail_screen.dart';
@@ -172,119 +169,34 @@ class _AufgabenScreenState extends State<AufgabenScreen>
         Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
-                      const Expanded(
-                        child: Text(
-                          'Deine Aufgaben',
-                          style: TextStyle(
-                            color: Color(0xFF263B47),
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      for (final (view, label) in const [
+                        (TaskView.today, 'Heute'),
+                        (TaskView.habits, 'Habits'),
+                        (TaskView.groups, 'Gruppen'),
+                        (TaskView.urgency, 'Priorität'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _selectedView == view,
+                          onSelected: (_) async {
+                            if (!await ValueDraftScope.confirm(context) ||
+                                !mounted) {
+                              return;
+                            }
+                            setState(() {
+                              _selectedView = view;
+                            });
+                          },
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Pausierte & Papierkorb',
-                        icon: const Icon(Icons.delete_sweep_outlined),
-                        onPressed: () async {
-                          if (!await ValueDraftScope.confirm(context) ||
-                              !context.mounted) {
-                            return;
-                          }
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder:
-                                  (context) => TaskLifecycleScreen(
-                                    repository: widget.aufgabenRepository,
-                                    projectRepository: widget.projectRepository,
-                                  ),
-                            ),
-                          );
-                        },
-                      ),
-                      IconButton(
-                        tooltip: 'Abgeschlossene Aufgaben',
-                        icon: const Icon(Icons.done_all_outlined),
-                        onPressed: () async {
-                          if (!await ValueDraftScope.confirm(context) ||
-                              !context.mounted) {
-                            return;
-                          }
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder:
-                                  (context) => CompletedOneTimeTasksScreen(
-                                    repository: widget.aufgabenRepository,
-                                    projectRepository: widget.projectRepository,
-                                  ),
-                            ),
-                          );
-                        },
-                      ),
-                      IconButton(
-                        tooltip: 'Auswertung einmaliger Aufgaben',
-                        icon: const Icon(Icons.insights_outlined),
-                        onPressed: () async {
-                          if (!await ValueDraftScope.confirm(context) ||
-                              !context.mounted) {
-                            return;
-                          }
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder:
-                                  (context) =>
-                                      OneTimeTaskCollectionAnalyticsScreen(
-                                        repository: widget.aufgabenRepository,
-                                      ),
-                            ),
-                          );
-                        },
-                      ),
                     ],
-                  ),
-                  const SizedBox(height: 16),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SegmentedButton<TaskView>(
-                      segments: const [
-                        ButtonSegment(
-                          value: TaskView.today,
-                          icon: Icon(Icons.today_outlined),
-                          label: Text('Heute'),
-                        ),
-                        ButtonSegment(
-                          value: TaskView.habits,
-                          icon: Icon(Icons.repeat),
-                          label: Text('Habits'),
-                        ),
-                        ButtonSegment(
-                          value: TaskView.groups,
-                          icon: Icon(Icons.folder_copy_outlined),
-                          label: Text('Gruppen'),
-                        ),
-                        ButtonSegment(
-                          value: TaskView.urgency,
-                          icon: Icon(Icons.priority_high),
-                          label: Text('Dringlichkeit'),
-                        ),
-                      ],
-                      selected: {_selectedView},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (selection) async {
-                        if (!await ValueDraftScope.confirm(context) ||
-                            !mounted) {
-                          return;
-                        }
-                        setState(() {
-                          _selectedView = selection.single;
-                        });
-                      },
-                    ),
                   ),
                   if (_selectedView != TaskView.urgency) ...[
                     const SizedBox(height: 16),
@@ -540,6 +452,19 @@ class _ProjectGroupedTaskList extends StatelessWidget {
           regularHabitTasks.where((task) => task.booleanValue != null).toList();
       final sections = <Widget>[];
 
+      if (openTasks.isNotEmpty) {
+        sections.add(
+          _ProjectGroupedSection(
+            title: 'Noch offen',
+            tasks: openTasks,
+            selectedDate: selectedDate,
+            repository: repository,
+            projectRepository: projectRepository,
+            onUndoAvailable: onUndoAvailable,
+          ),
+        );
+      }
+
       if (valueBundles.isNotEmpty) {
         sections.add(
           _ValueBundleSection(
@@ -555,19 +480,6 @@ class _ProjectGroupedTaskList extends StatelessWidget {
           _ProjectGroupedSection(
             title: 'Tracking',
             tasks: trackingTasks,
-            selectedDate: selectedDate,
-            repository: repository,
-            projectRepository: projectRepository,
-            onUndoAvailable: onUndoAvailable,
-          ),
-        );
-      }
-
-      if (openTasks.isNotEmpty) {
-        sections.add(
-          _ProjectGroupedSection(
-            title: 'Noch offen',
-            tasks: openTasks,
             selectedDate: selectedDate,
             repository: repository,
             projectRepository: projectRepository,

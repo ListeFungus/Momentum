@@ -40,33 +40,48 @@ class _TaskValueBundleDetailScreenState
       appBar: AppBar(
         title: Text(widget.bundle.version.name),
         actions: [
-          if (widget.bundle.bundle.isActive)
-            IconButton(
-              tooltip: 'Name und Beschreibung bearbeiten',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: _editMetadata,
-            ),
-          if (widget.bundle.bundle.isActive &&
-              widget.bundle.version.bundleType ==
-                  TaskValueBundleType.timeInterval &&
-              widget.bundle.version.firstTaskDayOffset == 0 &&
-              widget.bundle.version.versionNumber == 1)
-            IconButton(
-              tooltip: 'Tageszuordnung korrigieren',
-              icon: const Icon(Icons.date_range_outlined),
-              onPressed: _correctDayAssignment,
-            ),
-          IconButton(
-            tooltip: 'Kartenanzeige',
-            icon: const Icon(Icons.dashboard_customize_outlined),
-            onPressed: () {
-              showBundleCardMetricSelectionSheet(
-                context: context,
-                repository: widget.repository,
-                bundle: widget.bundle.bundle,
-                version: widget.bundle.version,
-              );
+          PopupMenuButton<_BundleDetailAction>(
+            tooltip: 'Bündelaktionen',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (action) {
+              switch (action) {
+                case _BundleDetailAction.edit:
+                  _editMetadata();
+                  return;
+                case _BundleDetailAction.correct:
+                  _correctDayAssignment();
+                  return;
+                case _BundleDetailAction.cardDisplay:
+                  showBundleCardMetricSelectionSheet(
+                    context: context,
+                    repository: widget.repository,
+                    bundle: widget.bundle.bundle,
+                    version: widget.bundle.version,
+                  );
+                  return;
+              }
             },
+            itemBuilder:
+                (_) => [
+                  if (widget.bundle.bundle.isActive)
+                    const PopupMenuItem(
+                      value: _BundleDetailAction.edit,
+                      child: Text('Name und Beschreibung bearbeiten'),
+                    ),
+                  if (widget.bundle.bundle.isActive &&
+                      widget.bundle.version.bundleType ==
+                          TaskValueBundleType.timeInterval &&
+                      widget.bundle.version.firstTaskDayOffset == 0 &&
+                      widget.bundle.version.versionNumber == 1)
+                    const PopupMenuItem(
+                      value: _BundleDetailAction.correct,
+                      child: Text('Tageszuordnung korrigieren'),
+                    ),
+                  const PopupMenuItem(
+                    value: _BundleDetailAction.cardDisplay,
+                    child: Text('Kartenanzeige anpassen'),
+                  ),
+                ],
           ),
         ],
       ),
@@ -228,6 +243,8 @@ class _TaskValueBundleDetailScreenState
     }
   }
 }
+
+enum _BundleDetailAction { edit, correct, cardDisplay }
 
 class _BundleDetailContent extends StatelessWidget {
   const _BundleDetailContent({

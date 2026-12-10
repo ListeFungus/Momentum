@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/calendar/data/calendar_planning.dart';
 import 'package:momentum/features/calendar/presentation/calendar_planning_field.dart';
 import 'package:momentum/core/database/app_database.dart';
@@ -438,7 +439,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
           stream: widget.projectRepository.watchProjectChoices(),
           builder: (context, snapshot) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: MomentumSpacing.formInsets(context),
               child: Form(
                 key: _formKey,
                 child: Column(

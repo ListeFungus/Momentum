@@ -25,28 +25,24 @@ class ProjectCard extends StatelessWidget {
     final hasDescription = project.description.trim().isNotEmpty;
     final projectColor = colorFromHex(project.colorHex);
     final foregroundColor =
-        projectColor.computeLuminance() > 0.48
+        projectColor.computeLuminance() > 0.18
             ? const Color(0xFF172126)
             : Colors.white;
 
     return Semantics(
       button: true,
-      label: 'Projekt ${project.name} oeffnen',
-      child: GestureDetector(
-        onTap: onOpen,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: projectColor,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: projectColor.withValues(alpha: 0.8)),
-            boxShadow: [
-              BoxShadow(
-                color: projectColor.withValues(alpha: 0.24),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
+      label: 'Projekt ${project.name} öffnen',
+      child: Material(
+        color: projectColor,
+        elevation: 3,
+        shadowColor: projectColor.withValues(alpha: 0.24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: projectColor.withValues(alpha: 0.8)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpen,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -80,16 +76,17 @@ class ProjectCard extends StatelessWidget {
                       },
                       itemBuilder:
                           (context) => [
-                            PopupMenuItem(
-                              value: _ProjectAction.archive,
-                              child: Row(
-                                children: [
-                                  Icon(Icons.archive_outlined),
-                                  SizedBox(width: 12),
-                                  Text(archiveLabel),
-                                ],
+                            if (onArchive != null)
+                              PopupMenuItem(
+                                value: _ProjectAction.archive,
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.archive_outlined),
+                                    const SizedBox(width: 12),
+                                    Text(archiveLabel),
+                                  ],
+                                ),
                               ),
-                            ),
                             const PopupMenuItem(
                               value: _ProjectAction.edit,
                               child: Row(
@@ -106,14 +103,17 @@ class ProjectCard extends StatelessWidget {
                                 children: [
                                   Icon(Icons.delete_outline),
                                   SizedBox(width: 12),
-                                  Text('Projekt loeschen'),
+                                  Text('In Papierkorb'),
                                 ],
                               ),
                             ),
                           ],
                       icon: Icon(Icons.more_vert, color: foregroundColor),
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
                     ),
                   ],
                 ),
@@ -122,7 +122,7 @@ class ProjectCard extends StatelessWidget {
                   Text(
                     project.description,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: foregroundColor.withValues(alpha: 0.82),
+                      color: foregroundColor.withValues(alpha: 0.95),
                       height: 1.45,
                     ),
                   ),
@@ -133,9 +133,9 @@ class ProjectCard extends StatelessWidget {
                     Icon(Icons.folder_open, color: foregroundColor, size: 18),
                     const SizedBox(width: 8),
                     Text(
-                      'Projekt oeffnen',
+                      'Projekt öffnen',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: foregroundColor.withValues(alpha: 0.88),
+                        color: foregroundColor.withValues(alpha: 0.95),
                         fontWeight: FontWeight.w700,
                       ),
                     ),

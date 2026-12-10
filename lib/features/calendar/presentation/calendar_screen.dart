@@ -16,9 +16,11 @@ class CalendarScreen extends StatefulWidget {
     super.key,
     required this.tasks,
     required this.projects,
+    this.embedded = false,
   });
   final AufgabenRepository tasks;
   final ProjectRepository projects;
+  final bool embedded;
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
@@ -329,73 +331,80 @@ class _CalendarScreenState extends State<CalendarScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Kalender')),
-    body: Column(
+  Widget build(BuildContext context) {
+    final content = Column(
       children: [
-        Wrap(
-          spacing: 4,
-          children:
-              ['day', 'week', 'month', 'agenda']
-                  .map(
-                    (key) => ChoiceChip(
-                      label: Text(
-                        const {
-                          'day': 'Tag',
-                          'week': 'Woche',
-                          'month': 'Monat',
-                          'agenda': 'Liste',
-                        }[key]!,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children:
+                ['day', 'week', 'month', 'agenda']
+                    .map(
+                      (key) => ChoiceChip(
+                        label: Text(
+                          const {
+                            'day': 'Tag',
+                            'week': 'Woche',
+                            'month': 'Monat',
+                            'agenda': 'Liste',
+                          }[key]!,
+                        ),
+                        selected: view == key,
+                        onSelected: (_) {
+                          view = key;
+                          _settings();
+                        },
                       ),
-                      selected: view == key,
-                      onSelected: (_) {
-                        view = key;
-                        _settings();
-                      },
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+          ),
         ),
-        Wrap(
-          spacing: 4,
-          children: [
-            FilterChip(
-              label: const Text('Aufgaben'),
-              selected: filter.tasks,
-              onSelected: (v) {
-                filter = CalendarFilter(
-                  tasks: v,
-                  habits: filter.habits,
-                  trackers: filter.trackers,
-                );
-                _settings();
-              },
-            ),
-            FilterChip(
-              label: const Text('Habits'),
-              selected: filter.habits,
-              onSelected: (v) {
-                filter = CalendarFilter(
-                  tasks: filter.tasks,
-                  habits: v,
-                  trackers: filter.trackers,
-                );
-                _settings();
-              },
-            ),
-            FilterChip(
-              label: const Text('Tracker'),
-              selected: filter.trackers,
-              onSelected: (v) {
-                filter = CalendarFilter(
-                  tasks: filter.tasks,
-                  habits: filter.habits,
-                  trackers: v,
-                );
-                _settings();
-              },
-            ),
-          ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FilterChip(
+                label: const Text('Aufgaben'),
+                selected: filter.tasks,
+                onSelected: (v) {
+                  filter = CalendarFilter(
+                    tasks: v,
+                    habits: filter.habits,
+                    trackers: filter.trackers,
+                  );
+                  _settings();
+                },
+              ),
+              FilterChip(
+                label: const Text('Habits'),
+                selected: filter.habits,
+                onSelected: (v) {
+                  filter = CalendarFilter(
+                    tasks: filter.tasks,
+                    habits: v,
+                    trackers: filter.trackers,
+                  );
+                  _settings();
+                },
+              ),
+              FilterChip(
+                label: const Text('Tracker'),
+                selected: filter.trackers,
+                onSelected: (v) {
+                  filter = CalendarFilter(
+                    tasks: filter.tasks,
+                    habits: filter.habits,
+                    trackers: v,
+                  );
+                  _settings();
+                },
+              ),
+            ],
+          ),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -405,7 +414,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
               onPressed: () => _step(-1),
               icon: const Icon(Icons.chevron_left),
             ),
-            Text(calendarDate(selected)),
+            Expanded(
+              child: Text(
+                calendarDate(selected),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             TextButton(
               onPressed: () {
                 selected = calendarDay(repository.clock.now());
@@ -510,6 +526,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
         ),
       ],
-    ),
-  );
+    );
+    return widget.embedded
+        ? content
+        : Scaffold(
+          appBar: AppBar(title: const Text('Kalender')),
+          body: content,
+        );
+  }
 }

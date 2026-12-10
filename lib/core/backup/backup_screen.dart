@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/core/backup/backup_service.dart';
 
 class BackupScreen extends StatefulWidget {
@@ -126,7 +127,7 @@ class _BackupScreenState extends State<BackupScreen> {
         automaticallyImplyLeading: !_busy,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: MomentumSpacing.formInsets(context),
         children: [
           Text(
             'Deine Datensicherung',

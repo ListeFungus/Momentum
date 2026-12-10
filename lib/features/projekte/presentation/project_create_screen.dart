@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 import 'package:momentum/features/projekte/presentation/widgets/project_color_picker.dart';
@@ -75,7 +76,7 @@ class _ProjectCreateScreenState extends State<ProjectCreateScreen> {
           stream: widget.repository.watchAssignableTasks(),
           builder: (context, snapshot) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: MomentumSpacing.formInsets(context),
               child: Form(
                 key: _formKey,
                 child: Column(

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:momentum/core/theme/momentum_theme.dart';
 import '../data/task_type_change_service.dart';
 import 'widgets/task_type_change_dialog.dart';
 import 'package:momentum/features/calendar/data/calendar_planning.dart';
@@ -782,7 +783,7 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
           stream: widget.projectRepository.watchProjectChoices(),
           builder: (context, snapshot) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: MomentumSpacing.formInsets(context),
               child: Form(
                 key: _formKey,
                 child: Column(

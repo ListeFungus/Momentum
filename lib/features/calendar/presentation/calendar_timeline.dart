@@ -247,10 +247,21 @@ class CalendarTimeline extends StatelessWidget {
                     onTap: () => onDetails(item),
                     child: Padding(
                       padding: const EdgeInsets.all(4),
-                      child: Text(
-                        '${item.canMove ? '♧' : '🔒'} ${item.task.name}${item.planning.durationMinutes == null ? '' : ' · ${item.planning.durationMinutes} Min.'}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      child: Row(
+                        children: [
+                          Icon(
+                            item.canMove ? Icons.open_with : Icons.lock_outline,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${item.task.name}${item.planning.durationMinutes == null ? '' : ' · ${item.planning.durationMinutes} Min.'}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -355,6 +366,10 @@ class _CalendarBlock extends StatelessWidget {
         hex == null
             ? Theme.of(context).colorScheme.primaryContainer
             : Color(0xff000000 | (int.tryParse(hex, radix: 16) ?? 0x5b67d6));
+    final foregroundColor =
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+            ? Colors.white
+            : Colors.black;
     return Material(
       color: color,
       borderRadius: BorderRadius.circular(4),
@@ -366,18 +381,30 @@ class _CalendarBlock extends StatelessWidget {
               child: SizedBox.expand(
                 child: Padding(
                   padding: const EdgeInsets.all(2),
-                  child: Text(
-                    '${item.canMove ? '◇' : '🔒'} ${item.task.name}\n${item.entry?.status ?? 'Vorschau'}',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color:
-                          ThemeData.estimateBrightnessForColor(color) ==
-                                  Brightness.dark
-                              ? Colors.white
-                              : Colors.black,
-                    ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        label: item.canMove ? 'Verschiebbar' : 'Gesperrt',
+                        child: Icon(
+                          item.canMove ? Icons.open_with : Icons.lock_outline,
+                          size: 12,
+                          color: foregroundColor,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: Text(
+                          '${item.task.name}\n${item.entry?.status ?? 'Vorschau'}',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: foregroundColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

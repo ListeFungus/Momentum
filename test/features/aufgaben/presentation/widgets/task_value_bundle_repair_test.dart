@@ -51,7 +51,9 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byTooltip('Tageszuordnung korrigieren'));
+      await tester.tap(find.byTooltip('Bündelaktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tageszuordnung korrigieren'));
       await tester.pumpAndSettle();
       expect(find.textContaining('gesamte Bündelhistorie'), findsOneWidget);
       await tester.tap(find.text('Zuordnung korrigieren'));

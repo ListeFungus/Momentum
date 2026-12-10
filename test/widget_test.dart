@@ -7,10 +7,12 @@ import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
-import 'package:momentum/landing_page.dart';
+import 'package:momentum/hauptseiten/hauptseite.dart';
 
 void main() {
-  testWidgets('welcome message opens the main page', (tester) async {
+  testWidgets('Hauptnavigation öffnet Tagesansicht, Kalender und Erstellung', (
+    tester,
+  ) async {
     final database = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = AufgabenRepository(database);
     final projectRepository = ProjectRepository(database);
@@ -23,7 +25,7 @@ void main() {
               repository: CardDisplayRepository(database),
               child: child!,
             ),
-        home: WelcomePage(
+        home: Hauptseite(
           aufgabenRepository: repository,
           projectRepository: projectRepository,
           backupService: BackupService(database),
@@ -34,15 +36,10 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Willkommen bei Momentum'), findsOneWidget);
-    expect(find.text('Deine Aufgaben'), findsNothing);
-
-    await tester.tap(find.text('Willkommen bei Momentum'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Deine Aufgaben'), findsOneWidget);
+    expect(find.text('Aufgaben & Habits'), findsOneWidget);
     expect(find.text('Aufgaben'), findsOneWidget);
     expect(find.text('Projekte'), findsOneWidget);
+    expect(find.text('Kalender'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(
       tester
@@ -53,7 +50,7 @@ void main() {
       isNull,
     );
 
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsOneWidget);
     final picker = tester.widget<DatePickerDialog>(
@@ -107,11 +104,13 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.text('Kalender'));
+    await tester.pumpAndSettle();
+    expect(find.text('Woche'), findsOneWidget);
+    await tester.tap(find.text('Aufgaben').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Freie Erstellung'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.tune));
+    await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
     expect(find.text('Freie Erstellung'), findsOneWidget);
@@ -122,13 +121,9 @@ void main() {
     await tester.tap(find.text('Projekte'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Noch keine Projekte vorhanden.'), findsOneWidget);
+    expect(find.textContaining('Noch keine Projekte.'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Projekt hinzufügen'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.create_new_folder));
+    await tester.tap(find.text('Projekt'));
     await tester.pumpAndSettle();
 
     expect(find.text('Projekt hinzufügen'), findsOneWidget);

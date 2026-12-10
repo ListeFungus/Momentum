@@ -6,9 +6,10 @@ import 'package:momentum/core/backup/backup_service.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
+import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
-import 'package:momentum/landing_page.dart';
+import 'package:momentum/hauptseiten/hauptseite.dart';
 
 void main() {
   runApp(const MomentumApp());
@@ -120,15 +121,8 @@ class _MomentumAppState extends State<MomentumApp> with WidgetsBindingObserver {
       locale: const Locale('de'),
       supportedLocales: const [Locale('de')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF607D8B),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF4F1EC),
-        useMaterial3: true,
-      ),
-      home: WelcomePage(
+      theme: MomentumTheme.light(),
+      home: Hauptseite(
         backupService: _backupService,
         onRestore: _restoreBackup,
         aufgabenRepository: _aufgabenRepository,

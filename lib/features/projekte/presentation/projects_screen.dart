@@ -86,34 +86,34 @@ class _ProjectList extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 24, 24, 8),
-              child: Text(
-                'Deine Projekte',
-                style: TextStyle(
-                  color: Color(0xFF263B47),
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
+            if (projects.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Text(
+                  'Zum Sortieren eine Projektkarte gedrückt halten und verschieben.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-              child: Text(
-                'Zum Sortieren eine Projektkarte gedrückt halten und verschieben.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
             if (projects.isEmpty)
-              const Expanded(
-                child: Center(child: Text('Noch keine Projekte vorhanden.')),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      archived
+                          ? 'Noch keine archivierten Projekte.'
+                          : 'Noch keine Projekte. Mit „Projekt“ kannst du eines anlegen.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
               )
             else
               Expanded(
                 child: ReorderableListView.builder(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 120),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
                   buildDefaultDragHandles: false,
                   itemCount: projects.length,
                   onReorder: (oldIndex, newIndex) {

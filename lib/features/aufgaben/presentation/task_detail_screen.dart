@@ -65,36 +65,49 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       appBar: AppBar(
         title: Text(widget.task.name),
         actions: [
-          IconButton(
-            tooltip: 'Geplante Änderungen',
-            icon: const Icon(Icons.schedule_outlined),
-            onPressed: _showPlannedChanges,
-          ),
-          IconButton(
-            tooltip: 'Einträge korrigieren',
-            icon: const Icon(Icons.edit_calendar_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder:
-                      (context) => TaskEntryCorrectionsScreen(
-                        task: widget.task,
-                        repository: widget.repository,
-                      ),
-                ),
-              );
+          PopupMenuButton<_TaskDetailAction>(
+            tooltip: 'Weitere Aufgabenaktionen',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (action) {
+              switch (action) {
+                case _TaskDetailAction.plannedChanges:
+                  _showPlannedChanges();
+                  return;
+                case _TaskDetailAction.corrections:
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder:
+                          (_) => TaskEntryCorrectionsScreen(
+                            task: widget.task,
+                            repository: widget.repository,
+                          ),
+                    ),
+                  );
+                  return;
+                case _TaskDetailAction.cardDisplay:
+                  showTaskCardMetricSelectionSheet(
+                    context: context,
+                    repository: widget.repository,
+                    task: widget.task,
+                  );
+                  return;
+              }
             },
-          ),
-          IconButton(
-            tooltip: 'Kartenanzeige',
-            icon: const Icon(Icons.dashboard_customize_outlined),
-            onPressed: () {
-              showTaskCardMetricSelectionSheet(
-                context: context,
-                repository: widget.repository,
-                task: widget.task,
-              );
-            },
+            itemBuilder:
+                (_) => const [
+                  PopupMenuItem(
+                    value: _TaskDetailAction.corrections,
+                    child: Text('Einträge korrigieren'),
+                  ),
+                  PopupMenuItem(
+                    value: _TaskDetailAction.plannedChanges,
+                    child: Text('Geplante Änderungen'),
+                  ),
+                  PopupMenuItem(
+                    value: _TaskDetailAction.cardDisplay,
+                    child: Text('Kartenanzeige anpassen'),
+                  ),
+                ],
           ),
         ],
       ),
@@ -293,6 +306,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     );
   }
 }
+
+enum _TaskDetailAction { corrections, plannedChanges, cardDisplay }
 
 bool _isOneTimeTask(Aufgabe task) {
   return task.taskType == TaskTypes.task &&

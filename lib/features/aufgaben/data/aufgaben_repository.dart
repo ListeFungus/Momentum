@@ -2922,6 +2922,51 @@ class AufgabenRepository {
     });
   }
 
+  /// Corrects a mistakenly same-day time interval for its entire lifetime.
+  /// Raw task values and the bundle's validity dates are never rewritten.
+  Future<void> correctTimeIntervalToPreviousDay(String bundleId) async {
+    await _database.transaction(() async {
+      final bundle =
+          await (_database.select(_database.taskValueBundles)
+            ..where((row) => row.id.equals(bundleId))).getSingle();
+      if (!bundle.isActive || bundle.trashedAt != null) {
+        throw StateError('Nur ein aktives Bündel kann korrigiert werden.');
+      }
+      final versions =
+          await (_database.select(_database.taskValueBundleVersions)
+            ..where((row) => row.bundleId.equals(bundleId))).get();
+      if (versions.length != 1 ||
+          versions.single.cancelledAt != null ||
+          versions.single.validTo != null) {
+        throw StateError(
+          'Dieses Bündel hat mehrere oder beendete Versionen. '
+          'Die Tageszuordnung kann hier nicht sicher korrigiert werden.',
+        );
+      }
+      final version = versions.single;
+      if (version.bundleType != TaskValueBundleType.timeInterval ||
+          version.secondTaskDayOffset != 0) {
+        throw StateError('Nur Zeitintervalle können so korrigiert werden.');
+      }
+      if (version.firstTaskDayOffset == -1) return;
+      if (version.firstTaskDayOffset != 0) {
+        throw StateError('Diese Tageszuordnung wird nicht unterstützt.');
+      }
+      final now = _now().toUtc();
+      await (_database.update(_database.taskValueBundleVersions)
+        ..where((row) => row.id.equals(version.id))).write(
+        TaskValueBundleVersionsCompanion(
+          firstTaskDayOffset: const Value(-1),
+          displayMode: const Value(TaskValueBundleDisplayMode.linkedCards),
+          updatedAt: Value(now),
+        ),
+      );
+      await (_database.update(_database.taskValueBundles)..where(
+        (row) => row.id.equals(bundleId),
+      )).write(TaskValueBundlesCompanion(updatedAt: Value(now)));
+    });
+  }
+
   SimpleSelectStatement<$TaskEntriesTable, TaskEntry> _analyticsEntriesQuery({
     String? taskId,
     DateTime? from,

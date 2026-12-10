@@ -2,6 +2,7 @@ import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
+import 'package:momentum/features/calendar/data/calendar_clock.dart';
 
 abstract final class TaskValueBundleDisplayStatus {
   static const empty = 'empty';
@@ -38,6 +39,7 @@ TaskValueBundleCalculation? calculateTaskValueBundle({
 
   return switch (version.bundleType) {
     TaskValueBundleType.timeInterval => _calculateTimeInterval(
+      version,
       firstTask,
       secondTask,
     ),
@@ -52,28 +54,70 @@ TaskValueBundleCalculation? calculateTaskValueBundle({
 }
 
 TaskValueBundleCalculation? _calculateTimeInterval(
+  TaskValueBundleVersion version,
   TaskForDate firstTask,
   TaskForDate secondTask,
 ) {
-  final firstMinutes = firstTask.timeMinutes;
-  final secondMinutes = secondTask.timeMinutes;
-
-  if (firstMinutes == null || secondMinutes == null) {
-    return null;
+  final start = _recordedLocalTime(firstTask);
+  var end = _recordedLocalTime(secondTask);
+  if (start == null || end == null) return null;
+  if (version.firstTaskDayOffset == 0 && end.isBefore(start) ||
+      version.firstTaskDayOffset == 0 && end == start) {
+    final secondDay = secondTask.entry!.scheduledDate;
+    final minute = secondTask.timeMinutes!;
+    end = _uniqueLocalTime(
+      DateTime(
+        secondDay.year,
+        secondDay.month,
+        secondDay.day + secondTask.timeDayOffset + 1,
+      ),
+      minute,
+    );
+    if (end == null) return null;
   }
-
-  final start = firstMinutes + firstTask.timeDayOffset * 24 * 60;
-  var end = secondMinutes + secondTask.timeDayOffset * 24 * 60;
-
-  if (end <= start) {
-    end += 24 * 60;
-  }
+  if (!end.isAfter(start)) return null;
 
   return TaskValueBundleCalculation(
     valueType: TaskValueType.duration,
-    durationSeconds: (end - start) * 60,
+    durationSeconds: end.difference(start).inSeconds,
     unitLabel: 'Dauer',
   );
+}
+
+DateTime? _recordedLocalTime(TaskForDate task) {
+  final entry = task.entry;
+  final minute = task.timeMinutes;
+  if (entry == null || minute == null) return null;
+  final sourceDay = entry.scheduledDate;
+  final actualDay = DateTime(
+    sourceDay.year,
+    sourceDay.month,
+    sourceDay.day + task.timeDayOffset,
+  );
+  return _uniqueLocalTime(actualDay, minute);
+}
+
+DateTime? _uniqueLocalTime(DateTime day, int minute) {
+  final value = DateTime(
+    day.year,
+    day.month,
+    day.day,
+    minute ~/ 60,
+    minute % 60,
+  );
+  if (value.year != day.year ||
+      value.month != day.month ||
+      value.day != day.day ||
+      value.hour != minute ~/ 60 ||
+      value.minute != minute % 60) {
+    return null;
+  }
+  final nextDay = DateTime(day.year, day.month, day.day + 1);
+  if (day.timeZoneOffset != nextDay.timeZoneOffset &&
+      !CalendarClock().uniqueMinute(day, minute)) {
+    return null;
+  }
+  return value;
 }
 
 TaskValueBundleCalculation? _calculateDifference(

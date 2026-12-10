@@ -3429,6 +3429,120 @@ void main() {
     },
   );
 
+  test('Fasten-Bündel Mo 19:30 bis Di 11:30 ergibt 16 Stunden', () async {
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(database.close);
+    final monday = DateTime(2026, 11, 2);
+    final tuesday = monday.shiftDays(1);
+    final wednesday = tuesday.shiftDays(1);
+    final repository = AufgabenRepository(database, now: () => wednesday);
+    for (final name in ['Letzte Mahlzeit', 'Erste Mahlzeit']) {
+      await repository.createTask(
+        name: name,
+        beschreibung: '',
+        erfassungsmodus: 'value',
+        projectId: null,
+        taskType: TaskTypes.habit,
+        recurrence: HabitRecurrence.daily,
+        startDate: monday,
+        valueType: TaskValueType.timeOfDay,
+        valueCommitment: TaskValueCommitment.pureTracking,
+        valueUnitKey: TaskValueUnitKey.timeOfDay,
+      );
+    }
+    final tasks = await database.select(database.aufgaben).get();
+    final lastMeal = tasks.singleWhere(
+      (task) => task.name == 'Letzte Mahlzeit',
+    );
+    final firstMeal = tasks.singleWhere(
+      (task) => task.name == 'Erste Mahlzeit',
+    );
+    await repository.createValueBundle(
+      name: 'Fastendauer',
+      bundleType: TaskValueBundleType.timeInterval,
+      firstTaskId: lastMeal.id,
+      secondTaskId: firstMeal.id,
+      validFrom: tuesday,
+    );
+    await repository.setTaskEntryValue(
+      task: lastMeal,
+      scheduledDate: monday,
+      valueType: TaskValueType.timeOfDay,
+      timeMinutes: 19 * 60 + 30,
+    );
+    await repository.setTaskEntryValue(
+      task: firstMeal,
+      scheduledDate: tuesday,
+      valueType: TaskValueType.timeOfDay,
+      timeMinutes: 11 * 60 + 30,
+    );
+
+    var version =
+        await database.select(database.taskValueBundleVersions).getSingle();
+    final before = await repository.getTaskValueBundleAnalyticsSummaryForPeriod(
+      version: version,
+      period: TaskAnalyticsPeriod.sinceStart,
+      today: tuesday,
+    );
+    expect(before.partialCount, 1);
+
+    await repository.correctTimeIntervalToPreviousDay(version.bundleId);
+    version =
+        await database.select(database.taskValueBundleVersions).getSingle();
+    final summary = await repository
+        .getTaskValueBundleAnalyticsSummaryForPeriod(
+          version: version,
+          period: TaskAnalyticsPeriod.sinceStart,
+          today: tuesday,
+        );
+    expect(summary.completeCount, 1);
+    expect(summary.average, 16 * 60 * 60);
+    expect(version.firstTaskDayOffset, -1);
+    expect(version.displayMode, TaskValueBundleDisplayMode.linkedCards);
+    expect(await database.select(database.taskEntryValues).get(), hasLength(2));
+
+    await repository.setTaskEntryValue(
+      task: lastMeal,
+      scheduledDate: monday,
+      valueType: TaskValueType.timeOfDay,
+      timeMinutes: 8 * 60,
+    );
+    await repository.setTaskEntryValue(
+      task: firstMeal,
+      scheduledDate: tuesday,
+      valueType: TaskValueType.timeOfDay,
+      timeMinutes: 9 * 60,
+    );
+    final corrected = await repository
+        .getTaskValueBundleAnalyticsSummaryForPeriod(
+          version: version,
+          period: TaskAnalyticsPeriod.sinceStart,
+          today: tuesday,
+        );
+    expect(corrected.completeCount, 1);
+    expect(corrected.average, 25 * 60 * 60);
+    await repository.setTaskEntryValue(
+      task: lastMeal,
+      scheduledDate: tuesday,
+      valueType: TaskValueType.timeOfDay,
+      timeMinutes: 19 * 60 + 30,
+    );
+    await repository.setTaskEntryValue(
+      task: firstMeal,
+      scheduledDate: wednesday,
+      valueType: TaskValueType.timeOfDay,
+      timeMinutes: 11 * 60 + 30,
+    );
+    final consecutive = await repository
+        .getTaskValueBundleAnalyticsSummaryForPeriod(
+          version: version,
+          period: TaskAnalyticsPeriod.sinceStart,
+          today: wednesday,
+        );
+    expect(consecutive.completeCount, 2);
+    expect(consecutive.average, (25 + 16) * 60 * 60 / 2);
+  });
+
   test(
     'Cross-Day-Bündel berechnet Schlafdauer über Vortag und Aufstehtag',
     () async {

@@ -8,6 +8,7 @@ import 'package:momentum/features/aufgaben/data/task_goal_evaluation_display.dar
 import 'package:momentum/features/aufgaben/data/task_goal_evaluation_summary.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_analytics_display.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_analytics_summary.dart';
+import 'package:momentum/features/aufgaben/data/task_value_bundle.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_calculation.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
@@ -44,6 +45,16 @@ class _TaskValueBundleDetailScreenState
               tooltip: 'Name und Beschreibung bearbeiten',
               icon: const Icon(Icons.edit_outlined),
               onPressed: _editMetadata,
+            ),
+          if (widget.bundle.bundle.isActive &&
+              widget.bundle.version.bundleType ==
+                  TaskValueBundleType.timeInterval &&
+              widget.bundle.version.firstTaskDayOffset == 0 &&
+              widget.bundle.version.versionNumber == 1)
+            IconButton(
+              tooltip: 'Tageszuordnung korrigieren',
+              icon: const Icon(Icons.date_range_outlined),
+              onPressed: _correctDayAssignment,
             ),
           IconButton(
             tooltip: 'Kartenanzeige',
@@ -173,6 +184,47 @@ class _TaskValueBundleDetailScreenState
     descriptionController.dispose();
     if (mounted) {
       Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _correctDayAssignment() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Tageszuordnung korrigieren'),
+            content: const Text(
+              'Der erste Zeitpunkt wird dem Vortag, der zweite dem Bündeltag '
+              'zugeordnet. Die gesamte Bündelhistorie wird damit neu ausgewertet. '
+              'Gespeicherte Uhrzeiten bleiben unverändert. Die beiden Trackings '
+              'erscheinen danach als verknüpfte Einzelkarten.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Abbrechen'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Zuordnung korrigieren'),
+              ),
+            ],
+          ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.repository.correctTimeIntervalToPreviousDay(
+        widget.bundle.bundle.id,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Bad state: ', '')),
+          ),
+        );
+      }
     }
   }
 }

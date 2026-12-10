@@ -92,12 +92,19 @@ class TaskDisplayGroupService {
           (g) => OrderingTerm.asc(g.sortOrder),
           (g) => OrderingTerm.asc(g.id),
         ])).get();
+    if (groups.isEmpty) return const [];
     final members =
         await (db.select(db.taskDisplayGroupMembers)..orderBy([
           (m) => OrderingTerm.asc(m.sortOrder),
           (m) => OrderingTerm.asc(m.taskId),
         ])).get();
-    final tasks = await repo.readDisplayGroupDay(_day(date));
+    final tasks =
+        members.isEmpty
+            ? <TaskForDate>[]
+            : await repo.readDisplayGroupDay(
+              _day(date),
+              taskIds: members.map((member) => member.taskId).toSet(),
+            );
     return [
       for (final group in groups)
         DisplayGroupDay(

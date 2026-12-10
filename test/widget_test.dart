@@ -6,7 +6,10 @@ import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
+import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
+import 'package:momentum/features/calendar/presentation/calendar_screen.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
+import 'package:momentum/features/projekte/presentation/projects_screen.dart';
 import 'package:momentum/hauptseiten/hauptseite.dart';
 
 void main() {
@@ -14,7 +17,7 @@ void main() {
     tester,
   ) async {
     final database = AppDatabase.forTesting(NativeDatabase.memory());
-    final repository = AufgabenRepository(database);
+    final repository = _CountingAufgabenRepository(database);
     final projectRepository = ProjectRepository(database);
 
     await tester.pumpWidget(
@@ -40,6 +43,8 @@ void main() {
     expect(find.text('Aufgaben'), findsOneWidget);
     expect(find.text('Projekte'), findsOneWidget);
     expect(find.text('Kalender'), findsOneWidget);
+    expect(find.byType(CalendarScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(ProjectsScreen, skipOffstage: false), findsNothing);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(
       tester
@@ -106,9 +111,13 @@ void main() {
 
     await tester.tap(find.text('Kalender'));
     await tester.pumpAndSettle();
+    expect(find.byType(CalendarScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(ProjectsScreen, skipOffstage: false), findsNothing);
     expect(find.text('Woche'), findsOneWidget);
+    final watchCalls = repository.watchCalls;
     await tester.tap(find.text('Aufgaben').last);
     await tester.pumpAndSettle();
+    expect(repository.watchCalls, watchCalls);
 
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
@@ -132,4 +141,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     await tester.runAsync(database.close);
   });
+}
+
+class _CountingAufgabenRepository extends AufgabenRepository {
+  _CountingAufgabenRepository(super.database);
+
+  int watchCalls = 0;
+
+  @override
+  Stream<TaskListForDate> watchTaskListForDate(
+    DateTime date, {
+    String taskType = 'habit',
+  }) {
+    watchCalls++;
+    return super.watchTaskListForDate(date, taskType: taskType);
+  }
 }

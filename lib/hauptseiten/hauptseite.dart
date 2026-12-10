@@ -45,6 +45,7 @@ class _HauptseiteState extends State<Hauptseite> {
   }
 
   int _selectedIndex = 0;
+  final Set<int> _visitedPages = {0};
   bool _backupOpen = false;
   int _taskViewSession = 0;
 
@@ -53,6 +54,7 @@ class _HauptseiteState extends State<Hauptseite> {
     setState(() {
       if (index != _selectedIndex) _taskViewSession++;
       _selectedIndex = index;
+      _visitedPages.add(index);
     });
   }
 
@@ -128,15 +130,21 @@ class _HauptseiteState extends State<Hauptseite> {
         aufgabenRepository: widget.aufgabenRepository,
         projectRepository: widget.projectRepository,
       ),
-      CalendarScreen(
-        tasks: widget.aufgabenRepository,
-        projects: widget.projectRepository,
-        embedded: true,
-      ),
-      ProjectsScreen(
-        repository: widget.projectRepository,
-        aufgabenRepository: widget.aufgabenRepository,
-      ),
+      if (_visitedPages.contains(1))
+        CalendarScreen(
+          tasks: widget.aufgabenRepository,
+          projects: widget.projectRepository,
+          embedded: true,
+        )
+      else
+        const SizedBox.shrink(),
+      if (_visitedPages.contains(2))
+        ProjectsScreen(
+          repository: widget.projectRepository,
+          aufgabenRepository: widget.aufgabenRepository,
+        )
+      else
+        const SizedBox.shrink(),
     ];
 
     return ValueDraftScope(

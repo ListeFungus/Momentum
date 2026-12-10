@@ -179,10 +179,17 @@ class AufgabenRepository {
 
   /// Shared pre-bundle projection. Reads only; callers prepare today's scheduler
   /// separately, never during a group transaction or a calendar preview.
-  Future<List<TaskForDate>> readDisplayGroupDay(DateTime date) async {
+  Future<List<TaskForDate>> readDisplayGroupDay(
+    DateTime date, {
+    Set<String>? taskIds,
+  }) async {
     final day = _dateOnly(date);
+    final query = _dailyTaskQuery(day);
+    if (taskIds != null) {
+      query.where(_database.aufgaben.id.isIn(taskIds));
+    }
     return _withTaskCardMetrics(
-      await _visibleDayRows(await _dailyTaskQuery(day).get(), day),
+      await _visibleDayRows(await query.get(), day),
       day,
     );
   }
@@ -715,35 +722,47 @@ class AufgabenRepository {
           _database
               .select(_database.taskCardMetricPreferences)
               .watch()
+              .skip(1)
               .listen(refresh),
           _database
               .select(_database.taskDefinitionVersions)
               .watch()
+              .skip(1)
               .listen(refresh),
           _database
               .select(_database.taskValueBundleVersions)
               .watch()
+              .skip(1)
               .listen(refresh),
-          _database.select(_database.taskValueBundles).watch().listen(refresh),
+          _database
+              .select(_database.taskValueBundles)
+              .watch()
+              .skip(1)
+              .listen(refresh),
           _database
               .select(_database.taskPendingDefinitionChanges)
               .watch()
+              .skip(1)
               .listen(refresh),
           _database
               .select(_database.taskProjectAssignmentChanges)
               .watch()
+              .skip(1)
               .listen(refresh),
           _database
               .select(_database.taskCorrectionOperations)
               .watch()
+              .skip(1)
               .listen(refresh),
           _database
               .select(_database.taskPlanningInterruptions)
               .watch()
+              .skip(1)
               .listen(refresh),
           _database
               .select(_database.entityDeletionMarkers)
               .watch()
+              .skip(1)
               .listen(refresh),
         ]);
       },

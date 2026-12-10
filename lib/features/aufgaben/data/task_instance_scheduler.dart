@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
@@ -26,23 +28,62 @@ class TaskInstanceScheduler {
   final TaskLifecycleService _lifecycleService;
   final DateTime Function() _now;
   final Uuid _uuid = const Uuid();
+  Future<void>? _pendingEnsure;
+  Zone? _pendingZone;
+  DateTime? _lastPreparedDate;
+  String? _lastPreparedTaskType;
+  int? _lastDatabaseChangeCount;
 
-  Future<int> ensureEntriesForDate({
+  Future<int> ensureEntriesForDate({required DateTime date, String? taskType}) {
+    // Widget tests can cross from fake async into runAsync. Await only work
+    // started in the same zone; the database still serializes transactions.
+    final preceding =
+        identical(_pendingZone, Zone.current) ? _pendingEnsure : null;
+    final operation = _ensureEntriesForDateAfter(
+      preceding,
+      date: date,
+      taskType: taskType,
+    );
+    _pendingEnsure = operation.then<void>((_) {}, onError: (Object _) {});
+    _pendingZone = Zone.current;
+    return operation;
+  }
+
+  Future<int> _ensureEntriesForDateAfter(
+    Future<void>? preceding, {
     required DateTime date,
-    String? taskType,
+    required String? taskType,
   }) async {
+    if (preceding != null) await preceding;
     final selectedDate = _dateOnly(date);
+    // total_changes() is constant-time and invalidates the prepared day after
+    // every write through this database connection, including backup restore.
+    final currentChangeCount = await _databaseChangeCount();
+    if (_lastPreparedDate == selectedDate &&
+        (_lastPreparedTaskType == null || _lastPreparedTaskType == taskType) &&
+        _lastDatabaseChangeCount == currentChangeCount) {
+      return 0;
+    }
     final rangeStart = await _earliestRelevantDate(
       selectedDate: selectedDate,
       taskType: taskType,
     );
 
-    return ensureEntriesInRange(
+    final created = await ensureEntriesInRange(
       from: rangeStart,
       to: selectedDate,
       taskType: taskType,
     );
+    _lastPreparedDate = selectedDate;
+    _lastPreparedTaskType = taskType;
+    _lastDatabaseChangeCount = await _databaseChangeCount();
+    return created;
   }
+
+  Future<int> _databaseChangeCount() async => (await _database
+          .customSelect('SELECT total_changes() AS changes')
+          .getSingle())
+      .read<int>('changes');
 
   Future<int> ensureEntriesInRange({
     required DateTime from,
@@ -57,21 +98,65 @@ class TaskInstanceScheduler {
 
     await _database.transaction(() async {
       await _definitionResolver.applyDueChanges(rangeEnd);
+      final policyRows =
+          await _database
+              .customSelect(
+                'SELECT missed_policy FROM aufgaben '
+                'UNION SELECT missed_policy FROM task_definition_versions',
+              )
+              .get();
+      final relevantPolicies =
+          policyRows.map((row) => row.read<String>('missed_policy')).toSet();
+      final activeTasks =
+          await (_database.select(_database.aufgaben)..where(
+            (task) => task.isActive.equals(true) & task.trashedAt.isNull(),
+          )).get();
+      final firstVersionRows =
+          await _database
+              .customSelect(
+                'SELECT task_id, MIN(valid_from) AS first_day '
+                'FROM task_definition_versions WHERE superseded_at IS NULL '
+                'GROUP BY task_id',
+              )
+              .get();
+      final firstVersionDays = {
+        for (final row in firstVersionRows)
+          row.read<String>('task_id'): DateTime.fromMillisecondsSinceEpoch(
+            row.read<int>('first_day') * 1000,
+          ),
+      };
+      final interruptions =
+          await _database.select(_database.taskPlanningInterruptions).get();
+      final interruptionsByTask = <String, List<TaskPlanningInterruption>>{};
+      for (final interruption in interruptions) {
+        interruptionsByTask
+            .putIfAbsent(interruption.taskId, () => [])
+            .add(interruption);
+      }
       var date = rangeStart;
       while (!date.isAfter(rangeEnd)) {
-        await _applyDirectMissedConsequences(
-          referenceDate: date,
-          taskType: taskType,
-        );
-        await _applyBufferMissedConsequences(
-          referenceDate: date,
-          taskType: taskType,
-        );
+        if (relevantPolicies.contains(MissedPolicy.direct)) {
+          await _applyDirectMissedConsequences(
+            referenceDate: date,
+            taskType: taskType,
+          );
+        }
+        if (relevantPolicies.contains(MissedPolicy.buffer)) {
+          await _applyBufferMissedConsequences(
+            referenceDate: date,
+            taskType: taskType,
+          );
+        }
         createdCount += await _ensureEntriesForSingleDate(
           date: date,
           taskType: taskType,
+          activeTasks: activeTasks,
+          firstVersionDays: firstVersionDays,
+          interruptionsByTask: interruptionsByTask,
         );
-        await _applyCarryoverLimits(referenceDate: date, taskType: taskType);
+        if (relevantPolicies.contains(MissedPolicy.carryover)) {
+          await _applyCarryoverLimits(referenceDate: date, taskType: taskType);
+        }
         date = _addLocalDays(date, 1);
       }
     });
@@ -342,8 +427,18 @@ class TaskInstanceScheduler {
       task,
       selectedDate,
     );
-    task = effectiveTask;
+    return _isResolvedTaskDueOnDate(
+      effectiveTask,
+      selectedDate,
+      trackingStart: trackingStart,
+    );
+  }
 
+  Future<bool> _isResolvedTaskDueOnDate(
+    Aufgabe task,
+    DateTime selectedDate, {
+    DateTime? trackingStart,
+  }) async {
     if (_isPureTrackingTask(task)) {
       final currentStart =
           trackingStart ??
@@ -404,17 +499,39 @@ class TaskInstanceScheduler {
   Future<int> _ensureEntriesForSingleDate({
     required DateTime date,
     required String? taskType,
+    required List<Aufgabe> activeTasks,
+    required Map<String, DateTime> firstVersionDays,
+    required Map<String, List<TaskPlanningInterruption>> interruptionsByTask,
   }) async {
-    final taskQuery = _database.select(_database.aufgaben)
-      ..where((task) => task.isActive.equals(true) & task.trashedAt.isNull());
-
-    final activeTasks = await taskQuery.get();
     final dueTasks = <Aufgabe>[];
+    final dateKey = dayKey(date);
 
     for (final task in activeTasks) {
+      final firstVersionDay = firstVersionDays[task.id];
+      // Before both the tracking start and its first definition, no historical
+      // occurrence can exist. Avoid resolving each future tracking every day.
+      if (_isPureTrackingTask(task) &&
+          date.isBefore(_dateOnly(task.startDate)) &&
+          (firstVersionDay == null ||
+              date.isBefore(_dateOnly(firstVersionDay)))) {
+        continue;
+      }
+      if ((interruptionsByTask[task.id] ?? const <TaskPlanningInterruption>[])
+          .any(
+            (item) =>
+                item.fromDay.compareTo(dateKey) <= 0 &&
+                (item.untilDayExclusive == null ||
+                    dateKey.compareTo(item.untilDayExclusive!) < 0),
+          )) {
+        continue;
+      }
       final effectiveTask = await _definitionResolver.taskForDate(task, date);
       if (taskType != null && effectiveTask.taskType != taskType) continue;
-      if (await isDueOnDate(effectiveTask, date)) {
+      if (await _isResolvedTaskDueOnDate(
+        effectiveTask,
+        date,
+        trackingStart: task.startDate,
+      )) {
         dueTasks.add(effectiveTask);
       }
     }

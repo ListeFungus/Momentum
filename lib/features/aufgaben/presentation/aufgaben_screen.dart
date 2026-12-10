@@ -52,6 +52,10 @@ class _AufgabenScreenState extends State<AufgabenScreen>
   Timer? _undoTimer;
   Timer? _dayChangeTimer;
   _UndoAction? _undoAction;
+  late final Stream<List<TaskDisplayGroupMember>> _membersStream;
+  Stream<TaskListForDate>? _cachedTaskStream;
+  TaskView? _cachedTaskView;
+  DateTime? _cachedTaskDate;
 
   @override
   void initState() {
@@ -59,6 +63,8 @@ class _AufgabenScreenState extends State<AufgabenScreen>
     WidgetsBinding.instance.addObserver(this);
     _lastObservedToday = _dateOnly(DateTime.now());
     _selectedDate = _lastObservedToday;
+    _membersStream =
+        widget.aufgabenRepository.displayGroups.store.watchMembers();
     _dayChangeTimer = Timer.periodic(
       const Duration(minutes: 1),
       (_) => _refreshForDayChange(),
@@ -145,8 +151,15 @@ class _AufgabenScreenState extends State<AufgabenScreen>
     await action.undo();
   }
 
-  Stream<TaskListForDate> _taskStream() {
-    return switch (_selectedView) {
+  Stream<TaskListForDate> get _taskStream {
+    if (_cachedTaskStream != null &&
+        _cachedTaskView == _selectedView &&
+        _cachedTaskDate == _selectedDate) {
+      return _cachedTaskStream!;
+    }
+    _cachedTaskView = _selectedView;
+    _cachedTaskDate = _selectedDate;
+    return _cachedTaskStream = switch (_selectedView) {
       TaskView.today => widget.aufgabenRepository.watchTaskListForDate(
         _selectedDate,
         taskType: TaskTypes.task,
@@ -244,15 +257,13 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                         onUndo: _showUndo,
                       )
                       : StreamBuilder<List<TaskDisplayGroupMember>>(
-                        stream:
-                            widget.aufgabenRepository.displayGroups.store
-                                .watchMembers(),
+                        stream: _membersStream,
                         builder:
                             (
                               context,
                               members,
                             ) => StreamBuilder<TaskListForDate>(
-                              stream: _taskStream(),
+                              stream: _taskStream,
                               builder: (context, snapshot) {
                                 if (snapshot.hasError) {
                                   return const _MessageState(

@@ -162,7 +162,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '72');
       await tester.tap(find.text('Analyse'));
       await refresh(tester);
-      await tester.tap(find.text('Uebersicht'));
+      await tester.tap(find.text('Übersicht'));
       await refresh(tester);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,

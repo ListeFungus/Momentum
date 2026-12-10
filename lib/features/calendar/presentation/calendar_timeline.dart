@@ -381,30 +381,37 @@ class _CalendarBlock extends StatelessWidget {
               child: SizedBox.expand(
                 child: Padding(
                   padding: const EdgeInsets.all(2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        label: item.canMove ? 'Verschiebbar' : 'Gesperrt',
-                        child: Icon(
-                          item.canMove ? Icons.open_with : Icons.lock_outline,
-                          size: 12,
-                          color: foregroundColor,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Expanded(
-                        child: Text(
-                          '${item.task.name}\n${item.entry?.status ?? 'Vorschau'}',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: foregroundColor,
+                  child: LayoutBuilder(
+                    builder:
+                        (context, constraints) => Semantics(
+                          label: item.canMove ? 'Verschiebbar' : 'Gesperrt',
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (constraints.maxWidth >= 40) ...[
+                                Icon(
+                                  item.canMove
+                                      ? Icons.open_with
+                                      : Icons.lock_outline,
+                                  size: 12,
+                                  color: foregroundColor,
+                                ),
+                                const SizedBox(width: 2),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  '${item.task.name}\n${item.entry?.status ?? 'Vorschau'}',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: foregroundColor,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
                   ),
                 ),
               ),

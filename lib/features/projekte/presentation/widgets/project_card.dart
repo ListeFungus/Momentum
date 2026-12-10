@@ -24,10 +24,11 @@ class ProjectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDescription = project.description.trim().isNotEmpty;
     final projectColor = colorFromHex(project.colorHex);
+    final luminance = projectColor.computeLuminance();
+    final blackContrast = (luminance + 0.05) / 0.05;
+    final whiteContrast = 1.05 / (luminance + 0.05);
     final foregroundColor =
-        projectColor.computeLuminance() > 0.18
-            ? const Color(0xFF172126)
-            : Colors.white;
+        blackContrast >= whiteContrast ? Colors.black : Colors.white;
 
     return Semantics(
       button: true,
@@ -122,7 +123,7 @@ class ProjectCard extends StatelessWidget {
                   Text(
                     project.description,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: foregroundColor.withValues(alpha: 0.95),
+                      color: foregroundColor,
                       height: 1.45,
                     ),
                   ),
@@ -135,7 +136,7 @@ class ProjectCard extends StatelessWidget {
                     Text(
                       'Projekt öffnen',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: foregroundColor.withValues(alpha: 0.95),
+                        color: foregroundColor,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

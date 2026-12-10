@@ -189,4 +189,53 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Überlappende Termine passen in schmale Wochenblöcke', (
+    tester,
+  ) async {
+    final today = DateTime(2026, 10, 21);
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final task =
+        (await tester.runAsync(() async {
+          await AufgabenRepository(db, now: () => today).createTask(
+            name: 'Zeitblock',
+            beschreibung: '',
+            erfassungsmodus: 'checkbox',
+            projectId: null,
+            taskType: 'task',
+            recurrence: 'none',
+          );
+          return db.select(db.aufgaben).getSingle();
+        }))!;
+    final occurrences = List.generate(
+      7,
+      (_) => CalendarOccurrence(
+        task: task,
+        currentTask: task,
+        day: today,
+        entry: null,
+        planning: const CalendarPlanning(startMinute: 60, durationMinutes: 45),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CalendarTimeline(
+            start: today,
+            days: 7,
+            range: CalendarRange(
+              occurrences: occurrences,
+              overdue: [],
+              undated: [],
+              unknown: [],
+            ),
+            onDetails: (_) {},
+            onChange: (_, _, _) async {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

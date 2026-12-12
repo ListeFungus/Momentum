@@ -72,7 +72,7 @@ class MissedPolicyField extends StatelessWidget {
           isExpanded: true,
           value: effectivePolicy,
           decoration: InputDecoration(
-            labelText: 'Missed Policy',
+            labelText: 'Wenn ein Eintrag ausbleibt',
             helperText:
                 policyRule.reason ??
                 'Was passiert, wenn bis zur Fälligkeit kein Eintrag erfolgt?',
@@ -191,7 +191,7 @@ class MissedPolicyField extends StatelessWidget {
                   consequenceRule.reason ??
                   (effectivePolicy == MissedPolicy.carryover
                       ? 'Was passiert, wenn mehr Einträge aufstauen als erlaubt?'
-                      : 'Was wird nach der Missed Policy eingetragen?'),
+                      : 'Was wird nach der gewählten Regel eingetragen?'),
               border: const OutlineInputBorder(),
             ),
             items:
@@ -234,7 +234,7 @@ class MissedPolicyField extends StatelessWidget {
     return [
       const _PolicyOption(
         value: MissedPolicy.none,
-        label: 'Keine Missed Policy',
+        label: 'Nichts automatisch ändern',
         enabled: false,
       ),
       const _PolicyOption(

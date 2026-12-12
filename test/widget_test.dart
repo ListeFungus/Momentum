@@ -122,7 +122,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
-    expect(find.text('Freie Erstellung'), findsOneWidget);
+    expect(find.text('Aufgabe oder Habit'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();

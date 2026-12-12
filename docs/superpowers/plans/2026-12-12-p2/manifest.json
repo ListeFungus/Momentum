@@ -1,0 +1,469 @@
+{
+  "schema_version": 1,
+  "status": "conditional",
+  "scope": "Prüfindex zur visuellen und funktionalen Übergabe. Codex kann starten. Die gerenderte Ansicht und die Geräteabnahme stehen aus.",
+  "revision": "e0214bfa933f748fd0e7a0b063bb7672c51af59e",
+  "sources": [
+    {
+      "id": "ISS-004",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/4",
+      "path": null,
+      "sha256": null,
+      "note": "Links in Aufgabenbeschreibungen direkt öffnen · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-005",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/5",
+      "path": null,
+      "sha256": null,
+      "note": "Projektansicht: direkte Aufgaben- und Habit-Eingabe auf dem Handy nachtesten · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-006",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/6",
+      "path": null,
+      "sha256": null,
+      "note": "Aufgabenbeschreibungen ohne Bearbeiten markieren und kopieren · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-007",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/7",
+      "path": null,
+      "sha256": null,
+      "note": "Kalender: Aufgaben direkt über ein Kurzmenü erledigen · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-008",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/8",
+      "path": null,
+      "sha256": null,
+      "note": "Bündel: Rollen und Berechnungsreihenfolge frei zuweisen · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-009",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/9",
+      "path": null,
+      "sha256": null,
+      "note": "Uhrzeiteingabe: Tagesbezug als Gestern, Heute und Morgen anzeigen · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-031",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/31",
+      "path": null,
+      "sha256": null,
+      "note": "Fasten-Korrektur in der Bündeldetailansicht erkennbar machen · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-032",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/32",
+      "path": null,
+      "sha256": null,
+      "note": "Willkommensseite bei jedem Kaltstart als zusätzlichen Schritt prüfen · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "ISS-033",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/issues/33",
+      "path": null,
+      "sha256": null,
+      "note": "Tägliche Ja/Nein-Habits bei langer Tracking-Liste leichter erreichbar machen · Ticket in GitHub, Abruf 12.12.2026. Original mit GitHub-Zugriff einsehbar."
+    },
+    {
+      "id": "DOC-001",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/blob/e0214bfa933f748fd0e7a0b063bb7672c51af59e/docs/10_tasks_habits/phase_20_private_test/mobile_test_round_2_2026_10_11.md",
+      "path": null,
+      "sha256": null,
+      "note": "Nutzerwünsche N01–N04 und N08–N09, N07 als Regression · Im versionierten Repository lesbar, keine separate Kopie."
+    },
+    {
+      "id": "DOC-002",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/blob/e0214bfa933f748fd0e7a0b063bb7672c51af59e/docs/superpowers/reports/2026-12-10-emulator-fixture-check.md",
+      "path": null,
+      "sha256": null,
+      "note": "Früherer Befund für #31–#33 und isolierter Fasten-Test · Im versionierten Repository lesbar, keine separate Kopie."
+    },
+    {
+      "id": "DOC-003",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/blob/e0214bfa933f748fd0e7a0b063bb7672c51af59e/docs/uiux/2026-12-10-overhaul.md",
+      "path": null,
+      "sha256": null,
+      "note": "Spätere Änderungen an Menü, Start und Sortierung, ältere Beobachtungen erneut prüfen · Im versionierten Repository lesbar, keine separate Kopie."
+    },
+    {
+      "id": "DOC-004",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/blob/e0214bfa933f748fd0e7a0b063bb7672c51af59e/docs/10_tasks_habits/phase_13_value_analytics/value_analytics_plan.md · https://github.com/ListeFungus/Momentum/blob/e0214bfa933f748fd0e7a0b063bb7672c51af59e/docs/10_tasks_habits/phase_16_history_editing/history_editing_plan.md",
+      "path": null,
+      "sha256": null,
+      "note": "Rollen, Auswertung, Schutz der Historie und Grenzen der Korrektur · Im versionierten Repository lesbar, keine separate Kopie."
+    },
+    {
+      "id": "DOC-005",
+      "type": "document",
+      "status": "observed",
+      "origin": "https://github.com/ListeFungus/Momentum/blob/e0214bfa933f748fd0e7a0b063bb7672c51af59e/docs/superpowers/specs/2026-12-09-p0-p1-stabilization-design.md · https://github.com/ListeFungus/Momentum/blob/e0214bfa933f748fd0e7a0b063bb7672c51af59e/docs/10_tasks_habits/phase_21_test_improvements/calendar_implementation_plan.md",
+      "path": null,
+      "sha256": null,
+      "note": "Bestehende Schutzregeln, Regressionen und Messungen · Im versionierten Repository lesbar, keine separate Kopie."
+    },
+    {
+      "id": "REF-001",
+      "type": "other",
+      "status": "implemented",
+      "origin": "https://github.com/ListeFungus/Momentum/tree/e0214bfa933f748fd0e7a0b063bb7672c51af59e",
+      "path": null,
+      "sha256": null,
+      "note": "Geprüfte Implementierung samt Tests im Repository, kein visueller Abnahmebeleg."
+    },
+    {
+      "id": "DEC-001",
+      "type": "decision",
+      "status": "discussion",
+      "origin": "README.md Abschnitte 2 bis 4",
+      "path": null,
+      "sha256": null,
+      "note": "Abgeleitete Ausführungsdetails dieses Auftrags. Keine freigegebenen Bildoriginale vorgegeben."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "INT-051",
+      "status": "proposal",
+      "criterion": "K05a",
+      "source_ids": [
+        "ISS-005",
+        "DOC-001",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Eine heutige Einmalaufgabe abhaken und wieder öffnen.",
+      "test": "Bei zwei offenen Instanzen derselben Definition nur eine beantworten. Jeweils genau eine betroffene Zeile, korrekter Status in allen Ansichten. Zukunft, inaktive und unzulässige Einträge erhalten keine neue Eingabe."
+    },
+    {
+      "id": "FUNC-052",
+      "status": "proposal",
+      "criterion": "K05b",
+      "source_ids": [
+        "ISS-005",
+        "DOC-001",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Ja, Nein, als Erfolg konfiguriertes Nein, Zahl, Dauer und Uhrzeit prüfen.",
+      "test": "Überfälliger Erfolg fragt den Durchführungstag ab. Abbrechen lässt Daten und Entwurf erhalten. Nach Tabwechsel, Speichern, Neustart und bei einer Bündelquelle stimmen Planungstag, gespeicherter Wert und Auswertung. Keine Doppelung."
+    },
+    {
+      "id": "FUNC-053",
+      "status": "proposal",
+      "criterion": "K05c",
+      "source_ids": [
+        "ISS-005",
+        "DOC-001",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Auf dem betroffenen Android-Handy Paket, Version, Buildherkunft, Datum und Ergebnis festhalten.",
+      "test": "Nur einen nachweisbar passenden Build bewerten. Bei fehlendem Gerät bleibt K05c offen, auch mit grünem Emulator. Ein Update setzt gesicherten Datenbestand, kompatible Signatur und Freigabe für die Installation voraus. Keine Deinstallation oder Datenlöschung."
+    },
+    {
+      "id": "INT-041",
+      "status": "proposal",
+      "criterion": "K04a",
+      "source_ids": [
+        "ISS-004",
+        "DOC-001",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "In Karte, drei Detailvarianten und Kalender mit `Siehe (https://example.org/a(b)?x=1#anker).` und zweiter Zeile `www.example.org/test, http://example.org` die drei exakten Ziele über einen Testöffner prüfen.",
+      "test": "Auf Android einen echten Browserwechsel und die Rückkehr prüfen. Kein Umschalten der Karte."
+    },
+    {
+      "id": "FUNC-042",
+      "status": "proposal",
+      "criterion": "K04b",
+      "source_ids": [
+        "ISS-004",
+        "DOC-001",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "`javascript:`, `file:`, `intent:`, `mailto:`, `ftp://www.example.org`, leere Hosts und ungültige Texte lösen keinen Aufruf aus.",
+      "test": "Fehlender Browser führt zu einer verständlichen Meldung ohne Absturz."
+    },
+    {
+      "id": "INT-061",
+      "status": "proposal",
+      "criterion": "K06a",
+      "source_ids": [
+        "ISS-006",
+        "DOC-001",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Android-Auswahlmenü auf normalem Text und Link öffnen.",
+      "test": "Teilstück über eine Linkgrenze und anschließend alles kopieren. Inhalt einschließlich Umlauten, führenden Leerzeichen und letzter Leerzeile vergleichen. Keine Änderung an Aufgabe oder Zwischenablage vor explizitem Kopieren."
+    },
+    {
+      "id": "VIS-062",
+      "status": "proposal",
+      "criterion": "K06b",
+      "source_ids": [
+        "ISS-006",
+        "DOC-001",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Lange Beschreibung und ungebrochene URL bei großer Schrift scrollen, Auswahl lösen, ein- und ausklappen und danach andere Karte bedienen.",
+      "test": "Keine Fehlaktion, keine stehengebliebene Auswahl. Parser separat, Widgets mit Testöffner und kontrollierter Zwischenablage testen."
+    },
+    {
+      "id": "VIS-091",
+      "status": "proposal",
+      "criterion": "K09a",
+      "source_ids": [
+        "ISS-009",
+        "DOC-001",
+        "DOC-004",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Alle drei Optionen an einem heutigen und einem historischen Eintrag wählen, speichern und neu öffnen.",
+      "test": "Für Bezugstag 01.01.2026 ergeben sich 31.12.2025, 01.01.2026 und 02.01.2026. Geänderte Systemzeit verändert den Bezug nicht. Gleiches Ergebnis bei Monatswechsel und an beiden Zeitumstellungen in Europe/Berlin mit dokumentierter Testzone."
+    },
+    {
+      "id": "FUNC-092",
+      "status": "proposal",
+      "criterion": "K09b",
+      "source_ids": [
+        "ISS-009",
+        "DOC-001",
+        "DOC-004",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Aufgabe, Projekt, vorhandene Bündeleingabe und später Kalender testen.",
+      "test": "Wechsel ohne Speichern, Validierungsfehler und Abbruch erhalten die vorgesehenen Entwürfe. DB-Vergleich bei identischer Eingabe bestätigt dieselben Minuten und Offsets wie bisher. Vorhandene Korrekturwege nur bei tatsächlich gleicher Eingabe mitziehen."
+    },
+    {
+      "id": "INT-081",
+      "status": "proposal",
+      "criterion": "K08a",
+      "source_ids": [
+        "ISS-008",
+        "DOC-001",
+        "DOC-004",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Auf zwei isolierten Kopien desselben Ausgangsbestands mit gleichen Quell-IDs einmal bei „Erste Mahlzeit“, einmal bei „Letzte Mahlzeit“ starten.",
+      "test": "Dieselbe Zuordnung, dasselbe „Gilt ab“ und −1/0 wählen. Nach Speichern Rollen, IDs, Karten und Ergebnis vergleichen. Zweimal tauschen stellt auch selbst gesetzte Bezeichnungen wieder her."
+    },
+    {
+      "id": "FUNC-082",
+      "status": "proposal",
+      "criterion": "K08b",
+      "source_ids": [
+        "ISS-008",
+        "DOC-001",
+        "DOC-004",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Zahlen 9 und 4 ergeben je nach Richtung 5 oder −5, nach reinem Tausch umgekehrt.",
+      "test": "Summe bleibt 13. Für Dauer analog testen. Zeitintervalle gemäß Tabelle prüfen. Ungültiges Paar, dieselbe ID, unvereinbare Einheiten, Gruppenmitgliedschaft, geänderter Kandidat, leere Liste, Doppeltipp und Speicherfehler dürfen kein unzulässiges oder halbes Bündel hinterlassen."
+    },
+    {
+      "id": "FUNC-083",
+      "status": "proposal",
+      "criterion": "K08c",
+      "source_ids": [
+        "ISS-008",
+        "DOC-001",
+        "DOC-004",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Vorhandene Bündel, Ziele und historische Ergebnisse vor und nach Neuanlage vergleichen.",
+      "test": "Gültigkeitsbeginn, Projekt, Anzeigeart, beide Startoptionen und nachträgliches Öffnen prüfen. Ergänze zu `aufgaben/data/aufgaben_repository_test.dart` einen Widget-Test der Erstellung aus beiden Richtungen."
+    },
+    {
+      "id": "VIS-311",
+      "status": "proposal",
+      "criterion": "K31a",
+      "source_ids": [
+        "ISS-031",
+        "DOC-002",
+        "DOC-003",
+        "DOC-004",
+        "DOC-005",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Positiven Fall, bereits korrigiertes, inaktives, gelöschtes oder beendetes Bündel, falschen Typ, stornierte und mehrere Versionen testen.",
+      "test": "Hinweis vor Menüöffnung und sein Entfallen nach Korrektur prüfen. Unzulässige Offsets im isolierten Regeltest abdecken, die CHECK-Constraints der DB erhalten. Unzulässiger Direktaufruf schreibt nichts. Gleiches gilt für Zurück, Abbrechen und eine zwischen Anzeigen und Speichern ungültig gewordene Version."
+    },
+    {
+      "id": "FUNC-312",
+      "status": "proposal",
+      "criterion": "K31b",
+      "source_ids": [
+        "ISS-031",
+        "DOC-002",
+        "DOC-003",
+        "DOC-004",
+        "DOC-005",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Nach Bestätigung nur die vorgesehene Zuordnung, Kartenanzeige und zugehörige Änderungsmetadaten ändern.",
+      "test": "Gültigkeitsgrenzen, Quell-IDs, Rohwerte und Eintragszahlen bleiben erhalten. Aus beiden Quellmenüs die Bündel-Auswertung erreichen. Im gesonderten Emulatorbestand aus Abschnitt 4 nach der Korrektur zwei vollständige Tage, kein teilweiser Tag, Durchschnitt 16 h prüfen. `aufgaben/presentation/widgets/task_value_bundle_repair_test.dart` und die Fasten-/Schlaf-Tests im Repository erweitern."
+    },
+    {
+      "id": "INT-071",
+      "status": "proposal",
+      "criterion": "K07a",
+      "source_ids": [
+        "ISS-007",
+        "DOC-001",
+        "DOC-005",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Einen zuvor auf heute verschobenen offenen 120-Minuten-Block mit Tap und „Erledigen“ abschließen.",
+      "test": "Ein zweiter Tap erzeugt keine zweite Buchung. Tagesansicht, Projekt, Kalenderzählung und Auswertung stimmen. In einer Serie von zwei offenen Instanzen nur das gewählte Vorkommen ändern. Folge und Übertrag prüfen."
+    },
+    {
+      "id": "FUNC-072",
+      "status": "proposal",
+      "criterion": "K07b",
+      "source_ids": [
+        "ISS-007",
+        "DOC-001",
+        "DOC-005",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Nein als Erfolg, Ja als Misserfolg bei entsprechender Konfiguration, Zahl, Dauer, Uhrzeit mit Offset und reines Tracking testen.",
+      "test": "Ungültige Eingabe, Abbruch, Pause, fehlende Fälligkeit, Tageswechsel und fremde Änderung während des Dialogs prüfen. Ein direkter unzulässiger Schreibversuch und reines Betrachten bleiben ohne fachliche Änderung. Bestehender Entwurf geht nicht verloren."
+    },
+    {
+      "id": "INT-073",
+      "status": "proposal",
+      "criterion": "K07c",
+      "source_ids": [
+        "ISS-007",
+        "DOC-001",
+        "DOC-005",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Einzelaufgabe bearbeiten, Löschen abbrechen, anschließend bestätigen und aus dem Papierkorb wiederherstellen.",
+      "test": "Bei geänderter Vorschau neu bestätigen lassen. Wird der Eintrag während des Löschdialogs erledigt, darf er nicht im Papierkorb landen. Kein Zugriff auf Serienlöschung über ein Einzelvorkommen."
+    },
+    {
+      "id": "VIS-074",
+      "status": "proposal",
+      "criterion": "K07d",
+      "source_ids": [
+        "ISS-007",
+        "DOC-001",
+        "DOC-005",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Andere freie Blöcke per Long-Press, Drag, Resize und „Termin ändern“ im 15-Minuten-Raster prüfen.",
+      "test": "Keine versehentliche Menüöffnung. Schloss, sieben überlappende Wochenblöcke, große Schrift, Status nach Listenaktion, Filter und Tag → Monat ohne zusätzlichen Wechsel absichern. `calendar/calendar_ui_test.dart`, `calendar/calendar_repository_test.dart` und `calendar/calendar_foundation_test.dart` nutzen. Den bisherigen Test für schreibfreies Öffnen erhalten."
+    },
+    {
+      "id": "VIS-321",
+      "status": "proposal",
+      "criterion": "K32a",
+      "source_ids": [
+        "ISS-032",
+        "DOC-002",
+        "DOC-003",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Mit leerem und gefülltem Testbestand je zwei echte Kaltstarts.",
+      "test": "Null Zwischentipps bis „Heute“. Bei leerem Bestand Orientierung und „Erstellen“ erreichbar, erste Aufgabe anlegen und erneut öffnen. Bei gefülltem Bestand kein Aufblitzen der Willkommensseite oder des Leerhinweises während des Ladens."
+    },
+    {
+      "id": "FUNC-322",
+      "status": "proposal",
+      "criterion": "K32b",
+      "source_ids": [
+        "ISS-032",
+        "DOC-002",
+        "DOC-003",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "App in den Hintergrund und zurück, auch mit anderem Tab und offenem Entwurf.",
+      "test": "Kein Zurückspringen und kein Datenverlust durch neue Navigation. Bestehenden Sitzungswechsel nach Backup-Wiederherstellung sowie geplanten Tageswechsel mit isolierten Daten prüfen. Android-Startzeit und Zeit bis zum bedienbaren Tagesinhalt getrennt dokumentieren. Ein Hot Restart ersetzt keinen Kaltstart. Keine Aussage über Behebung von #1 allein aus der Zahl der Tipps ableiten."
+    },
+    {
+      "id": "VIS-331",
+      "status": "proposal",
+      "criterion": "K33a",
+      "source_ids": [
+        "ISS-033",
+        "DOC-002",
+        "DOC-003",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Mit vier offenen, ausgeklappten reinen Uhrzeit-Trackings, einem täglichen offenen Ja/Nein-Habit und insgesamt mindestens 20 Karten testen.",
+      "test": "Für diesen Fall `CardDisplayMode.expanded` bewusst aktivieren, Standard ist `compact`. Namen so wählen, dass eine rein alphabetische Anzeige den Habit nach unten schieben würde. Im Tab „Habits“ steht die Antwort vor den reinen Trackings und Bündeln. Bei 360 dp und Standardschrift im Ausgangsfall ohne Scrollen durch Trackingkarten erreichbar. Bei 320 dp und 150 % Schrift keine abgeschnittenen Bedienelemente, der Habit bleibt vor den Trackings. Emulatorbeleg mit tatsächlicher Höhe und Schriftgröße."
+    },
+    {
+      "id": "INT-332",
+      "status": "proposal",
+      "criterion": "K33b",
+      "source_ids": [
+        "ISS-033",
+        "DOC-002",
+        "DOC-003",
+        "REF-001",
+        "DEC-001"
+      ],
+      "statement": "Ja, Nein, Rückgängig, Bearbeiten eines Zeitwerts, Entwurf beim Umsortieren, kombinierte und verknüpfte Bündel, Anzeigegruppen und Pflichtwerte prüfen.",
+      "test": "Jedes Vorkommen genau einmal am vorgesehenen Ort. Historie, Zuordnung, Karteneinstellungen und Zugriff auf Auswertung erhalten. Auch nur Trackings, nur beantwortete und ganz leere Liste prüfen. Widget-Test für Reihenfolge ergänzen. `test/core/settings/card_display_widgets_test.dart` und `test/features/aufgaben/presentation/widgets/task_display_groups_widget_test.dart` als Referenz verwenden."
+    }
+  ],
+  "open_points": [
+    {
+      "description": "Keine freigegebenen Bildvorlagen vorgegeben. Screenshots mit synthetischen Daten und visuelle Prüfung erst am laufenden Build, insbesondere K33a.",
+      "blocking": false
+    },
+    {
+      "description": "Geräteabnahme K05c am betroffenen Android-Handy separat nachweisen.",
+      "blocking": false
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'project_task_entry_input.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgabe_hinzufuegen_screen.dart';
+import 'package:momentum/features/aufgaben/presentation/task_creation_mode.dart';
 import 'package:momentum/features/aufgaben/presentation/task_detail_screen.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
@@ -112,6 +113,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             (_) => AufgabeHinzufuegenScreen(
                               aufgabenRepository: aufgabenRepository,
                               projectRepository: repository,
+                              creationMode: TaskCreationMode.advanced,
                               initialProjectId: projectId,
                             ),
                       ),

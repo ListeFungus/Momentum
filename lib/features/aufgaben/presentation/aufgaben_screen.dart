@@ -273,7 +273,11 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                   );
                                 }
 
-                                if (!snapshot.hasData) {
+                                if (snapshot.connectionState ==
+                                        ConnectionState.none ||
+                                    snapshot.connectionState ==
+                                        ConnectionState.waiting ||
+                                    !snapshot.hasData) {
                                   return const Center(
                                     child: CircularProgressIndicator(),
                                   );
@@ -352,6 +356,11 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                         _selectedView == TaskView.habits
                                             ? 'Für diesen Tag sind keine Habits vorhanden.'
                                             : 'Für diesen Tag sind keine Aufgaben vorhanden.',
+                                    showTodayHint:
+                                        _selectedView == TaskView.today &&
+                                        _selectedDate ==
+                                            _dateOnly(DateTime.now()) &&
+                                        members.data!.isEmpty,
                                   ),
                                 );
                               },
@@ -436,6 +445,7 @@ class _ProjectGroupedTaskList extends StatelessWidget {
     required this.projectRepository,
     required this.onUndoAvailable,
     required this.emptyMessage,
+    this.showTodayHint = false,
   });
 
   final List<TaskForDate> tasks;
@@ -446,11 +456,17 @@ class _ProjectGroupedTaskList extends StatelessWidget {
   final ProjectRepository projectRepository;
   final ValueChanged<_UndoAction> onUndoAvailable;
   final String emptyMessage;
+  final bool showTodayHint;
 
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty && valueBundles.isEmpty) {
-      return _MessageState(message: emptyMessage);
+      return _MessageState(
+        message:
+            showTodayHint
+                ? '$emptyMessage\n\nMit dem Plus-Knopf legst du eine Aufgabe oder ein Habit an. Deine Habits findest du unter „Habits“ oder in deiner Gruppe.'
+                : emptyMessage,
+      );
     }
 
     if (groupAnswered) {

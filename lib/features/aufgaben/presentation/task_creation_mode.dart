@@ -10,7 +10,7 @@ enum TaskCreationMode {
       case TaskCreationMode.habit:
         return 'Gewohnheit tracken';
       case TaskCreationMode.advanced:
-        return 'Freie Erstellung';
+        return 'Aufgabe oder Habit';
     }
   }
 

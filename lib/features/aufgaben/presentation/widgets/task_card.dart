@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'task_description_text.dart';
 import 'dart:async';
 import 'value_draft_scope.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
@@ -57,6 +58,9 @@ class TaskCard extends StatelessWidget {
         !expanded &&
         task.task.erfassungsmodus == 'value' &&
         task.task.valueType == 'number';
+    final compactHeader =
+        MediaQuery.sizeOf(context).width < 400 ||
+        MediaQuery.textScalerOf(context).scale(1) > 1.25;
     final inlineNumber =
         compactNumber &&
         MediaQuery.sizeOf(context).width > 600 &&
@@ -115,7 +119,8 @@ class TaskCard extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (!expanded &&
+                          if (!compactHeader &&
+                              !expanded &&
                               task.task.erfassungsmodus ==
                                   TaskCaptureMode.checkbox &&
                               task.task.taskType != TaskTypes.habit)
@@ -126,14 +131,53 @@ class TaskCard extends StatelessWidget {
                               },
                             ),
                           Expanded(
-                            child: Text(
-                              task.task.name,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.titleMedium?.copyWith(
-                                color: colorScheme.onSurface,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  task.task.name,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (compactHeader)
+                                  Row(
+                                    children: [
+                                      if (!expanded &&
+                                          task.task.erfassungsmodus ==
+                                              TaskCaptureMode.checkbox &&
+                                          task.task.taskType != TaskTypes.habit)
+                                        Checkbox(
+                                          value: task.isCompleted,
+                                          onChanged: (value) {
+                                            if (value != null) {
+                                              onCompletedChanged(value);
+                                            }
+                                          },
+                                        ),
+                                      if (metaLabel != null)
+                                        Expanded(
+                                          child: Text(
+                                            metaLabel!,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.labelMedium?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        const Spacer(),
+                                      toggle,
+                                    ],
+                                  ),
+                              ],
                             ),
                           ),
                           if (inlineNumber)
@@ -149,7 +193,7 @@ class TaskCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          if (metaLabel != null) ...[
+                          if (!compactHeader && metaLabel != null) ...[
                             const SizedBox(width: 8),
                             Text(
                               metaLabel!,
@@ -161,8 +205,10 @@ class TaskCard extends StatelessWidget {
                               ),
                             ),
                           ],
-                          const SizedBox(width: 8),
-                          toggle,
+                          if (!compactHeader) ...[
+                            const SizedBox(width: 8),
+                            toggle,
+                          ],
                           PopupMenuButton<_TaskAction>(
                             tooltip: 'Aufgabenoptionen',
                             onSelected: (action) async {
@@ -282,7 +328,7 @@ class TaskCard extends StatelessWidget {
                       ),
                       if (expanded && hasDescription) ...[
                         const SizedBox(height: 8),
-                        Text(
+                        TaskDescriptionText(
                           task.task.beschreibung,
                           style: Theme.of(
                             context,

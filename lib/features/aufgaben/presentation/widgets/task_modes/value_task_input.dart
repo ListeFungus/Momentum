@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/core/date/calendar_days.dart';
 import 'dart:async';
 import '../../../data/task_value_draft.dart';
 import '../value_draft_scope.dart';
@@ -12,12 +13,14 @@ class ValueTaskInput extends StatefulWidget {
     required this.task,
     required this.scheduledDate,
     required this.onSave,
+    this.onEdited,
     super.key,
   });
 
   final TaskForDate task;
   final DateTime scheduledDate;
   final FutureOr<void> Function(TaskValueInput) onSave;
+  final VoidCallback? onEdited;
 
   @override
   State<ValueTaskInput> createState() => _ValueTaskInputState();
@@ -61,6 +64,7 @@ class _ValueTaskInputState extends State<ValueTaskInput>
   }
 
   void _changed() {
+    widget.onEdited?.call();
     final task = widget.task;
     final onSave = widget.onSave;
     final store = _store;
@@ -155,13 +159,12 @@ class _ValueTaskInputState extends State<ValueTaskInput>
               labelText: 'Datum der Uhrzeit',
               border: const OutlineInputBorder(),
               helperText:
-                  'Das Datum zeigt, auf welchen Kalendertag sich die Uhrzeit bezieht.',
-              suffixText: _formatOffsetDate(widget.scheduledDate, _dayOffset),
+                  'Der Tag der Uhrzeit richtet sich nach dem Bezugstag.',
             ),
             items: const [
-              DropdownMenuItem(value: -1, child: Text('Vortag')),
-              DropdownMenuItem(value: 0, child: Text('Gleicher Tag')),
-              DropdownMenuItem(value: 1, child: Text('Folgetag')),
+              DropdownMenuItem(value: -1, child: Text('Gestern')),
+              DropdownMenuItem(value: 0, child: Text('Heute')),
+              DropdownMenuItem(value: 1, child: Text('Morgen')),
             ],
             onChanged: (value) {
               if (value == null) {
@@ -170,6 +173,11 @@ class _ValueTaskInputState extends State<ValueTaskInput>
               setState(() => _dayOffset = value);
               _changed();
             },
+          ),
+          const SizedBox(height: 8),
+          Text('Bezugstag ${_formatOffsetDate(widget.scheduledDate, 0)}'),
+          Text(
+            'Uhrzeit am ${_formatOffsetDate(widget.scheduledDate, _dayOffset)}',
           ),
           const SizedBox(height: 10),
           Align(
@@ -292,9 +300,10 @@ class _ValueTaskInputState extends State<ValueTaskInput>
 }
 
 String _formatOffsetDate(DateTime scheduledDate, int dayOffset) {
-  final date = _dateOnly(scheduledDate).add(Duration(days: dayOffset));
+  final date = calendarAddDays(scheduledDate, dayOffset);
   return '${date.day.toString().padLeft(2, '0')}.'
-      '${date.month.toString().padLeft(2, '0')}.';
+      '${date.month.toString().padLeft(2, '0')}.'
+      '${date.year}';
 }
 
 class _ValueInputIdentity {

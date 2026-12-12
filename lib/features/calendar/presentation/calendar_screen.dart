@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_description_text.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
+import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
 import 'package:momentum/features/aufgaben/presentation/task_edit_screen.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_entry_dialogs.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 import '../data/calendar_clock.dart';
 import '../data/calendar_planning.dart';
 import '../data/calendar_projection.dart';
 import '../data/calendar_repository.dart';
 import 'calendar_planning_field.dart';
+import 'calendar_status_label.dart';
 import 'calendar_timeline.dart';
 
 String calendarDate(DateTime date) => '${date.day}.${date.month}.${date.year}';
@@ -31,6 +36,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   CalendarFilter filter = const CalendarFilter();
   String view = 'week';
   Stream<CalendarRange>? stream;
+  bool _listOpen = false;
 
   DateTime get start => switch (view) {
     'week' => calendarAddDays(selected, 1 - selected.weekday),
@@ -172,86 +178,419 @@ class _CalendarScreenState extends State<CalendarScreen> {
     if (accepted == true) await _change(item, day, planning);
   }
 
-  void _details(CalendarOccurrence item) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder:
-        (context) => SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.task.name,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text(item.day == null ? 'Ohne Datum' : calendarDate(item.day!)),
-                Text(item.task.beschreibung),
-                Text(
-                  item.project == null
-                      ? 'Ohne Projekt'
-                      : 'Projekt: ${item.project!.name}',
-                ),
-                Text(
-                  item.isVirtual
-                      ? 'Vorschau – kein gespeicherter Eintrag'
-                      : 'Status: ${item.entry!.status}',
-                ),
-                if (item.entry?.note.isNotEmpty == true) Text(item.entry!.note),
-                Text(
-                  item.planning.startMinute == null
-                      ? 'Ohne Uhrzeit'
-                      : 'Start: ${calendarTime(item.planning.startMinute!)}',
-                ),
-                if (item.planning.durationMinutes != null)
-                  Text(
-                    'Geplante Dauer: ${item.planning.durationMinutes} Minuten',
-                  ),
-                if (item.bundleName != null)
-                  Text(
-                    'Bündel: ${item.bundleName} (Quelle, kein zusätzliches Ergebnis)',
-                  ),
-                if (item.warning != null) Text(item.warning!),
-                if (item.day != null &&
-                    item.day!.isBefore(calendarDay(repository.clock.now())) &&
-                    item.entry?.status == 'pending')
-                  Text('Überfällig · Missed Policy: ${item.task.missedPolicy}'),
-                if (item.lockReason != null) Text(item.lockReason!),
-                const Text(
-                  'Kalenderdetails sind schreibfrei. Zukünftige Termine können hier nicht beantwortet werden.',
-                ),
-                if (item.canMove)
-                  TextButton.icon(
-                    icon: const Icon(Icons.edit_calendar),
-                    label: const Text('Termin ändern'),
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _editDate(item);
-                    },
-                  ),
+  Future<void> _submitOccurrence(
+    CalendarOccurrence item,
+    BuildContext sheetContext, {
+    bool? answer,
+    TaskValueInput? value,
+    VoidCallback? beforeClose,
+  }) async {
+    final day = item.day!;
+    final isPositive =
+        item.task.erfassungsmodus == TaskCaptureMode.checkbox ||
+        value != null ||
+        answer == item.task.successValue;
+    final performedOn =
+        isPositive
+            ? await selectPerformedOnForPastEntry(sheetContext, day)
+            : null;
+    if (isPositive && performedOn == null) return;
+    await widget.tasks.writeCalendarOccurrence(
+      expectedTask: item.currentTask,
+      expectedEntry: item.entry,
+      date: day,
+      answer: answer,
+      numberValue: value?.numberValue,
+      durationSeconds: value?.durationSeconds,
+      timeMinutes: value?.timeMinutes,
+      dayOffset: value?.dayOffset ?? 0,
+      performedOn: performedOn,
+    );
+    if (!mounted || !sheetContext.mounted) return;
+    beforeClose?.call();
+    Navigator.pop(sheetContext);
+    if (_listOpen) Navigator.pop(context);
+    _reload();
+  }
+
+  Future<void> _submitWithMessage(
+    CalendarOccurrence item,
+    BuildContext sheetContext, {
+    bool? answer,
+  }) async {
+    try {
+      await _submitOccurrence(item, sheetContext, answer: answer);
+    } catch (error) {
+      if (sheetContext.mounted) {
+        ScaffoldMessenger.of(sheetContext).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Bad state: ', '')),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteSingle(
+    CalendarOccurrence item,
+    BuildContext sheetContext,
+  ) async {
+    try {
+      final preview = await widget.tasks.previewTaskDeletion(item.task.id);
+      if (!sheetContext.mounted) return;
+      final bundles =
+          preview.affectedBundleNames.isEmpty
+              ? ''
+              : '\nBetroffene Bündel: ${preview.affectedBundleNames.join(', ')}.';
+      final confirmed = await showDialog<bool>(
+        context: sheetContext,
+        builder:
+            (context) => AlertDialog(
+              title: const Text('Aufgabe in Papierkorb?'),
+              content: Text(
+                '„${item.task.name}“ verschwindet mit ihrer Historie aus den '
+                'regulären Ansichten. Wiederherstellung ist bis '
+                '${calendarDate(preview.purgeAt)} möglich.$bundles',
+              ),
+              actions: [
                 TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.of(this.context).push(
-                      MaterialPageRoute<void>(
-                        builder:
-                            (_) => TaskEditScreen(
-                              task: item.currentTask,
-                              repository: widget.tasks,
-                              projectRepository: widget.projects,
-                            ),
-                      ),
-                    );
-                  },
-                  child: const Text('Aufgabe regulär bearbeiten'),
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Abbrechen'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('In Papierkorb verschieben'),
                 ),
               ],
             ),
+      );
+      if (confirmed != true) return;
+      await widget.tasks.moveCalendarSingleToTrash(
+        expectedTask: item.currentTask,
+        expectedEntry: item.entry!,
+        preview: preview,
+      );
+      if (!mounted || !sheetContext.mounted) return;
+      Navigator.pop(sheetContext);
+      if (_listOpen) Navigator.pop(context);
+      _reload();
+    } catch (error) {
+      if (sheetContext.mounted) {
+        ScaffoldMessenger.of(sheetContext).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Bad state: ', '')),
           ),
-        ),
-  );
+        );
+      }
+    }
+  }
+
+  void _details(CalendarOccurrence item) {
+    final dirty = ValueNotifier<bool>(false);
+    final inputFuture =
+        item.day == null
+            ? null
+            : widget.tasks.taskForDateIncludingPause(
+              taskId: item.task.id,
+              date: item.day!,
+            );
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder:
+          (context) => ValueListenableBuilder<bool>(
+            valueListenable: dirty,
+            builder:
+                (context, isDirty, child) => PopScope<void>(
+                  canPop: !isDirty,
+                  onPopInvokedWithResult: (didPop, _) async {
+                    if (didPop || !isDirty) return;
+                    final discard = await showDialog<bool>(
+                      context: context,
+                      builder:
+                          (dialogContext) => AlertDialog(
+                            title: const Text('Eingabe verwerfen?'),
+                            content: const Text(
+                              'Die ungespeicherte Eingabe geht verloren.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed:
+                                    () => Navigator.pop(dialogContext, false),
+                                child: const Text('Weiter bearbeiten'),
+                              ),
+                              FilledButton(
+                                onPressed:
+                                    () => Navigator.pop(dialogContext, true),
+                                child: const Text('Verwerfen'),
+                              ),
+                            ],
+                          ),
+                    );
+                    if (discard == true && context.mounted) {
+                      dirty.value = false;
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: child!,
+                ),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  20,
+                  20,
+                  20 + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.task.name,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    Text(
+                      item.day == null ? 'Ohne Datum' : calendarDate(item.day!),
+                    ),
+                    if (item.task.beschreibung.trim().isNotEmpty)
+                      TaskDescriptionText(item.task.beschreibung),
+                    Text(
+                      item.project == null
+                          ? 'Ohne Projekt'
+                          : 'Projekt: ${item.project!.name}',
+                    ),
+                    Text(
+                      item.isVirtual
+                          ? 'Vorschau – kein gespeicherter Eintrag'
+                          : 'Status: ${calendarStatusLabel(item.entry!.status)}',
+                    ),
+                    if (item.entry?.note.isNotEmpty == true)
+                      Text(item.entry!.note),
+                    Text(
+                      item.planning.startMinute == null
+                          ? 'Ohne Uhrzeit'
+                          : 'Start: ${calendarTime(item.planning.startMinute!)}',
+                    ),
+                    if (item.planning.durationMinutes != null)
+                      Text(
+                        'Geplante Dauer: ${item.planning.durationMinutes} Minuten',
+                      ),
+                    if (item.bundleName != null)
+                      Text(
+                        'Bündel: ${item.bundleName} (Quelle, kein zusätzliches Ergebnis)',
+                      ),
+                    if (item.warning != null) Text(item.warning!),
+                    if (item.day != null &&
+                        item.day!.isBefore(
+                          calendarDay(repository.clock.now()),
+                        ) &&
+                        item.entry?.status == 'pending')
+                      Text(
+                        'Überfällig · Missed Policy: ${item.task.missedPolicy}',
+                      ),
+                    if (item.lockReason != null) Text(item.lockReason!),
+                    if (item.day != null &&
+                        !item.day!.isAfter(
+                          calendarDay(repository.clock.now()),
+                        ) &&
+                        (item.entry == null || item.entry!.status == 'pending'))
+                      FutureBuilder(
+                        future: inputFuture,
+                        builder: (context, snapshot) {
+                          if (snapshot.hasError) {
+                            return const Text(
+                              'Eingabe konnte nicht geladen werden.',
+                            );
+                          }
+                          if (snapshot.connectionState ==
+                                  ConnectionState.done &&
+                              snapshot.data == null) {
+                            return const Text(
+                              'Der Eintrag hat sich geändert. Bitte erneut öffnen.',
+                            );
+                          }
+                          if (!snapshot.hasData) {
+                            return const CircularProgressIndicator();
+                          }
+                          if (item.task.erfassungsmodus ==
+                              TaskCaptureMode.value) {
+                            return ValueTaskInput(
+                              task: snapshot.data!,
+                              scheduledDate: item.day!,
+                              onEdited: () => dirty.value = true,
+                              onSave:
+                                  (value) => _submitOccurrence(
+                                    item,
+                                    context,
+                                    value: value,
+                                    beforeClose: () => dirty.value = false,
+                                  ),
+                            );
+                          }
+                          if (item.task.erfassungsmodus ==
+                              TaskCaptureMode.threeState) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (item.task.questionText.isNotEmpty)
+                                  Text(item.task.questionText),
+                                Wrap(
+                                  children: [
+                                    TextButton(
+                                      onPressed:
+                                          () => _submitWithMessage(
+                                            item,
+                                            context,
+                                            answer: true,
+                                          ),
+                                      child: const Text('Ja'),
+                                    ),
+                                    TextButton(
+                                      onPressed:
+                                          () => _submitWithMessage(
+                                            item,
+                                            context,
+                                            answer: false,
+                                          ),
+                                      child: const Text('Nein'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          }
+                          return FilledButton.icon(
+                            onPressed: () => _submitWithMessage(item, context),
+                            icon: const Icon(Icons.check),
+                            label: const Text('Erledigen'),
+                          );
+                        },
+                      )
+                    else
+                      const Text(
+                        'Dieser Eintrag kann hier nicht beantwortet werden.',
+                      ),
+                    if (item.canMove)
+                      TextButton.icon(
+                        icon: const Icon(Icons.edit_calendar),
+                        label: const Text('Termin ändern'),
+                        onPressed: () {
+                          if (dirty.value) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Bitte die Eingabe zuerst speichern oder verwerfen.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          Navigator.pop(context);
+                          _editDate(item);
+                        },
+                      ),
+                    TextButton(
+                      onPressed: () {
+                        if (dirty.value) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Bitte die Eingabe zuerst speichern oder verwerfen.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        Navigator.pop(context);
+                        Navigator.of(this.context).push(
+                          MaterialPageRoute<void>(
+                            builder:
+                                (_) => TaskEditScreen(
+                                  task: item.currentTask,
+                                  repository: widget.tasks,
+                                  projectRepository: widget.projects,
+                                ),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        item.currentTask.recurrence == 'none'
+                            ? 'Aufgabe bearbeiten'
+                            : 'Serie bearbeiten',
+                      ),
+                    ),
+                    if (item.currentTask.recurrence == 'none' &&
+                        item.entry?.status == 'pending')
+                      TextButton.icon(
+                        onPressed: () {
+                          if (dirty.value) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Bitte die Eingabe zuerst speichern oder verwerfen.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          _deleteSingle(item, context);
+                        },
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Löschen'),
+                      )
+                    else if (item.currentTask.recurrence != 'none')
+                      const Text(
+                        'Einzelne Serientermine lassen sich hier nicht löschen. Die Serie kannst du in der Aufgabenverwaltung bearbeiten.',
+                      ),
+                    TextButton(
+                      onPressed: () async {
+                        if (dirty.value) {
+                          final discard = await showDialog<bool>(
+                            context: context,
+                            builder:
+                                (dialogContext) => AlertDialog(
+                                  title: const Text('Eingabe verwerfen?'),
+                                  content: const Text(
+                                    'Die ungespeicherte Eingabe geht verloren.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed:
+                                          () => Navigator.pop(
+                                            dialogContext,
+                                            false,
+                                          ),
+                                      child: const Text('Weiter bearbeiten'),
+                                    ),
+                                    FilledButton(
+                                      onPressed:
+                                          () => Navigator.pop(
+                                            dialogContext,
+                                            true,
+                                          ),
+                                      child: const Text('Verwerfen'),
+                                    ),
+                                  ],
+                                ),
+                          );
+                          if (discard != true || !context.mounted) return;
+                          dirty.value = false;
+                        }
+                        if (context.mounted) Navigator.pop(context);
+                      },
+                      child: const Text('Schließen'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+    ).whenComplete(dirty.dispose);
+  }
+
   Widget _tile(CalendarOccurrence item) => ListTile(
     leading: Icon(item.canMove ? Icons.lock_open : Icons.lock_outline),
     title: Text(item.task.name),
@@ -263,26 +602,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
             : calendarTime(item.visibleStart!),
         if (item.planning.durationMinutes != null)
           '${item.planning.durationMinutes} Min.',
-        item.entry?.status ?? 'Vorschau',
+        calendarStatusLabel(item.entry?.status),
       ].join(' · '),
     ),
     onTap: () => _details(item),
   );
-  void _list(String title, List<CalendarOccurrence> items) =>
-      showModalBottomSheet<void>(
-        context: context,
-        builder:
-            (_) => SafeArea(
-              child: Column(
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.titleLarge),
-                  Expanded(
-                    child: ListView(children: items.map(_tile).toList()),
-                  ),
-                ],
-              ),
+  void _list(String title, List<CalendarOccurrence> items) {
+    _listOpen = true;
+    showModalBottomSheet<void>(
+      context: context,
+      builder:
+          (_) => SafeArea(
+            child: Column(
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleLarge),
+                Expanded(child: ListView(children: items.map(_tile).toList())),
+              ],
             ),
-      );
+          ),
+    ).whenComplete(() => _listOpen = false);
+  }
+
   Widget _month(CalendarRange range) => GridView.builder(
     padding: const EdgeInsets.all(4),
     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

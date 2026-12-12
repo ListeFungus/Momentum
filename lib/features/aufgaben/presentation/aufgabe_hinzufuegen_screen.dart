@@ -21,7 +21,6 @@ import 'package:momentum/features/aufgaben/presentation/widgets/habit_rhythm_fie
 import 'package:momentum/features/aufgaben/presentation/widgets/missed_policy_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/project_dropdown_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_goal_field.dart';
-import 'package:momentum/features/aufgaben/presentation/widgets/task_type_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_value_configuration_field.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 
@@ -58,6 +57,11 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _questionController = TextEditingController();
+  late final Stream<List<Project>> _projectChoices;
+  final _nameFocusNode = FocusNode();
+  final _scheduleTileController = ExpansionTileController();
+  final _detailsTileController = ExpansionTileController();
+  final _rulesTileController = ExpansionTileController();
 
   String _selectedCaptureMode = _captureModes.keys.first;
   late String _selectedTaskType;
@@ -84,6 +88,11 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
   String _selectedValueUnitKey = TaskValueUnitKey.liter;
   String _selectedValueUnitLabel = '';
   bool _isSaving = false;
+  bool _allowPop = false;
+  bool _hasUnsavedChanges = false;
+  bool _captureModeTouched = false;
+  bool _rhythmTouched = false;
+  late final int _initialDraftHash;
 
   bool get _isAdvancedMode => widget.creationMode == TaskCreationMode.advanced;
 
@@ -102,9 +111,6 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       _isHabit ||
       _selectedRecurrence != HabitRecurrence.none;
 
-  bool get _showThreeStateInfo =>
-      _selectedCaptureMode == TaskCaptureMode.threeState;
-
   bool get _usesThreeStateCapture =>
       _selectedCaptureMode == TaskCaptureMode.threeState;
 
@@ -115,6 +121,28 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       _selectedGoalType == TaskGoalType.valueSumMin ||
       _selectedGoalType == TaskGoalType.valueAverageMin ||
       _selectedGoalType == TaskGoalType.valueAverageMax;
+
+  String get _scheduleSummary {
+    final rhythm = switch (_selectedRecurrence) {
+      HabitRecurrence.none => 'Einmalig',
+      HabitRecurrence.daily => 'Täglich',
+      HabitRecurrence.weeklyFixedDays ||
+      HabitRecurrence.weeklyAfterCompletion => 'Wöchentlich',
+      HabitRecurrence.monthlyFixedDays => 'Monatlich',
+      _ => 'Eigener Rhythmus',
+    };
+    final today = _dateOnly(DateTime.now());
+    final dateHint =
+        _dueDate != null
+            ? 'fällig ${_dueDate!.day}.${_dueDate!.month}.${_dueDate!.year}'
+            : _startDate.isAfter(today)
+            ? 'ab ${_startDate.day}.${_startDate.month}.${_startDate.year}'
+            : _isHabit || _selectedRecurrence != HabitRecurrence.none
+            ? 'ab heute'
+            : 'ohne Fälligkeit';
+    final timeHint = _plannedDurationMinutes == null ? '' : ' · Zeit geplant';
+    return '$rhythm · $dateHint$timeHint';
+  }
 
   TaskConfiguration get _currentConfiguration => TaskConfiguration(
     taskType: _selectedTaskType,
@@ -147,6 +175,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
   @override
   void initState() {
     super.initState();
+    _projectChoices = widget.projectRepository.watchProjectChoices();
     final template = widget.template;
     if (template != null) {
       _plannedStartMinute = template.plannedStartMinute;
@@ -188,6 +217,9 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       _dueDate = null;
       _startDate = _dateOnly(DateTime.now());
       _sanitizeSelections();
+      _captureModeTouched = true;
+      _rhythmTouched = true;
+      _initializeDraftGuard();
       return;
     }
     _selectedTaskType =
@@ -205,10 +237,82 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
             : TaskCaptureMode.checkbox;
     _selectedMissedConsequence = MissedConsequence.markAsNotDone;
     _startDate = _dateOnly(DateTime.now());
+    _initializeDraftGuard();
+  }
+
+  void _initializeDraftGuard() {
+    _initialDraftHash = _draftHash;
+    _nameController.addListener(_refreshDraftGuard);
+    _descriptionController.addListener(_refreshDraftGuard);
+    _questionController.addListener(_refreshDraftGuard);
+  }
+
+  int get _draftHash => Object.hashAll([
+    _nameController.text,
+    _descriptionController.text,
+    _questionController.text,
+    _selectedTaskType,
+    _selectedCaptureMode,
+    _selectedProjectId,
+    _selectedRecurrence,
+    Object.hashAll(_selectedDays.toList()..sort()),
+    _dueDate,
+    _plannedStartMinute,
+    _plannedDurationMinutes,
+    _startDate,
+    _selectedMissedPolicy,
+    _selectedMissedConsequence,
+    _missedBufferDays,
+    _selectedPostBufferBehavior,
+    _maxCarryoverCount,
+    _selectedGoalType,
+    _goalValue,
+    _goalWindowDays,
+    _selectedGoalPeriod,
+    _selectedGoalPeriodAlignment,
+    _selectedValueType,
+    _selectedValueCommitment,
+    _selectedValueUnitKey,
+    _selectedValueUnitLabel,
+  ]);
+
+  void _refreshDraftGuard() {
+    final changed = _draftHash != _initialDraftHash;
+    if (changed != _hasUnsavedChanges && mounted) {
+      setState(() => _hasUnsavedChanges = changed);
+    }
+  }
+
+  Future<void> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Eingaben verwerfen?'),
+            content: const Text(
+              'Deine Änderungen sind noch nicht gespeichert.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Weiter bearbeiten'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Verwerfen'),
+              ),
+            ],
+          ),
+    );
+    if (discard != true || !mounted) return;
+    setState(() => _allowPop = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
   void dispose() {
+    _nameFocusNode.dispose();
     _nameController.dispose();
     _descriptionController.dispose();
     _questionController.dispose();
@@ -217,11 +321,31 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
 
   Future<void> _saveTask() async {
     if (!_formKey.currentState!.validate()) {
+      if (_nameController.text.trim().isEmpty) {
+        _nameFocusNode.requestFocus();
+      } else {
+        _scheduleTileController.expand();
+        _detailsTileController.expand();
+        _rulesTileController.expand();
+      }
       return;
     }
 
     final configurationValidation = _configurationValidation;
     if (!configurationValidation.canSave) {
+      final field = configurationValidation.issues.first.field;
+      if (field == TaskConfigurationField.dueDate ||
+          field == TaskConfigurationField.activeDays) {
+        _scheduleTileController.expand();
+      } else if (field == TaskConfigurationField.goalType ||
+          field == TaskConfigurationField.goalValue ||
+          field == TaskConfigurationField.goalWindowDays ||
+          field == TaskConfigurationField.goalPeriod ||
+          field == TaskConfigurationField.goalPeriodAlignment) {
+        _detailsTileController.expand();
+      } else {
+        _rulesTileController.expand();
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(configurationValidation.issues.first.message)),
       );
@@ -268,7 +392,9 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       );
 
       if (mounted) {
-        Navigator.of(context).pop();
+        setState(() => _allowPop = true);
+        await WidgetsBinding.instance.endOfFrame;
+        if (mounted) Navigator.of(context).pop();
       }
     } catch (_) {
       if (mounted) {
@@ -291,6 +417,19 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
     setState(() {
       _selectedTaskType = taskType;
 
+      if (!_captureModeTouched) {
+        _selectedCaptureMode =
+            taskType == TaskTypes.habit
+                ? TaskCaptureMode.threeState
+                : TaskCaptureMode.checkbox;
+      }
+      if (!_rhythmTouched) {
+        _selectedRecurrence =
+            taskType == TaskTypes.habit
+                ? HabitRecurrence.daily
+                : HabitRecurrence.none;
+      }
+
       if (taskType == TaskTypes.habit) {
         _dueDate = null;
         if (_selectedRecurrence == HabitRecurrence.none) {
@@ -300,6 +439,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
 
       _sanitizeSelections();
     });
+    _refreshDraftGuard();
   }
 
   bool get _usesSelectedDays =>
@@ -340,10 +480,12 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
 
   void _selectCaptureMode(String mode) {
     setState(() {
+      _captureModeTouched = true;
       _selectedCaptureMode = mode;
       _selectedMissedConsequence = MissedConsequence.markAsNotDone;
       _sanitizeSelections();
     });
+    _refreshDraftGuard();
   }
 
   void _selectValueType(String valueType) {
@@ -359,11 +501,16 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       DropdownButtonFormField<String>(
         isExpanded: true,
         value: _selectedCaptureMode,
-        decoration: const InputDecoration(
-          labelText: 'Erfassungsmodus',
-          helperText:
-              'Ja / Nein speichert nur bewusste Antworten. Keine Auswahl bleibt offen.',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          labelText: 'Wie möchtest du den Eintrag erfassen?',
+          helperText: switch (_selectedCaptureMode) {
+            TaskCaptureMode.checkbox => 'Zum Erledigen einmal abhaken.',
+            TaskCaptureMode.threeState =>
+              'Ja zählt als Erfolg, Nein als Misserfolg. Ohne Antwort bleibt er offen.',
+            _ => 'Zahl, Dauer oder Uhrzeit selbst eintragen.',
+          },
+          helperMaxLines: 2,
+          border: const OutlineInputBorder(),
         ),
         items:
             _captureModes.entries
@@ -383,10 +530,6 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                   }
                 },
       ),
-      if (_showThreeStateInfo) ...[
-        const SizedBox(height: 20),
-        const _ThreeStateInfoBox(),
-      ],
       if (_usesValueCapture) ...[
         const SizedBox(height: 20),
         TaskValueConfigurationField(
@@ -426,276 +569,408 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
     final rules = configurationValidation.rules;
     final dueDateRule = rules[TaskConfigurationField.dueDate]!;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.template == null
-              ? widget.creationMode.title
-              : 'Als neue Aufgabe kopieren',
+    return PopScope(
+      key: const ValueKey('create-task-pop'),
+      canPop: _allowPop || _draftHash == _initialDraftHash,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isSaving) _confirmDiscard();
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        appBar: AppBar(
+          title: Text(
+            widget.template == null
+                ? widget.creationMode.title
+                : 'Als neue Aufgabe kopieren',
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: StreamBuilder<List<Project>>(
-          stream: widget.projectRepository.watchProjectChoices(),
-          builder: (context, snapshot) {
-            return SingleChildScrollView(
-              padding: MomentumSpacing.formInsets(context),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _CreationModeIntro(text: widget.creationMode.introText),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      controller: _nameController,
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Name',
-                        hintText: 'Was möchtest du erfassen?',
-                        border: OutlineInputBorder(),
-                      ),
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Bitte gib einen Namen ein.';
-                        }
-
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      controller: _descriptionController,
-                      decoration: const InputDecoration(
-                        labelText: 'Beschreibung',
-                        hintText: 'Optional: kurze Beschreibung',
-                        alignLabelWithHint: true,
-                        border: OutlineInputBorder(),
-                      ),
-                      minLines: 4,
-                      maxLines: 8,
-                    ),
-                    const SizedBox(height: 20),
-                    ..._buildCaptureModeFields(context),
-                    if (_showTaskTypeField) ...[
-                      const SizedBox(height: 20),
-                      TaskTypeField(
-                        selectedTaskType: _selectedTaskType,
-                        enabled: !_isSaving,
-                        onChanged: _selectTaskType,
-                      ),
-                    ],
-                    if (_showHabitFields) ...[
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        controller: _questionController,
-                        decoration: const InputDecoration(
-                          labelText: 'Frage / Anzeigetext',
-                          hintText: 'Zum Beispiel: Heute trainiert?',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ],
-                    if (_showDueDateField) ...[
-                      const SizedBox(height: 20),
-                      DueDateField(
-                        dueDate: _dueDate,
-                        enabled: !_isSaving && dueDateRule.isEnabled,
-                        helperText: dueDateRule.reason,
-                        onChanged: (dueDate) {
-                          setState(() {
-                            _dueDate = dueDate;
-                            _sanitizeSelections();
-                          });
-                        },
-                      ),
-                    ],
-                    CalendarPlanningField(
-                      value: CalendarPlanning(
-                        startMinute: _plannedStartMinute,
-                        durationMinutes: _plannedDurationMinutes,
-                      ),
-                      enabled: !_isSaving,
-                      onChanged:
-                          (value) => setState(() {
-                            _plannedStartMinute = value.startMinute;
-                            _plannedDurationMinutes = value.durationMinutes;
-                          }),
-                    ),
-                    if (_showStartDateField) ...[
-                      const SizedBox(height: 20),
-                      StartDateField(
-                        startDate: _startDate,
-                        enabled: !_isSaving,
-                        onChanged: (startDate) {
-                          setState(() {
-                            _startDate = startDate;
-                            _sanitizeSelections();
-                          });
-                        },
-                      ),
-                    ],
-                    if (_showRhythmField) ...[
-                      const SizedBox(height: 20),
-                      HabitRhythmField(
-                        recurrence: _selectedRecurrence,
-                        selectedDays: _selectedDays,
-                        enabled: !_isSaving,
-                        includeNone: !_isHabit,
-                        onRecurrenceChanged: (recurrence) {
-                          setState(() {
-                            _selectedRecurrence = recurrence;
-                            if (recurrence ==
-                                HabitRecurrence.monthlyFixedDays) {
-                              _selectedDays = {1};
-                            } else if (recurrence ==
-                                HabitRecurrence.weeklyFixedDays) {
-                              _selectedDays = {..._dailyWeekdays};
-                            }
-                            _sanitizeSelections();
-                          });
-                        },
-                        onDaysChanged: (days) {
-                          setState(() {
-                            _selectedDays = days;
-                          });
-                        },
-                      ),
-                    ] else ...[
-                      const SizedBox(height: 20),
-                      const _DailyHabitInfo(),
-                    ],
-                    const SizedBox(height: 20),
-                    MissedPolicyField(
-                      selectedPolicy: _selectedMissedPolicy,
-                      selectedConsequence: _selectedMissedConsequence,
-                      selectedPostBufferBehavior: _selectedPostBufferBehavior,
-                      bufferDays: _missedBufferDays,
-                      maxCarryoverCount: _maxCarryoverCount,
-                      usesThreeStateCapture: _usesThreeStateCapture,
-                      policyRule: rules[TaskConfigurationField.missedPolicy]!,
-                      consequenceRule:
-                          rules[TaskConfigurationField.missedConsequence]!,
-                      bufferDaysRule: rules[TaskConfigurationField.bufferDays]!,
-                      postBufferBehaviorRule:
-                          rules[TaskConfigurationField.postBufferBehavior]!,
-                      maxCarryoverCountRule:
-                          rules[TaskConfigurationField.maxCarryoverCount]!,
-                      enabled: !_isSaving,
-                      onPolicyChanged: (policy) {
-                        setState(() {
-                          _selectedMissedPolicy = policy;
-                          _sanitizeSelections();
-                        });
-                      },
-                      onConsequenceChanged: (consequence) {
-                        setState(() {
-                          _selectedMissedConsequence = consequence;
-                        });
-                      },
-                      onPostBufferBehaviorChanged: (behavior) {
-                        setState(() {
-                          _selectedPostBufferBehavior = behavior;
-                        });
-                      },
-                      onBufferDaysChanged: (days) {
-                        setState(() {
-                          _missedBufferDays = days;
-                        });
-                      },
-                      onMaxCarryoverCountChanged: (count) {
-                        setState(() {
-                          _maxCarryoverCount = count;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    TaskGoalField(
-                      selectedGoalType: _selectedGoalType,
-                      goalValue: _goalValue,
-                      goalWindowDays: _goalWindowDays,
-                      selectedPeriod: _selectedGoalPeriod,
-                      selectedPeriodAlignment: _selectedGoalPeriodAlignment,
-                      supportsPeriodGoals:
-                          rules[TaskConfigurationField.goalType]!.isEnabled,
-                      valueType:
-                          _usesValueCapture
-                              ? _selectedValueType
-                              : TaskValueType.none,
-                      enabled: !_isSaving,
-                      onGoalTypeChanged: (goalType) {
-                        setState(() {
-                          _selectedGoalType = goalType;
-
-                          if (goalType == TaskGoalType.percentage) {
-                            _goalValue = 80;
-                          } else if (goalType == TaskGoalType.maxFailures) {
-                            _goalValue = 0;
-                          } else if (goalType == TaskGoalType.countPerPeriod) {
-                            _goalValue = 1;
-                          } else if (goalType ==
-                              TaskGoalType.rollingSuccessCount) {
-                            _goalValue = 3;
-                            _goalWindowDays = 10;
-                          } else if (goalType == TaskGoalType.valueSumMin ||
-                              goalType == TaskGoalType.valueAverageMin ||
-                              goalType == TaskGoalType.valueAverageMax) {
-                            _goalValue = 1;
-                            _goalWindowDays = 7;
-                          }
-                        });
-                      },
-                      onGoalValueChanged: (value) {
-                        setState(() {
-                          _goalValue = value;
-                        });
-                      },
-                      onGoalWindowDaysChanged: (value) {
-                        setState(() {
-                          _goalWindowDays = value;
-                        });
-                      },
-                      onPeriodChanged: (period) {
-                        setState(() {
-                          _selectedGoalPeriod = period;
-                        });
-                      },
-                      onPeriodAlignmentChanged: (alignment) {
-                        setState(() {
-                          _selectedGoalPeriodAlignment = alignment;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    ProjectDropdownField(
-                      projects: snapshot.data ?? const [],
-                      selectedProjectId: _selectedProjectId,
-                      enabled: !_isSaving,
-                      onChanged: (projectId) {
-                        setState(() {
-                          _selectedProjectId = projectId ?? '';
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 32),
-                    FilledButton.icon(
-                      onPressed:
-                          _isSaving || !configurationValidation.canSave
-                              ? null
-                              : _saveTask,
-                      icon: const Icon(Icons.save_outlined),
-                      label: Text(
-                        _isSaving
-                            ? 'Wird gespeichert...'
-                            : widget.creationMode.saveLabel,
-                      ),
-                    ),
-                  ],
+        bottomNavigationBar: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: FilledButton.icon(
+                key: const ValueKey('create-task-save'),
+                onPressed: _isSaving ? null : _saveTask,
+                icon: const Icon(Icons.check),
+                label: Text(
+                  _isSaving
+                      ? 'Wird gespeichert...'
+                      : _isAdvancedMode
+                      ? '${_isHabit ? 'Habit' : 'Aufgabe'} speichern'
+                      : widget.creationMode.saveLabel,
                 ),
               ),
-            );
-          },
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: StreamBuilder<List<Project>>(
+            stream: _projectChoices,
+            builder: (context, snapshot) {
+              return SingleChildScrollView(
+                padding: MomentumSpacing.formInsets(context),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_showTaskTypeField) ...[
+                        Text(
+                          'Was möchtest du erstellen?',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment(
+                              value: TaskTypes.task,
+                              label: Text('Aufgabe'),
+                            ),
+                            ButtonSegment(
+                              value: TaskTypes.habit,
+                              label: Text('Habit'),
+                            ),
+                          ],
+                          selected: {_selectedTaskType},
+                          onSelectionChanged:
+                              _isSaving
+                                  ? null
+                                  : (selection) =>
+                                      _selectTaskType(selection.first),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _isHabit
+                              ? 'Für regelmäßige Einträge in der Habit-Ansicht.'
+                              : 'Für einmalige oder wiederkehrende Aufgaben.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ] else
+                        _CreationModeIntro(text: widget.creationMode.introText),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        key: const ValueKey('create-task-name'),
+                        controller: _nameController,
+                        focusNode: _nameFocusNode,
+                        decoration: InputDecoration(
+                          labelText:
+                              _isHabit ? 'Name des Habits' : 'Name der Aufgabe',
+                          hintText:
+                              _isHabit
+                                  ? 'Zum Beispiel: Bewegung'
+                                  : 'Zum Beispiel: Einkauf erledigen',
+                          border: const OutlineInputBorder(),
+                        ),
+                        textInputAction: TextInputAction.next,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Bitte gib einen Namen ein.';
+                          }
+
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      ..._buildCaptureModeFields(context),
+                      if (_showHabitFields) ...[
+                        const SizedBox(height: 20),
+                        TextFormField(
+                          controller: _questionController,
+                          decoration: const InputDecoration(
+                            labelText: 'Frage / Anzeigetext',
+                            hintText: 'Zum Beispiel: Heute trainiert?',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: ExpansionTile(
+                          key: const PageStorageKey('create-schedule'),
+                          controller: _scheduleTileController,
+                          maintainState: true,
+                          title: const Text('Zeit & Wiederholung'),
+                          subtitle: Text(_scheduleSummary),
+                          childrenPadding: const EdgeInsets.all(16),
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_showDueDateField) ...[
+                                  const SizedBox(height: 20),
+                                  DueDateField(
+                                    dueDate: _dueDate,
+                                    enabled:
+                                        !_isSaving && dueDateRule.isEnabled,
+                                    helperText: dueDateRule.reason,
+                                    onChanged: (dueDate) {
+                                      setState(() {
+                                        _dueDate = dueDate;
+                                        _sanitizeSelections();
+                                      });
+                                    },
+                                  ),
+                                ],
+                                if (_showStartDateField) ...[
+                                  const SizedBox(height: 20),
+                                  StartDateField(
+                                    startDate: _startDate,
+                                    enabled: !_isSaving,
+                                    onChanged: (startDate) {
+                                      setState(() {
+                                        _startDate = startDate;
+                                        _sanitizeSelections();
+                                      });
+                                    },
+                                  ),
+                                ],
+                                if (_showRhythmField) ...[
+                                  const SizedBox(height: 20),
+                                  HabitRhythmField(
+                                    recurrence: _selectedRecurrence,
+                                    selectedDays: _selectedDays,
+                                    enabled: !_isSaving,
+                                    includeNone: !_isHabit,
+                                    onRecurrenceChanged: (recurrence) {
+                                      setState(() {
+                                        _rhythmTouched = true;
+                                        _selectedRecurrence = recurrence;
+                                        if (recurrence ==
+                                            HabitRecurrence.monthlyFixedDays) {
+                                          _selectedDays = {1};
+                                        } else if (recurrence ==
+                                            HabitRecurrence.weeklyFixedDays) {
+                                          _selectedDays = {..._dailyWeekdays};
+                                        }
+                                        _sanitizeSelections();
+                                      });
+                                    },
+                                    onDaysChanged: (days) {
+                                      setState(() {
+                                        _rhythmTouched = true;
+                                        _selectedDays = days;
+                                      });
+                                    },
+                                  ),
+                                ] else ...[
+                                  const SizedBox(height: 20),
+                                  const _DailyHabitInfo(),
+                                ],
+                                const SizedBox(height: 20),
+                                CalendarPlanningField(
+                                  value: CalendarPlanning(
+                                    startMinute: _plannedStartMinute,
+                                    durationMinutes: _plannedDurationMinutes,
+                                  ),
+                                  enabled: !_isSaving,
+                                  onChanged:
+                                      (value) => setState(() {
+                                        _plannedStartMinute = value.startMinute;
+                                        _plannedDurationMinutes =
+                                            value.durationMinutes;
+                                      }),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: ExpansionTile(
+                          key: const PageStorageKey('create-details'),
+                          controller: _detailsTileController,
+                          maintainState: true,
+                          title: const Text('Weitere Angaben'),
+                          subtitle: Text(
+                            _selectedProjectId.isEmpty
+                                ? 'Beschreibung, Ziel & Projekt'
+                                : 'Projekt vorausgewählt · Beschreibung & Ziel',
+                          ),
+                          childrenPadding: const EdgeInsets.all(16),
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextFormField(
+                                  key: const ValueKey(
+                                    'create-task-description',
+                                  ),
+                                  controller: _descriptionController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Beschreibung (optional)',
+                                    hintText: 'Was ist wichtig?',
+                                    alignLabelWithHint: true,
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  minLines: 3,
+                                  maxLines: 6,
+                                ),
+                                const SizedBox(height: 20),
+                                TaskGoalField(
+                                  selectedGoalType: _selectedGoalType,
+                                  goalValue: _goalValue,
+                                  goalWindowDays: _goalWindowDays,
+                                  selectedPeriod: _selectedGoalPeriod,
+                                  selectedPeriodAlignment:
+                                      _selectedGoalPeriodAlignment,
+                                  supportsPeriodGoals:
+                                      rules[TaskConfigurationField.goalType]!
+                                          .isEnabled,
+                                  valueType:
+                                      _usesValueCapture
+                                          ? _selectedValueType
+                                          : TaskValueType.none,
+                                  enabled: !_isSaving,
+                                  onGoalTypeChanged: (goalType) {
+                                    setState(() {
+                                      _selectedGoalType = goalType;
+
+                                      if (goalType == TaskGoalType.percentage) {
+                                        _goalValue = 80;
+                                      } else if (goalType ==
+                                          TaskGoalType.maxFailures) {
+                                        _goalValue = 0;
+                                      } else if (goalType ==
+                                          TaskGoalType.countPerPeriod) {
+                                        _goalValue = 1;
+                                      } else if (goalType ==
+                                          TaskGoalType.rollingSuccessCount) {
+                                        _goalValue = 3;
+                                        _goalWindowDays = 10;
+                                      } else if (goalType ==
+                                              TaskGoalType.valueSumMin ||
+                                          goalType ==
+                                              TaskGoalType.valueAverageMin ||
+                                          goalType ==
+                                              TaskGoalType.valueAverageMax) {
+                                        _goalValue = 1;
+                                        _goalWindowDays = 7;
+                                      }
+                                    });
+                                  },
+                                  onGoalValueChanged: (value) {
+                                    setState(() {
+                                      _goalValue = value;
+                                    });
+                                  },
+                                  onGoalWindowDaysChanged: (value) {
+                                    setState(() {
+                                      _goalWindowDays = value;
+                                    });
+                                  },
+                                  onPeriodChanged: (period) {
+                                    setState(() {
+                                      _selectedGoalPeriod = period;
+                                    });
+                                  },
+                                  onPeriodAlignmentChanged: (alignment) {
+                                    setState(() {
+                                      _selectedGoalPeriodAlignment = alignment;
+                                    });
+                                  },
+                                ),
+                                const SizedBox(height: 20),
+                                if (snapshot.hasError)
+                                  const Text(
+                                    'Projekte konnten nicht geladen werden.',
+                                  )
+                                else if (!snapshot.hasData)
+                                  const LinearProgressIndicator()
+                                else
+                                  ProjectDropdownField(
+                                    projects: snapshot.data!,
+                                    selectedProjectId: _selectedProjectId,
+                                    enabled: !_isSaving,
+                                    onChanged: (projectId) {
+                                      setState(() {
+                                        _selectedProjectId = projectId ?? '';
+                                      });
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: ExpansionTile(
+                          key: const PageStorageKey('create-rules'),
+                          controller: _rulesTileController,
+                          maintainState: true,
+                          title: const Text('Regeln bei ausbleibender Antwort'),
+                          subtitle: const Text(
+                            'Optional · was soll automatisch passieren?',
+                          ),
+                          childrenPadding: const EdgeInsets.all(16),
+                          children: [
+                            MissedPolicyField(
+                              selectedPolicy: _selectedMissedPolicy,
+                              selectedConsequence: _selectedMissedConsequence,
+                              selectedPostBufferBehavior:
+                                  _selectedPostBufferBehavior,
+                              bufferDays: _missedBufferDays,
+                              maxCarryoverCount: _maxCarryoverCount,
+                              usesThreeStateCapture: _usesThreeStateCapture,
+                              policyRule:
+                                  rules[TaskConfigurationField.missedPolicy]!,
+                              consequenceRule:
+                                  rules[TaskConfigurationField
+                                      .missedConsequence]!,
+                              bufferDaysRule:
+                                  rules[TaskConfigurationField.bufferDays]!,
+                              postBufferBehaviorRule:
+                                  rules[TaskConfigurationField
+                                      .postBufferBehavior]!,
+                              maxCarryoverCountRule:
+                                  rules[TaskConfigurationField
+                                      .maxCarryoverCount]!,
+                              enabled: !_isSaving,
+                              onPolicyChanged: (policy) {
+                                setState(() {
+                                  _selectedMissedPolicy = policy;
+                                  _sanitizeSelections();
+                                });
+                              },
+                              onConsequenceChanged: (consequence) {
+                                setState(() {
+                                  _selectedMissedConsequence = consequence;
+                                });
+                              },
+                              onPostBufferBehaviorChanged: (behavior) {
+                                setState(() {
+                                  _selectedPostBufferBehavior = behavior;
+                                });
+                              },
+                              onBufferDaysChanged: (days) {
+                                setState(() {
+                                  _missedBufferDays = days;
+                                });
+                              },
+                              onMaxCarryoverCountChanged: (count) {
+                                setState(() {
+                                  _maxCarryoverCount = count;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -744,29 +1019,6 @@ class _DailyHabitInfo extends StatelessWidget {
         child: Text(
           'Rhythmus: Täglich\nTageswechsel aktuell um 00:00 Uhr. Später in den allgemeinen Einstellungen änderbar.',
           style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      ),
-    );
-  }
-}
-
-class _ThreeStateInfoBox extends StatelessWidget {
-  const _ThreeStateInfoBox();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Text(
-          'Ja zählt als Erfolg. Nein zählt als nicht erfolgreich. Ohne Auswahl bleibt der Eintrag offen. Ausnahmen wie Krankheit sollen später bewusst mit Grund eingetragen werden.',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
         ),
       ),
     );

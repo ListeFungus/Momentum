@@ -282,9 +282,106 @@ class AufgabenRepository {
     required DateTime date,
   }) => _taskForDateById(taskId: taskId, date: date);
 
+  /// Writes only the occurrence that was opened in the calendar. The ordinary
+  /// setters remain responsible for value and completion semantics.
+  Future<void> writeCalendarOccurrence({
+    required Aufgabe expectedTask,
+    required TaskEntry? expectedEntry,
+    required DateTime date,
+    bool? answer,
+    double? numberValue,
+    int? durationSeconds,
+    int? timeMinutes,
+    int dayOffset = 0,
+    DateTime? performedOn,
+  }) async {
+    final selectedDay = _dateOnly(date);
+    await _database.transaction(() async {
+      final current = await _taskByIdOrNull(expectedTask.id);
+      final entry = await _entryForTaskDate(expectedTask.id, selectedDay);
+      if (current == null ||
+          current.toJson().toString() != expectedTask.toJson().toString() ||
+          entry?.id != expectedEntry?.id ||
+          entry?.revision != expectedEntry?.revision ||
+          entry?.updatedAt != expectedEntry?.updatedAt) {
+        throw StateError('Der Eintrag hat sich geändert. Bitte erneut öffnen.');
+      }
+      final today = _dateOnly(_now());
+      if (!current.isActive ||
+          current.trashedAt != null ||
+          selectedDay.isAfter(today) ||
+          await _lifecycleService.isTaskExcludedOnDay(current.id, today) ||
+          (entry != null && entry.status != TaskEntryStatus.pending) ||
+          (entry == null &&
+              (selectedDay != today ||
+                  !await _taskInstanceScheduler.isDueOnDate(current, today)))) {
+        throw StateError('Dieser Eintrag kann hier nicht beantwortet werden.');
+      }
+      switch (current.erfassungsmodus) {
+        case TaskCaptureMode.checkbox:
+          await setTaskCompleted(
+            taskId: current.id,
+            scheduledDate: selectedDay,
+            isCompleted: true,
+            performedOn: performedOn,
+          );
+          break;
+        case TaskCaptureMode.threeState:
+          if (answer == null) throw StateError('Bitte Ja oder Nein wählen.');
+          await setBooleanHabitValue(
+            task: current,
+            scheduledDate: selectedDay,
+            value: answer,
+            performedOn: performedOn,
+          );
+          break;
+        case TaskCaptureMode.value:
+          await setTaskEntryValue(
+            task: current,
+            scheduledDate: selectedDay,
+            valueType: current.valueType,
+            numberValue: numberValue,
+            durationSeconds: durationSeconds,
+            timeMinutes: timeMinutes,
+            dayOffset: dayOffset,
+            performedOn: performedOn,
+          );
+          break;
+        default:
+          throw StateError('Diese Eingabe wird hier nicht unterstützt.');
+      }
+    });
+  }
+
   Future<TaskDeletionPreview> previewTaskDeletion(String taskId) async {
     await _lifecycleService.purgeExpired();
     return _lifecycleService.previewTaskDeletion(taskId);
+  }
+
+  Future<void> moveCalendarSingleToTrash({
+    required Aufgabe expectedTask,
+    required TaskEntry expectedEntry,
+    required TaskDeletionPreview preview,
+  }) async {
+    await _database.transaction(() async {
+      final current = await _taskByIdOrNull(expectedTask.id);
+      final entries =
+          await (_database.select(_database.taskEntries)
+            ..where((entry) => entry.taskId.equals(expectedTask.id))).get();
+      if (current == null ||
+          current.toJson().toString() != expectedTask.toJson().toString() ||
+          !current.isActive ||
+          current.trashedAt != null ||
+          current.recurrence != 'none' ||
+          entries.length != 1 ||
+          entries.single.id != expectedEntry.id ||
+          entries.single.scheduledDate != expectedEntry.scheduledDate ||
+          entries.single.revision != expectedEntry.revision ||
+          entries.single.status != TaskEntryStatus.pending) {
+        throw StateError('Der Eintrag hat sich geändert. Bitte erneut öffnen.');
+      }
+      await moveTaskToTrash(preview);
+    });
   }
 
   Future<TaskDeletionPreview> previewBundleDeletion(String bundleId) async {
@@ -2943,6 +3040,29 @@ class AufgabenRepository {
 
   /// Corrects a mistakenly same-day time interval for its entire lifetime.
   /// Raw task values and the bundle's validity dates are never rewritten.
+  Future<bool> canCorrectTimeIntervalToPreviousDay(
+    String bundleId,
+    String versionId,
+  ) async {
+    final bundle =
+        await (_database.select(_database.taskValueBundles)
+          ..where((row) => row.id.equals(bundleId))).getSingleOrNull();
+    if (bundle == null || !bundle.isActive || bundle.trashedAt != null) {
+      return false;
+    }
+    final versions =
+        await (_database.select(_database.taskValueBundleVersions)
+          ..where((row) => row.bundleId.equals(bundleId))).get();
+    if (versions.length != 1) return false;
+    final version = versions.single;
+    return version.id == versionId &&
+        version.cancelledAt == null &&
+        version.validTo == null &&
+        version.bundleType == TaskValueBundleType.timeInterval &&
+        version.firstTaskDayOffset == 0 &&
+        version.secondTaskDayOffset == 0;
+  }
+
   Future<void> correctTimeIntervalToPreviousDay(String bundleId) async {
     await _database.transaction(() async {
       final bundle =
@@ -2968,6 +3088,11 @@ class AufgabenRepository {
         throw StateError('Nur Zeitintervalle können so korrigiert werden.');
       }
       if (version.firstTaskDayOffset == -1) return;
+      if (!await canCorrectTimeIntervalToPreviousDay(bundleId, version.id)) {
+        throw StateError(
+          'Die Tageszuordnung hat sich geändert. Bitte erneut öffnen.',
+        );
+      }
       if (version.firstTaskDayOffset != 0) {
         throw StateError('Diese Tageszuordnung wird nicht unterstützt.');
       }

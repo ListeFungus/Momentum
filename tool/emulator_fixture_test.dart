@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
 import 'package:momentum/features/aufgaben/data/task_analytics_period.dart';
@@ -28,7 +29,11 @@ void main() {
       throw StateError('MOMENTUM_FIXTURE_DATE muss YYYY-MM-DD enthalten.');
     }
     final today = DateTime.parse(dateText);
-    final output = File('build/emulator_fixture/momentum.sqlite');
+    final output = File(
+      Platform.environment['MOMENTUM_FIXTURE_OUTPUT'] ??
+          'build/emulator_fixture/momentum.sqlite',
+    );
+    final longList = Platform.environment['MOMENTUM_FIXTURE_LONG_LIST'] == '1';
     await output.parent.create(recursive: true);
     for (final suffix in ['', '-wal', '-shm', '-journal']) {
       final old = File('${output.path}$suffix');
@@ -51,7 +56,10 @@ void main() {
       );
       await repository.createTask(
         name: 'Test-Aufgabe: heute',
-        beschreibung: 'Kalender und Abhaken prüfen.',
+        beschreibung: longList
+            ? 'Siehe (https://example.org/a(b)?x=1#anker).\n'
+                'www.example.org/test, http://example.org'
+            : 'Kalender und Abhaken prüfen.',
         erfassungsmodus: TaskCaptureMode.checkbox,
         projectId: null,
         taskType: TaskTypes.task,
@@ -100,6 +108,23 @@ void main() {
           valueCommitment: TaskValueCommitment.pureTracking,
           valueUnitKey: TaskValueUnitKey.timeOfDay,
         );
+      }
+
+      if (longList) {
+        for (var index = 1; index <= 16; index++) {
+          await repository.createTask(
+            name: 'A Tracker ${index.toString().padLeft(2, '0')}',
+            beschreibung: 'Synthetisches Tracking für einen langen Habit-Tab.',
+            erfassungsmodus: TaskCaptureMode.value,
+            projectId: null,
+            taskType: TaskTypes.habit,
+            recurrence: HabitRecurrence.daily,
+            startDate: _day(today, -2),
+            valueType: TaskValueType.timeOfDay,
+            valueCommitment: TaskValueCommitment.pureTracking,
+            valueUnitKey: TaskValueUnitKey.timeOfDay,
+          );
+        }
       }
 
       final tasks = await database.select(database.aufgaben).get();
@@ -200,11 +225,19 @@ void main() {
             today: today,
           );
       expect(sleepSummary.average, 8 * 60 * 60);
-      expect(await database.select(database.aufgaben).get(), hasLength(8));
+      expect(
+        await database.select(database.aufgaben).get(),
+        hasLength(longList ? 24 : 8),
+      );
       expect(
         (await database.select(database.taskEntries).get()).length,
         greaterThanOrEqualTo(90),
       );
+      if (longList) {
+        await CardDisplayRepository(
+          database,
+        ).configure(mode: CardDisplayMode.expanded);
+      }
       await database.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
     } finally {
       await database.close();

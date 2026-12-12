@@ -4,6 +4,7 @@ import '../data/calendar_clock.dart';
 import '../data/calendar_planning.dart';
 import '../data/calendar_projection.dart';
 import 'calendar_planning_field.dart';
+import 'calendar_status_label.dart';
 
 typedef CalendarChange =
     Future<void> Function(CalendarOccurrence, DateTime, CalendarPlanning);
@@ -400,7 +401,7 @@ class _CalendarBlock extends StatelessWidget {
                               ],
                               Expanded(
                                 child: Text(
-                                  '${item.task.name}\n${item.entry?.status ?? 'Vorschau'}',
+                                  '${item.task.name}\n${calendarStatusLabel(item.entry?.status)}',
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(

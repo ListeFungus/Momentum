@@ -10,6 +10,60 @@ import 'package:momentum/features/calendar/presentation/calendar_timeline.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 
 void main() {
+  testWidgets('calendar value draft asks before leaving', (tester) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final today = DateTime.now();
+    final tasks = AufgabenRepository(db, now: () => today);
+    await tester.runAsync(
+      () => tasks.createTask(
+        name: 'Kalenderwert',
+        beschreibung: '',
+        erfassungsmodus: 'value',
+        projectId: null,
+        valueType: 'number',
+        valueCommitment: 'pure_tracking',
+        startDate: today,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CalendarScreen(tasks: tasks, projects: ProjectRepository(db)),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tracker'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liste'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kalenderwert').first);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '12');
+    await tester.tap(find.text('Schließen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Eingabe verwerfen?'), findsOneWidget);
+    await tester.tap(find.text('Weiter bearbeiten'));
+    await tester.pumpAndSettle();
+    expect(find.text('12'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verwerfen'));
+    await tester.pumpAndSettle();
+    expect(
+      await tester.runAsync(() => db.select(db.taskEntryValues).get()),
+      isEmpty,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(db.close);
+  });
   testWidgets('Tag zu Monat aktualisiert die Ansicht sofort', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -113,6 +167,23 @@ void main() {
       );
       expect(entries!.length, 1);
       expect(entries.single.status, 'pending');
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Erledigen'));
+      await tester.pumpAndSettle();
+      if (find.text('Am vorgesehenen Tag').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Am vorgesehenen Tag'));
+      }
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      final completed = await tester.runAsync(
+        () => db.select(db.taskEntries).getSingle(),
+      );
+      expect(completed!.status, 'success');
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);
     },

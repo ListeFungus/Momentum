@@ -51,6 +51,13 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Über das Menü oben rechts kannst du die Tageszuordnung korrigieren.',
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byTooltip('Bündelaktionen'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tageszuordnung korrigieren'));
@@ -65,6 +72,15 @@ void main() {
           ))!;
       expect(version.firstTaskDayOffset, -1);
       expect(version.displayMode, TaskValueBundleDisplayMode.linkedCards);
+      expect(
+        await tester.runAsync(
+          () => repository.canCorrectTimeIntervalToPreviousDay(
+            bundles.single.bundle.id,
+            version.id,
+          ),
+        ),
+        isFalse,
+      );
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 1));
       await tester.runAsync(db.close);

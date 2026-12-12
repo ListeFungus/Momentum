@@ -124,6 +124,10 @@ class _HauptseiteState extends State<Hauptseite> {
   @override
   Widget build(BuildContext context) {
     final isProjectPage = _selectedIndex == 2;
+    final compactTaskCreate =
+        _selectedIndex == 0 &&
+        (MediaQuery.sizeOf(context).width < 400 ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.25);
     final pages = [
       AufgabenScreen(
         displaySession: _taskViewSession,
@@ -165,11 +169,21 @@ class _HauptseiteState extends State<Hauptseite> {
         child: Scaffold(
           appBar: AppBar(
             title: Text(switch (_selectedIndex) {
+              0
+                  when MediaQuery.sizeOf(context).width < 400 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.25 =>
+                'Aufgaben',
               0 => 'Aufgaben & Habits',
               1 => 'Kalender',
               _ => 'Projekte',
             }),
             actions: [
+              if (compactTaskCreate)
+                IconButton(
+                  tooltip: 'Aufgabe oder Habit hinzufügen',
+                  onPressed: _openTaskCreateScreen,
+                  icon: const Icon(Icons.add),
+                ),
               if (_selectedIndex == 0)
                 PopupMenuButton<_TaskLibraryAction>(
                   tooltip: 'Weitere Aufgabenbereiche',
@@ -250,7 +264,7 @@ class _HauptseiteState extends State<Hauptseite> {
                     : IndexedStack(index: _selectedIndex, children: pages),
           ),
           floatingActionButton:
-              _selectedIndex == 1
+              _selectedIndex == 1 || compactTaskCreate
                   ? null
                   : FloatingActionButton.extended(
                     heroTag: 'main-create-$_selectedIndex',

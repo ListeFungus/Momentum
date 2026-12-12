@@ -8,7 +8,6 @@ import 'package:momentum/features/aufgaben/data/task_goal_evaluation_display.dar
 import 'package:momentum/features/aufgaben/data/task_goal_evaluation_summary.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_analytics_display.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_analytics_summary.dart';
-import 'package:momentum/features/aufgaben/data/task_value_bundle.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_calculation.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
@@ -33,103 +32,132 @@ class TaskValueBundleDetailScreen extends StatefulWidget {
 class _TaskValueBundleDetailScreenState
     extends State<TaskValueBundleDetailScreen> {
   TaskAnalyticsPeriod _selectedPeriod = TaskAnalyticsPeriod.last7Days;
+  late Future<bool> _canCorrect;
+
+  @override
+  void initState() {
+    super.initState();
+    _canCorrect = widget.repository.canCorrectTimeIntervalToPreviousDay(
+      widget.bundle.bundle.id,
+      widget.bundle.version.id,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.bundle.version.name),
-        actions: [
-          PopupMenuButton<_BundleDetailAction>(
-            tooltip: 'Bündelaktionen',
-            icon: const Icon(Icons.more_vert),
-            onSelected: (action) {
-              switch (action) {
-                case _BundleDetailAction.edit:
-                  _editMetadata();
-                  return;
-                case _BundleDetailAction.correct:
-                  _correctDayAssignment();
-                  return;
-                case _BundleDetailAction.cardDisplay:
-                  showBundleCardMetricSelectionSheet(
-                    context: context,
-                    repository: widget.repository,
-                    bundle: widget.bundle.bundle,
-                    version: widget.bundle.version,
-                  );
-                  return;
-              }
-            },
-            itemBuilder:
-                (_) => [
-                  if (widget.bundle.bundle.isActive)
-                    const PopupMenuItem(
-                      value: _BundleDetailAction.edit,
-                      child: Text('Name und Beschreibung bearbeiten'),
+    return FutureBuilder<bool>(
+      future: _canCorrect,
+      builder:
+          (context, eligibility) => Scaffold(
+            appBar: AppBar(
+              title: Text(widget.bundle.version.name),
+              actions: [
+                PopupMenuButton<_BundleDetailAction>(
+                  tooltip: 'Bündelaktionen',
+                  icon: const Icon(Icons.more_vert),
+                  onSelected: (action) {
+                    switch (action) {
+                      case _BundleDetailAction.edit:
+                        _editMetadata();
+                        return;
+                      case _BundleDetailAction.correct:
+                        _correctDayAssignment();
+                        return;
+                      case _BundleDetailAction.cardDisplay:
+                        showBundleCardMetricSelectionSheet(
+                          context: context,
+                          repository: widget.repository,
+                          bundle: widget.bundle.bundle,
+                          version: widget.bundle.version,
+                        );
+                        return;
+                    }
+                  },
+                  itemBuilder:
+                      (_) => [
+                        if (widget.bundle.bundle.isActive)
+                          const PopupMenuItem(
+                            value: _BundleDetailAction.edit,
+                            child: Text('Name und Beschreibung bearbeiten'),
+                          ),
+                        if (eligibility.data == true)
+                          const PopupMenuItem(
+                            value: _BundleDetailAction.correct,
+                            child: Text('Tageszuordnung korrigieren'),
+                          ),
+                        const PopupMenuItem(
+                          value: _BundleDetailAction.cardDisplay,
+                          child: Text('Kartenanzeige anpassen'),
+                        ),
+                      ],
+                ),
+              ],
+            ),
+            body: Column(
+              children: [
+                if (eligibility.data == true)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Über das Menü oben rechts kannst du die Tageszuordnung korrigieren.',
+                      ),
                     ),
-                  if (widget.bundle.bundle.isActive &&
-                      widget.bundle.version.bundleType ==
-                          TaskValueBundleType.timeInterval &&
-                      widget.bundle.version.firstTaskDayOffset == 0 &&
-                      widget.bundle.version.versionNumber == 1)
-                    const PopupMenuItem(
-                      value: _BundleDetailAction.correct,
-                      child: Text('Tageszuordnung korrigieren'),
-                    ),
-                  const PopupMenuItem(
-                    value: _BundleDetailAction.cardDisplay,
-                    child: Text('Kartenanzeige anpassen'),
                   ),
-                ],
+                Expanded(
+                  child: StreamBuilder<TaskValueBundleAnalyticsSummary>(
+                    stream: widget.repository
+                        .watchTaskValueBundleAnalyticsSummaryForPeriod(
+                          version: widget.bundle.version,
+                          period: _selectedPeriod,
+                        ),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      if (snapshot.hasError) {
+                        return const _MessageState(
+                          message:
+                              'Die Bündel-Auswertung konnte nicht geladen werden.',
+                          isError: true,
+                        );
+                      }
+
+                      final summary = snapshot.data;
+                      if (summary == null) {
+                        return const _MessageState(
+                          message:
+                              'Für dieses Bündel liegen noch keine Daten vor.',
+                        );
+                      }
+
+                      if (!summary.isAvailable) {
+                        return _MessageState(
+                          message:
+                              summary.unavailableReason ??
+                              'Dieses Bündel ist derzeit nicht berechenbar.',
+                        );
+                      }
+
+                      return _BundleDetailContent(
+                        bundle: widget.bundle,
+                        summary: summary,
+                        selectedPeriod: _selectedPeriod,
+                        repository: widget.repository,
+                        onPeriodChanged: (period) {
+                          setState(() {
+                            _selectedPeriod = period;
+                          });
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-      body: StreamBuilder<TaskValueBundleAnalyticsSummary>(
-        stream: widget.repository.watchTaskValueBundleAnalyticsSummaryForPeriod(
-          version: widget.bundle.version,
-          period: _selectedPeriod,
-        ),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (snapshot.hasError) {
-            return const _MessageState(
-              message: 'Die Bündel-Auswertung konnte nicht geladen werden.',
-              isError: true,
-            );
-          }
-
-          final summary = snapshot.data;
-          if (summary == null) {
-            return const _MessageState(
-              message: 'Für dieses Bündel liegen noch keine Daten vor.',
-            );
-          }
-
-          if (!summary.isAvailable) {
-            return _MessageState(
-              message:
-                  summary.unavailableReason ??
-                  'Dieses Bündel ist derzeit nicht berechenbar.',
-            );
-          }
-
-          return _BundleDetailContent(
-            bundle: widget.bundle,
-            summary: summary,
-            selectedPeriod: _selectedPeriod,
-            repository: widget.repository,
-            onPeriodChanged: (period) {
-              setState(() {
-                _selectedPeriod = period;
-              });
-            },
-          );
-        },
-      ),
     );
   }
 

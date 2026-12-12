@@ -33,6 +33,32 @@ class _TaskValueBundleCreateScreenState
   final TextEditingController _secondRoleController = TextEditingController();
   final TextEditingController _resultLabelController = TextEditingController();
   Aufgabe? _selectedSecondTask;
+  bool _swapped = false;
+  late Future<List<Aufgabe>> _candidatesFuture;
+  Aufgabe get _firstTask =>
+      _swapped ? _selectedSecondTask ?? widget.baseTask : widget.baseTask;
+  Aufgabe? get _secondTask =>
+      _selectedSecondTask == null
+          ? null
+          : _swapped
+          ? widget.baseTask
+          : _selectedSecondTask;
+
+  String _sourceName(Aufgabe task) {
+    final other = task.id == _firstTask.id ? _secondTask : _firstTask;
+    return other != null && other.name == task.name
+        ? '${task.name} (Start ${_formatDate(task.startDate)})'
+        : task.name;
+  }
+
+  void _reloadCandidates() {
+    _candidatesFuture = widget.repository.compatibleTasksForValueBundle(
+      baseTask: widget.baseTask,
+      bundleType: _bundleType,
+      date: _validFrom,
+    );
+  }
+
   late DateTime _validFrom;
   String _direction = TaskValueBundleDirection.firstMinusSecond;
   String _displayMode = TaskValueBundleDisplayMode.combinedCard;
@@ -52,6 +78,7 @@ class _TaskValueBundleCreateScreenState
     _resultLabelController.text = _defaultResultLabel(_bundleType);
     _validFrom = _dateOnly(DateTime.now());
     _selectedProjectId = widget.baseTask.projectId ?? '';
+    _reloadCandidates();
   }
 
   @override
@@ -70,17 +97,9 @@ class _TaskValueBundleCreateScreenState
     return Scaffold(
       appBar: AppBar(title: const Text('Bündel erstellen')),
       body: FutureBuilder<List<Aufgabe>>(
-        future: widget.repository.compatibleTasksForValueBundle(
-          baseTask: widget.baseTask,
-          bundleType: _bundleType,
-          date: _validFrom,
-        ),
+        future: _candidatesFuture,
         builder: (context, snapshot) {
           final candidates = snapshot.data ?? const <Aufgabe>[];
-          if (_selectedSecondTask != null &&
-              !candidates.any((task) => task.id == _selectedSecondTask!.id)) {
-            _selectedSecondTask = null;
-          }
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -104,13 +123,15 @@ class _TaskValueBundleCreateScreenState
               const SizedBox(height: 20),
               _ValidFromField(
                 validFrom: _validFrom,
-                baseTask: widget.baseTask,
-                selectedSecondTask: _selectedSecondTask,
+                baseTask: _firstTask,
+                selectedSecondTask: _secondTask,
                 isSaving: _isSaving,
                 onChanged: (date) {
                   setState(() {
                     _validFrom = _dateOnly(date);
                     _selectedSecondTask = null;
+                    _swapped = false;
+                    _reloadCandidates();
                   });
                 },
               ),
@@ -138,6 +159,8 @@ class _TaskValueBundleCreateScreenState
                           setState(() {
                             _bundleType = value;
                             _selectedSecondTask = null;
+                            _swapped = false;
+                            _reloadCandidates();
                             _nameController.text = _defaultBundleName(value);
                             _resultLabelController.text = _defaultResultLabel(
                               value,
@@ -176,8 +199,8 @@ class _TaskValueBundleCreateScreenState
                               direction: direction,
                               firstLabel: _firstRoleController.text,
                               secondLabel: _secondRoleController.text,
-                              firstFallback: widget.baseTask.name,
-                              secondFallback: _selectedSecondTask?.name,
+                              firstFallback: _firstTask.name,
+                              secondFallback: _secondTask?.name,
                             ),
                           ),
                         );
@@ -274,35 +297,76 @@ class _TaskValueBundleCreateScreenState
               DropdownButtonFormField<String>(
                 value: _selectedSecondTask?.id,
                 decoration: InputDecoration(
-                  labelText: 'Zweites Tracking',
+                  labelText: 'Weiteres Tracking',
                   border: const OutlineInputBorder(),
                   helperText:
                       snapshot.connectionState == ConnectionState.waiting
                           ? 'Passende Trackings werden geladen.'
+                          : snapshot.hasError
+                          ? 'Laden fehlgeschlagen. Erneut versuchen.'
                           : candidates.isEmpty
-                          ? 'Keine passende Wert-Aufgabe verfügbar.'
+                          ? 'Kein passendes Tracking für diese Auswahl.'
                           : 'Nur fachlich passende Wert-Trackings werden angezeigt.',
                 ),
                 items:
                     candidates.map((task) {
                       return DropdownMenuItem(
                         value: task.id,
-                        child: Text(task.name),
+                        child: Text(_sourceName(task)),
                       );
                     }).toList(),
                 onChanged:
-                    _isSaving || candidates.isEmpty
+                    _isSaving || !snapshot.hasData || candidates.isEmpty
                         ? null
                         : (taskId) {
                           setState(() {
                             _selectedSecondTask = candidates.firstWhere(
                               (task) => task.id == taskId,
                             );
+                            _swapped = false;
+                            _firstRoleController.text = widget.baseTask.name;
                             _secondRoleController.text =
                                 _selectedSecondTask?.name ?? '';
                           });
                         },
               ),
+              if (snapshot.hasError)
+                TextButton(
+                  onPressed: () => setState(_reloadCandidates),
+                  child: const Text('Erneut versuchen'),
+                ),
+              if (_selectedSecondTask != null && snapshot.hasData) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${_bundleType == TaskValueBundleType.timeInterval ? 'Erster Zeitpunkt' : 'Erster Wert'}: ${_sourceName(_firstTask)}',
+                ),
+                Text(
+                  '${_bundleType == TaskValueBundleType.timeInterval ? 'Zweiter Zeitpunkt' : 'Zweiter Wert'}: ${_sourceName(_secondTask!)}',
+                ),
+                OutlinedButton.icon(
+                  onPressed:
+                      _isSaving
+                          ? null
+                          : () => setState(() {
+                            _swapped = !_swapped;
+                            final label = _firstRoleController.text;
+                            _firstRoleController.text =
+                                _secondRoleController.text;
+                            _secondRoleController.text = label;
+                          }),
+                  icon: const Icon(Icons.swap_vert),
+                  label: const Text('Vertauschen'),
+                ),
+                Text(
+                  _bundleType == TaskValueBundleType.timeInterval
+                      ? '${_sourceName(_firstTask)} (${_firstTaskDayOffset == -1 ? 'Vortag' : 'Bündeltag'}) → ${_sourceName(_secondTask!)} (Bündeltag)'
+                      : _bundleType == TaskValueBundleType.sum
+                      ? '${_sourceName(_firstTask)} + ${_sourceName(_secondTask!)}'
+                      : _direction == TaskValueBundleDirection.secondMinusFirst
+                      ? '${_sourceName(_secondTask!)} − ${_sourceName(_firstTask)}'
+                      : '${_sourceName(_firstTask)} − ${_sourceName(_secondTask!)}',
+                ),
+              ],
               const SizedBox(height: 20),
               TextField(
                 controller: _nameController,
@@ -386,8 +450,14 @@ class _TaskValueBundleCreateScreenState
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
+                key: const ValueKey('create-bundle'),
                 onPressed:
-                    _isSaving || _selectedSecondTask == null
+                    _isSaving ||
+                            !snapshot.hasData ||
+                            _selectedSecondTask == null ||
+                            !candidates.any(
+                              (task) => task.id == _selectedSecondTask!.id,
+                            )
                         ? null
                         : () => _save(context),
                 icon:
@@ -424,8 +494,8 @@ class _TaskValueBundleCreateScreenState
                 ? _defaultBundleName(_bundleType)
                 : _nameController.text,
         bundleType: _bundleType,
-        firstTaskId: widget.baseTask.id,
-        secondTaskId: secondTask.id,
+        firstTaskId: _firstTask.id,
+        secondTaskId: _secondTask!.id,
         firstRoleLabel: _firstRoleController.text,
         secondRoleLabel: _secondRoleController.text,
         resultLabel: _resultLabelController.text,

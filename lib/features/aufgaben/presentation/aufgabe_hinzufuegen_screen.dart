@@ -363,6 +363,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
           labelText: 'Erfassungsmodus',
           helperText:
               'Ja / Nein speichert nur bewusste Antworten. Keine Auswahl bleibt offen.',
+          helperMaxLines: 3,
           border: OutlineInputBorder(),
         ),
         items:

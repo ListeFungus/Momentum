@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_description_text.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
@@ -346,7 +347,7 @@ class _TaskDetailContent extends StatelessWidget {
       bufferAvailable: task.missedPolicy == MissedPolicy.buffer,
       automaticResolutionAvailable: task.missedPolicy != MissedPolicy.none,
     );
-    final description = task.beschreibung.trim();
+    final description = task.beschreibung;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -357,9 +358,9 @@ class _TaskDetailContent extends StatelessWidget {
             context,
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
-        if (description.isNotEmpty) ...[
+        if (description.trim().isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(
+          TaskDescriptionText(
             description,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -455,7 +456,7 @@ class _TaskValueDetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final display = TaskValueAnalyticsDisplay.fromSummary(summary);
-    final description = task.beschreibung.trim();
+    final description = task.beschreibung;
     final recordedPoints =
         summary.points
             .where((point) => point.value != null && point.entryValue != null)
@@ -473,9 +474,9 @@ class _TaskValueDetailContent extends StatelessWidget {
             context,
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
-        if (description.isNotEmpty) ...[
+        if (description.trim().isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(
+          TaskDescriptionText(
             description,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -625,7 +626,7 @@ class _OneTimeTaskDetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final description = task.beschreibung.trim();
+    final description = task.beschreibung;
     final status = entry?.status ?? TaskEntryStatus.pending;
     final completionTime = _completionTime(entry);
     final dueDeviation = _dueDeviation(task.dueDate, completionTime);
@@ -640,9 +641,9 @@ class _OneTimeTaskDetailContent extends StatelessWidget {
             context,
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
-        if (description.isNotEmpty) ...[
+        if (description.trim().isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(
+          TaskDescriptionText(
             description,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,

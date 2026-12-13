@@ -111,6 +111,49 @@ class TaskInstanceScheduler {
           await (_database.select(_database.aufgaben)..where(
             (task) => task.isActive.equals(true) & task.trashedAt.isNull(),
           )).get();
+      // Replaying history still checks every day, but its definitions and
+      // existing entry keys can be read once for the whole transaction.
+      final activeTaskIds = activeTasks.map((task) => task.id).toSet();
+      final versions =
+          await (_database.select(_database.taskDefinitionVersions)
+                ..where(
+                  (version) =>
+                      version.supersededAt.isNull() &
+                      version.taskId.isIn(activeTaskIds),
+                )
+                ..orderBy([
+                  (version) => OrderingTerm.asc(version.validFrom),
+                  (version) => OrderingTerm.asc(version.versionNumber),
+                ]))
+              .get();
+      final versionsByTask = <String, List<TaskDefinitionVersion>>{};
+      for (final version in versions) {
+        versionsByTask.putIfAbsent(version.taskId, () => []).add(version);
+      }
+      final existingRows =
+          await (_database.selectOnly(_database.taskEntries)
+                ..addColumns([
+                  _database.taskEntries.taskId,
+                  _database.taskEntries.scheduledDate,
+                ])
+                ..where(
+                  _database.taskEntries.scheduledDate.isBiggerOrEqualValue(
+                        rangeStart,
+                      ) &
+                      _database.taskEntries.scheduledDate.isSmallerOrEqualValue(
+                        rangeEnd,
+                  ) &
+                  _database.taskEntries.taskId.isIn(activeTaskIds),
+                ))
+              .get();
+      final existingEntryDays = <String, Set<String>>{};
+      for (final row in existingRows) {
+        final taskId = row.read(_database.taskEntries.taskId)!;
+        final date = row.read(_database.taskEntries.scheduledDate)!;
+        existingEntryDays
+            .putIfAbsent(taskId, () => <String>{})
+            .add(dayKey(date));
+      }
       final firstVersionRows =
           await _database
               .customSelect(
@@ -151,6 +194,8 @@ class TaskInstanceScheduler {
           date: date,
           taskType: taskType,
           activeTasks: activeTasks,
+          versionsByTask: versionsByTask,
+          existingEntryDays: existingEntryDays,
           firstVersionDays: firstVersionDays,
           interruptionsByTask: interruptionsByTask,
         );
@@ -500,6 +545,8 @@ class TaskInstanceScheduler {
     required DateTime date,
     required String? taskType,
     required List<Aufgabe> activeTasks,
+    required Map<String, List<TaskDefinitionVersion>> versionsByTask,
+    required Map<String, Set<String>> existingEntryDays,
     required Map<String, DateTime> firstVersionDays,
     required Map<String, List<TaskPlanningInterruption>> interruptionsByTask,
   }) async {
@@ -525,13 +572,18 @@ class TaskInstanceScheduler {
           )) {
         continue;
       }
-      final effectiveTask = await _definitionResolver.taskForDate(task, date);
+      final effectiveTask = _taskForDateFromVersions(
+        task,
+        date,
+        versionsByTask[task.id],
+      );
       if (taskType != null && effectiveTask.taskType != taskType) continue;
-      if (await _isResolvedTaskDueOnDate(
+      final isDue = await _isResolvedTaskDueOnDate(
         effectiveTask,
         date,
         trackingStart: task.startDate,
-      )) {
+      );
+      if (isDue) {
         dueTasks.add(effectiveTask);
       }
     }
@@ -544,13 +596,7 @@ class TaskInstanceScheduler {
         continue;
       }
 
-      final existingEntry =
-          await (_database.select(_database.taskEntries)..where(
-            (entry) =>
-                entry.taskId.equals(task.id) & entry.scheduledDate.equals(date),
-          )).getSingleOrNull();
-
-      if (existingEntry != null) {
+      if (existingEntryDays[task.id]?.contains(dateKey) ?? false) {
         continue;
       }
 
@@ -574,10 +620,39 @@ class TaskInstanceScheduler {
             ),
             mode: InsertMode.insertOrIgnore,
           );
+      existingEntryDays.putIfAbsent(task.id, () => <String>{}).add(dateKey);
       createdCount++;
     }
 
     return createdCount;
+  }
+
+  Aufgabe _taskForDateFromVersions(
+    Aufgabe current,
+    DateTime date,
+    List<TaskDefinitionVersion>? versions,
+  ) {
+    if (versions == null || versions.isEmpty) return current;
+    final endExclusive = _addLocalDays(_dateOnly(date), 1);
+    var low = 0;
+    var high = versions.length;
+    while (low < high) {
+      final middle = low + ((high - low) ~/ 2);
+      if (versions[middle].validFrom.isBefore(endExclusive)) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    final version =
+        low > 0
+            ? versions[low - 1]
+            : _isPureTrackingTask(current)
+            ? versions.first
+            : null;
+    return version == null
+        ? current
+        : _definitionResolver.taskFromVersion(current, version);
   }
 
   Future<bool> _isAfterCompletionDue(

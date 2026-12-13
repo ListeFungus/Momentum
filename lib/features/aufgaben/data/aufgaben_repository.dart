@@ -328,6 +328,8 @@ class AufgabenRepository {
   JoinedSelectStatement<HasResultSet, dynamic> _dailyTaskQuery(
     DateTime selectedDate,
   ) {
+    // Older pending entries can appear today only under their historical
+    // carryover or buffer policy. Filter them before the joined row mapping.
     final query = _database.select(_database.aufgaben).join([
       leftOuterJoin(
         _database.taskEntries,
@@ -336,6 +338,12 @@ class AufgabenRepository {
                 (_database.taskEntries.status.equals(TaskEntryStatus.pending) &
                     _database.taskEntries.scheduledDate.isSmallerThanValue(
                       selectedDate,
+                    ) &
+                    const CustomExpression<bool>(
+                      '(task_entries.task_definition_version_id IS NULL OR '
+                      'EXISTS (SELECT 1 FROM task_definition_versions AS version '
+                      'WHERE version.id = task_entries.task_definition_version_id '
+                      "AND version.missed_policy IN ('carryover', 'buffer')))",
                     ))),
       ),
       leftOuterJoin(

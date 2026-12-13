@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
+import 'package:momentum/core/settings/checklist_density.dart';
+import 'package:momentum/core/settings/theme_preference.dart';
 
 class OptionsScreen extends StatelessWidget {
   const OptionsScreen({super.key});
@@ -10,6 +12,24 @@ class OptionsScreen extends StatelessWidget {
     appBar: AppBar(title: const Text('Optionen')),
     body: ListView(
       children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: ThemePreference.instance,
+          builder: (context, dark, _) => SwitchListTile(
+            title: const Text('Dunkles Design'),
+            value: dark,
+            onChanged: (next) async {
+              try {
+                await ThemePreference.instance.configure(next);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Design konnte nicht gespeichert werden.'),
+                  ));
+                }
+              }
+            },
+          ),
+        ),
         ListTile(
           leading: const Icon(Icons.view_agenda_outlined),
           title: const Text('Kartenanzeige'),
@@ -73,6 +93,39 @@ class _CardDisplayOptionsScreenState extends State<CardDisplayOptionsScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          ValueListenableBuilder<bool>(
+            valueListenable: ChecklistDensity.instance,
+            builder:
+                (context, veryCompact, _) => SwitchListTile(
+                  title: const Text('Sehr kompakte Listen'),
+                  subtitle: const Text(
+                    'Sieben Tage Verlauf erst nach dem Aufklappen zeigen.',
+                  ),
+                  value: veryCompact,
+                  onChanged:
+                      _saving
+                          ? null
+                          : (next) async {
+                            setState(() => _saving = true);
+                            try {
+                              await ChecklistDensity.instance.configure(next);
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Anzeigeeinstellung konnte nicht gespeichert werden.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _saving = false);
+                            }
+                          },
+                ),
+          ),
+          const Divider(),
           for (final mode in CardDisplayMode.values)
             RadioListTile<CardDisplayMode>(
               title: Text(switch (mode) {

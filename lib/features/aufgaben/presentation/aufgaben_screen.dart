@@ -7,19 +7,21 @@ import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/task_display_group_service.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 
-import 'package:momentum/core/theme/hex_color.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/missed_policy.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
+import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
+import 'package:momentum/features/aufgaben/data/task_value_bundle_calculation.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
 import 'package:momentum/features/aufgaben/presentation/task_detail_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_edit_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_value_bundle_create_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_value_bundle_detail_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_card.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_card_metric_selection_sheet.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_value_bundle_card.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
@@ -168,9 +170,24 @@ class _AufgabenScreenState extends State<AufgabenScreen>
         _selectedDate,
         taskType: TaskTypes.habit,
       ),
-      TaskView.urgency => widget.aufgabenRepository.watchTasksByUrgency().map(
-        (tasks) => TaskListForDate(tasks: tasks, valueBundles: const []),
-      ),
+      TaskView.urgency => widget.aufgabenRepository
+          .watchTasksByUrgency()
+          .asyncMap(
+            (tasks) async => TaskListForDate(
+              tasks: tasks,
+              valueBundles: const [],
+              recentEntries: await widget.aufgabenRepository
+                  .readRecentEntriesForTasks(
+                    tasks.map((task) => task.task.id).toSet(),
+                    _selectedDate,
+                  ),
+              recentInterruptions: await widget.aufgabenRepository
+                  .readRecentInterruptionsForTasks(
+                    tasks.map((task) => task.task.id).toSet(),
+                    _selectedDate,
+                  ),
+            ),
+          ),
       TaskView.groups => const Stream.empty(),
     };
   }
@@ -182,37 +199,12 @@ class _AufgabenScreenState extends State<AufgabenScreen>
         Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final (view, label) in const [
-                        (TaskView.today, 'Heute'),
-                        (TaskView.habits, 'Habits'),
-                        (TaskView.groups, 'Gruppen'),
-                        (TaskView.urgency, 'Priorität'),
-                      ])
-                        ChoiceChip(
-                          label: Text(label),
-                          selected: _selectedView == view,
-                          onSelected: (_) async {
-                            if (!await ValueDraftScope.confirm(context) ||
-                                !mounted) {
-                              return;
-                            }
-                            setState(() {
-                              _selectedView = view;
-                            });
-                          },
-                        ),
-                    ],
-                  ),
                   if (_selectedView != TaskView.urgency) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
                     _DateNavigation(
                       selectedDate: _selectedDate,
                       onSelectDate: () async {
@@ -244,6 +236,64 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                               : null,
                     ),
                   ],
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final (view, label) in const [
+                          (TaskView.today, 'Heute'),
+                          (TaskView.habits, 'Habits'),
+                          (TaskView.groups, 'Gruppen'),
+                          (TaskView.urgency, 'Priorität'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 20),
+                            child: InkWell(
+                              onTap: () async {
+                                if (!await ValueDraftScope.confirm(context) ||
+                                    !mounted) {
+                                  return;
+                                }
+                                setState(() {
+                                  _selectedView = view;
+                                });
+                              },
+                              child: Container(
+                                height: 44,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color:
+                                          _selectedView == view
+                                              ? MinimalChecklistColors.of(
+                                                context,
+                                              ).accent
+                                              : Colors.transparent,
+                                      width: 2,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    color:
+                                        _selectedView == view
+                                            ? MinimalChecklistColors.of(
+                                              context,
+                                            ).text
+                                            : MinimalChecklistColors.of(
+                                              context,
+                                            ).muted,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -318,6 +368,9 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                     ],
                                     child: _UrgencyList(
                                       tasks: visibleTasks,
+                                      recentEntries: taskList.recentEntries,
+                                      recentInterruptions:
+                                          taskList.recentInterruptions,
                                       repository: widget.aufgabenRepository,
                                       projectRepository:
                                           widget.projectRepository,
@@ -345,6 +398,9 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                   ],
                                   child: _ProjectGroupedTaskList(
                                     tasks: tasks,
+                                    recentEntries: taskList.recentEntries,
+                                    recentInterruptions:
+                                        taskList.recentInterruptions,
                                     valueBundles: taskList.valueBundles,
                                     selectedDate: _selectedDate,
                                     groupAnswered:
@@ -435,9 +491,11 @@ class _DateNavigation extends StatelessWidget {
   }
 }
 
-class _ProjectGroupedTaskList extends StatelessWidget {
+class _ProjectGroupedTaskList extends StatefulWidget {
   const _ProjectGroupedTaskList({
     required this.tasks,
+    required this.recentEntries,
+    required this.recentInterruptions,
     required this.valueBundles,
     required this.selectedDate,
     required this.groupAnswered,
@@ -449,6 +507,8 @@ class _ProjectGroupedTaskList extends StatelessWidget {
   });
 
   final List<TaskForDate> tasks;
+  final Map<String, List<TaskEntry>> recentEntries;
+  final Map<String, List<TaskPlanningInterruption>> recentInterruptions;
   final List<TaskValueBundleForDate> valueBundles;
   final DateTime selectedDate;
   final bool groupAnswered;
@@ -459,120 +519,386 @@ class _ProjectGroupedTaskList extends StatelessWidget {
   final bool showTodayHint;
 
   @override
+  State<_ProjectGroupedTaskList> createState() =>
+      _ProjectGroupedTaskListState();
+}
+
+class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
+  String? _projectId;
+  bool _withoutProject = false;
+  bool _recordedExpanded = true;
+
+  @override
   Widget build(BuildContext context) {
-    if (tasks.isEmpty && valueBundles.isEmpty) {
-      return _MessageState(
-        message:
-            showTodayHint
-                ? '$emptyMessage\n\nMit dem Plus-Knopf legst du eine Aufgabe oder ein Habit an. Deine Habits findest du unter „Habits“ oder in deiner Gruppe.'
-                : emptyMessage,
-      );
+    final palette = MinimalChecklistColors.of(context);
+    final projects =
+        <String, Project>{
+            for (final task in widget.tasks)
+              if (task.project != null) task.project!.id: task.project!,
+            for (final bundle in widget.valueBundles)
+              if (bundle.firstTask.project != null)
+                bundle.firstTask.project!.id: bundle.firstTask.project!,
+            for (final bundle in widget.valueBundles)
+              if (bundle.secondTask.project != null)
+                bundle.secondTask.project!.id: bundle.secondTask.project!,
+          }.values.toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+    final selectedProjectId =
+        projects.any((project) => project.id == _projectId) ? _projectId : null;
+    final filtered =
+        widget.tasks
+            .where(
+              (task) =>
+                  _withoutProject
+                      ? task.project == null
+                      : selectedProjectId == null ||
+                          task.project?.id == selectedProjectId,
+            )
+            .toList();
+    final filteredBundles =
+        widget.valueBundles.where((bundle) {
+          final bundleProjects = [
+            bundle.firstTask.project,
+            bundle.secondTask.project,
+          ];
+          if (_withoutProject) {
+            return bundleProjects.every((project) => project == null);
+          }
+          return selectedProjectId == null ||
+              bundleProjects.any((project) => project?.id == selectedProjectId);
+        }).toList();
+    final openItems = filtered.where((task) => !task.isAnswered).toList();
+    final open =
+        widget.groupAnswered
+            ? [
+              ...openItems.where((task) => !_isPureTrackingTask(task)),
+              ...openItems.where(_isPureTrackingTask),
+            ]
+            : openItems;
+    final recorded = filtered.where((task) => task.isAnswered).toList();
+    final openBundles =
+        filteredBundles
+            .where(
+              (bundle) =>
+                  bundle.status != TaskValueBundleDisplayStatus.complete,
+            )
+            .toList();
+    final recordedBundles =
+        filteredBundles
+            .where(
+              (bundle) =>
+                  bundle.status == TaskValueBundleDisplayStatus.complete,
+            )
+            .toList();
+    final captured =
+        recorded.where(_isActuallyCaptured).length + recordedBundles.length;
+    final total = filtered.length + filteredBundles.length;
+    final showEmpty = widget.tasks.isEmpty && widget.valueBundles.isEmpty;
+    final showHistoryLegend =
+        filtered.any((task) => task.task.recurrence != 'none') ||
+        filteredBundles.isNotEmpty;
+
+    List<Widget> section(
+      String title,
+      List<TaskForDate> items,
+      Color background, {
+      bool collapsible = false,
+      List<TaskValueBundleForDate> bundles = const [],
+    }) {
+      final isExpanded = !collapsible || _recordedExpanded;
+      return [
+        Container(
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.vertical(
+              top: const Radius.circular(12),
+              bottom: isExpanded ? Radius.zero : const Radius.circular(12),
+            ),
+          ),
+          child: InkWell(
+            onTap:
+                collapsible
+                    ? () =>
+                        setState(() => _recordedExpanded = !_recordedExpanded)
+                    : null,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 8, 4),
+              child: Row(
+                children: [
+                  Text(
+                    '$title · ${items.length + bundles.length}',
+                    style: TextStyle(
+                      color: palette.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (collapsible)
+                    Icon(
+                      _recordedExpanded
+                          ? Icons.keyboard_arrow_up
+                          : Icons.keyboard_arrow_down,
+                      color: palette.muted,
+                      size: 20,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (isExpanded)
+          for (var index = 0; index < items.length; index++)
+            Container(
+              key: ValueKey(
+                'row:${items[index].task.id}:${widget.selectedDate}',
+              ),
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius:
+                    index == items.length - 1 && bundles.isEmpty
+                        ? const BorderRadius.vertical(
+                          bottom: Radius.circular(12),
+                        )
+                        : BorderRadius.zero,
+              ),
+              child: Column(
+                children: [
+                  if (index > 0)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Divider(height: 1, color: palette.line),
+                    ),
+                  _TaskGroup(
+                    title: '',
+                    color: palette.outline,
+                    completedTitle: '',
+                    openTasks: [items[index]],
+                    completedTasks: const [],
+                    scheduledDateFor:
+                        (task) =>
+                            task.entry?.scheduledDate ?? widget.selectedDate,
+                    metaLabelFor: (task) {
+                      final label = _entryTimingLabel(
+                        task,
+                        widget.selectedDate,
+                      );
+                      return label == 'Heute' ? null : label;
+                    },
+                    repository: widget.repository,
+                    projectRepository: widget.projectRepository,
+                    onUndoAvailable: widget.onUndoAvailable,
+                    compactList: true,
+                    recentEntries: widget.recentEntries,
+                    recentInterruptions: widget.recentInterruptions,
+                    historyDate: widget.selectedDate,
+                  ),
+                ],
+              ),
+            ),
+        if (isExpanded)
+          for (var index = 0; index < bundles.length; index++)
+            Container(
+              key: ValueKey(
+                'bundle-row:${bundles[index].bundle.id}:${widget.selectedDate}',
+              ),
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius:
+                    index == bundles.length - 1
+                        ? const BorderRadius.vertical(
+                          bottom: Radius.circular(12),
+                        )
+                        : BorderRadius.zero,
+              ),
+              child: Column(
+                children: [
+                  if (items.isNotEmpty || index > 0)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Divider(height: 1, color: palette.line),
+                    ),
+                  _ValueBundleSection(
+                    bundles: [bundles[index]],
+                    selectedDate: widget.selectedDate,
+                    repository: widget.repository,
+                  ),
+                ],
+              ),
+            ),
+      ];
     }
 
-    if (groupAnswered) {
-      final trackingTasks = tasks.where(_isPureTrackingTask).toList();
-      final regularHabitTasks =
-          tasks.where((task) => !_isPureTrackingTask(task)).toList();
-      final openTasks =
-          regularHabitTasks.where((task) => task.booleanValue == null).toList();
-      final answeredTasks =
-          regularHabitTasks.where((task) => task.booleanValue != null).toList();
-      final sections = <Widget>[];
-
-      if (openTasks.isNotEmpty) {
-        sections.add(
-          _ProjectGroupedSection(
-            title: 'Noch offen',
-            tasks: openTasks,
-            selectedDate: selectedDate,
-            repository: repository,
-            projectRepository: projectRepository,
-            onUndoAvailable: onUndoAvailable,
+    final rows = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                '$captured/$total erfasst',
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: total == 0 ? 0 : captured / total,
+              minHeight: 4,
+              borderRadius: BorderRadius.circular(4),
+              backgroundColor: palette.line,
+              color: palette.accent,
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                SizedBox(
+                  width: 155,
+                  child: DropdownButton<String>(
+                    isExpanded: true,
+                    value:
+                        _withoutProject
+                            ? '__none__'
+                            : (selectedProjectId ?? '__all__'),
+                    underline: const SizedBox.shrink(),
+                    style: TextStyle(
+                      color: palette.muted,
+                      fontSize: 12,
+                      fontFamily: 'Roboto',
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '__all__',
+                        child: Text('Alle Projekte'),
+                      ),
+                      for (final project in projects)
+                        DropdownMenuItem(
+                          value: project.id,
+                          child: Text(project.name),
+                        ),
+                      const DropdownMenuItem(
+                        value: '__none__',
+                        child: Text('Ohne Projekt'),
+                      ),
+                    ],
+                    onChanged:
+                        (value) => setState(() {
+                          _withoutProject = value == '__none__';
+                          _projectId =
+                              _withoutProject || value == '__all__'
+                                  ? null
+                                  : value;
+                        }),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                if (showHistoryLegend)
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '7 Tage · älter',
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          Icon(
+                            Icons.arrow_right_alt,
+                            size: 14,
+                            color: palette.muted,
+                          ),
+                          Text(
+                            'heute',
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      if (showEmpty)
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Text(
+            widget.showTodayHint
+                ? '${widget.emptyMessage}\n\nMit dem Plus-Knopf legst du eine Aufgabe oder ein Habit an.'
+                : widget.emptyMessage,
           ),
-        );
-      }
-
-      if (valueBundles.isNotEmpty) {
-        sections.add(
-          _ValueBundleSection(
-            bundles: valueBundles,
-            selectedDate: selectedDate,
-            repository: repository,
+        )
+      else ...[
+        if (open.isNotEmpty || openBundles.isNotEmpty)
+          ...section('OFFEN', open, palette.open, bundles: openBundles),
+        if ((open.isNotEmpty || openBundles.isNotEmpty) &&
+            (recorded.isNotEmpty || recordedBundles.isNotEmpty))
+          const SizedBox(height: 8),
+        if (recorded.isNotEmpty || recordedBundles.isNotEmpty)
+          ...section(
+            recorded.any((task) => !_isActuallyCaptured(task))
+                ? 'ABGESCHLOSSEN · $captured erfasst'
+                : 'ERFASST',
+            recorded,
+            palette.recorded,
+            collapsible: true,
+            bundles: recordedBundles,
           ),
-        );
-      }
-
-      if (trackingTasks.isNotEmpty) {
-        sections.add(
-          _ProjectGroupedSection(
-            title: 'Tracking',
-            tasks: trackingTasks,
-            selectedDate: selectedDate,
-            repository: repository,
-            projectRepository: projectRepository,
-            onUndoAvailable: onUndoAvailable,
-          ),
-        );
-      }
-
-      if (answeredTasks.isNotEmpty) {
-        sections.add(
-          _ProjectGroupedSection(
-            title: 'Bereits beantwortet',
-            tasks: answeredTasks,
-            selectedDate: selectedDate,
-            repository: repository,
-            projectRepository: projectRepository,
-            onUndoAvailable: onUndoAvailable,
-          ),
-        );
-      }
-
-      return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 120),
-        itemCount: sections.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 28),
-        itemBuilder: (context, index) => sections[index],
-      );
-    }
-
-    final groups = _groupByProject(tasks);
-    final itemOffset = valueBundles.isEmpty ? 0 : 1;
-
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 120),
-      itemCount: groups.length + itemOffset,
-      separatorBuilder: (context, index) => const SizedBox(height: 22),
-      itemBuilder: (context, index) {
-        if (valueBundles.isNotEmpty && index == 0) {
-          return _ValueBundleSection(
-            bundles: valueBundles,
-            selectedDate: selectedDate,
-            repository: repository,
-          );
-        }
-
-        final group = groups[index - itemOffset];
-        final openTasks =
-            group.tasks.where((task) => !task.isAnswered).toList();
-        final completedTasks =
-            group.tasks.where((task) => task.isAnswered).toList();
-
-        return _TaskGroup(
-          title: group.title,
-          color: group.color,
-          completedTitle: 'Bereits abgeschlossen',
-          openTasks: openTasks,
-          completedTasks: completedTasks,
-          scheduledDateFor: (task) => task.entry?.scheduledDate ?? selectedDate,
-          metaLabelFor: (task) => _entryTimingLabel(task, selectedDate),
-          repository: repository,
-          projectRepository: projectRepository,
-          onUndoAvailable: onUndoAvailable,
-        );
-      },
+      ],
+      if (showHistoryLegend) ...[
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            _legend(Icons.check, 'Erfolg', palette),
+            _legend(Icons.close, 'Misserfolg', palette),
+            _legend(Icons.circle, 'kein Eintrag', palette),
+            _legend(Icons.remove, 'nicht vorgesehen', palette),
+            _legend(Icons.square, 'Messwert ohne Bewertung', palette),
+          ],
+        ),
+      ],
+    ];
+    return ColoredBox(
+      color: palette.background,
+      child: ListView.builder(
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width < 350 ? 8 : 14,
+          0,
+          MediaQuery.sizeOf(context).width < 350 ? 8 : 14,
+          120,
+        ),
+        itemCount: rows.length,
+        itemBuilder: (context, index) => rows[index],
+      ),
     );
   }
+
+  Widget _legend(IconData icon, String label, MinimalChecklistColors palette) =>
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: palette.muted),
+          const SizedBox(width: 2),
+          Text(label, style: TextStyle(color: palette.muted, fontSize: 11)),
+        ],
+      );
 }
 
 class _ValueBundleSection extends StatelessWidget {
@@ -591,18 +917,10 @@ class _ValueBundleSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Bündel',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 12),
         ...bundles.map(
           (bundle) => Padding(
             key: ValueKey('bundle:${bundle.bundle.id}:$selectedDate'),
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.zero,
             child: TaskValueBundleCard(
               bundle: bundle,
               scheduledDate: selectedDate,
@@ -689,70 +1007,19 @@ class _ValueBundleSection extends StatelessWidget {
   }
 }
 
-class _ProjectGroupedSection extends StatelessWidget {
-  const _ProjectGroupedSection({
-    required this.title,
-    required this.tasks,
-    required this.selectedDate,
-    required this.repository,
-    required this.projectRepository,
-    required this.onUndoAvailable,
-  });
-
-  final String title;
-  final List<TaskForDate> tasks;
-  final DateTime selectedDate;
-  final AufgabenRepository repository;
-  final ProjectRepository projectRepository;
-  final ValueChanged<_UndoAction> onUndoAvailable;
-
-  @override
-  Widget build(BuildContext context) {
-    final groups = _groupByProject(tasks);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 12),
-        ...groups.map((group) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _TaskGroup(
-              title: group.title,
-              color: group.color,
-              completedTitle: '',
-              openTasks: group.tasks,
-              completedTasks: const [],
-              scheduledDateFor:
-                  (task) => task.entry?.scheduledDate ?? selectedDate,
-              metaLabelFor: (task) => _entryTimingLabel(task, selectedDate),
-              repository: repository,
-              projectRepository: projectRepository,
-              onUndoAvailable: onUndoAvailable,
-            ),
-          );
-        }),
-      ],
-    );
-  }
-}
-
 class _UrgencyList extends StatelessWidget {
   const _UrgencyList({
     required this.tasks,
+    required this.recentEntries,
+    required this.recentInterruptions,
     required this.repository,
     required this.projectRepository,
     required this.onUndoAvailable,
   });
 
   final List<TaskForDate> tasks;
+  final Map<String, List<TaskEntry>> recentEntries;
+  final Map<String, List<TaskPlanningInterruption>> recentInterruptions;
   final AufgabenRepository repository;
   final ProjectRepository projectRepository;
   final ValueChanged<_UndoAction> onUndoAvailable;
@@ -832,6 +1099,9 @@ class _UrgencyList extends StatelessWidget {
           repository: repository,
           projectRepository: projectRepository,
           onUndoAvailable: onUndoAvailable,
+          recentEntries: recentEntries,
+          recentInterruptions: recentInterruptions,
+          historyDate: today,
         );
       },
     );
@@ -850,6 +1120,10 @@ class _TaskGroup extends StatelessWidget {
     required this.projectRepository,
     required this.onUndoAvailable,
     this.metaLabelFor,
+    this.compactList = false,
+    this.recentEntries = const {},
+    this.recentInterruptions = const {},
+    this.historyDate,
   });
 
   final String title;
@@ -859,12 +1133,34 @@ class _TaskGroup extends StatelessWidget {
   final List<TaskForDate> completedTasks;
   final DateTime Function(TaskForDate task) scheduledDateFor;
   final String? Function(TaskForDate task)? metaLabelFor;
+  final bool compactList;
+  final Map<String, List<TaskEntry>> recentEntries;
+  final Map<String, List<TaskPlanningInterruption>> recentInterruptions;
+  final DateTime? historyDate;
   final AufgabenRepository repository;
   final ProjectRepository projectRepository;
   final ValueChanged<_UndoAction> onUndoAvailable;
 
   @override
   Widget build(BuildContext context) {
+    if (compactList) {
+      final cards = _taskCards(context, openTasks);
+      return Column(
+        children: [
+          for (var index = 0; index < cards.length; index++) ...[
+            if (index > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Divider(
+                  height: 1,
+                  color: MinimalChecklistColors.of(context).line,
+                ),
+              ),
+            cards[index],
+          ],
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -917,10 +1213,13 @@ class _TaskGroup extends StatelessWidget {
       final scheduledDate = scheduledDateFor(task);
       return Padding(
         key: ValueKey('task:${task.task.id}:$scheduledDate'),
-        padding: const EdgeInsets.only(top: 12),
+        padding: EdgeInsets.only(top: compactList ? 0 : 12),
         child: TaskCard(
           task: task,
           scheduledDate: scheduledDate,
+          recentEntries: recentEntries[task.task.id] ?? const [],
+          recentInterruptions: recentInterruptions[task.task.id] ?? const [],
+          historyDate: historyDate,
           metaLabel: metaLabelFor?.call(task),
           onCompletedChanged: (isCompleted) async {
             final previousValue = task.isCompleted;
@@ -934,12 +1233,25 @@ class _TaskGroup extends StatelessWidget {
             if (isCompleted && performedOn == null) {
               return;
             }
-            await repository.setTaskCompleted(
-              taskId: task.task.id,
-              scheduledDate: scheduledDate,
-              isCompleted: isCompleted,
-              performedOn: performedOn,
-            );
+            try {
+              await repository.setTaskCompleted(
+                taskId: task.task.id,
+                scheduledDate: scheduledDate,
+                isCompleted: isCompleted,
+                performedOn: performedOn,
+              );
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.',
+                    ),
+                  ),
+                );
+              }
+              return;
+            }
             onUndoAvailable(
               _UndoAction(
                 undo:
@@ -964,12 +1276,25 @@ class _TaskGroup extends StatelessWidget {
             if (isPositive && performedOn == null) {
               return;
             }
-            await repository.setBooleanHabitValue(
-              task: task.task,
-              scheduledDate: scheduledDate,
-              value: value,
-              performedOn: performedOn,
-            );
+            try {
+              await repository.setBooleanHabitValue(
+                task: task.task,
+                scheduledDate: scheduledDate,
+                value: value,
+                performedOn: performedOn,
+              );
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.',
+                    ),
+                  ),
+                );
+              }
+              return;
+            }
             onUndoAvailable(
               _UndoAction(
                 undo:
@@ -1091,18 +1416,6 @@ class _TaskGroup extends StatelessWidget {
   }
 }
 
-class _ProjectGroupData {
-  const _ProjectGroupData({
-    required this.title,
-    required this.color,
-    required this.tasks,
-  });
-
-  final String title;
-  final Color color;
-  final List<TaskForDate> tasks;
-}
-
 class _UrgencySectionData {
   const _UrgencySectionData({
     required this.title,
@@ -1113,27 +1426,6 @@ class _UrgencySectionData {
   final String title;
   final Color color;
   final List<TaskForDate> tasks;
-}
-
-List<_ProjectGroupData> _groupByProject(List<TaskForDate> tasks) {
-  final groupedTasks = <String?, List<TaskForDate>>{};
-
-  for (final task in tasks) {
-    groupedTasks.putIfAbsent(task.project?.id, () => []).add(task);
-  }
-
-  return groupedTasks.values.map((groupTasks) {
-    final project = groupTasks.first.project;
-
-    return _ProjectGroupData(
-      title: project?.name ?? 'Ohne Projekt',
-      color:
-          project == null
-              ? const Color(0xFF8A949B)
-              : colorFromHex(project.colorHex),
-      tasks: groupTasks,
-    );
-  }).toList();
 }
 
 int _compareDueDates(TaskForDate first, TaskForDate second) {
@@ -1173,6 +1465,21 @@ DateTime? _urgencyDateFor(TaskForDate task) {
 bool _isPureTrackingTask(TaskForDate task) {
   return task.task.erfassungsmodus == TaskCaptureMode.value &&
       task.task.valueCommitment == TaskValueCommitment.pureTracking;
+}
+
+bool _isActuallyCaptured(TaskForDate task) {
+  if (!task.isAnswered || task.entry?.status == TaskEntryStatus.noEntry) {
+    return false;
+  }
+  if (task.task.erfassungsmodus == TaskCaptureMode.value) {
+    return task.entryValue != null;
+  }
+  if (task.task.erfassungsmodus == 'three_state' ||
+      task.task.taskType == TaskTypes.habit &&
+          task.task.erfassungsmodus == TaskCaptureMode.checkbox) {
+    return task.booleanValue != null;
+  }
+  return task.isCompleted;
 }
 
 bool _canCreateBundleFrom(TaskForDate task) {

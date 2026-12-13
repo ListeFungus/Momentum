@@ -162,6 +162,14 @@ class AufgabenRepository {
 
       return TaskListForDate(
         tasks: await _withTaskCardMetrics(linkedTasks, selectedDate),
+        recentEntries: await readRecentEntriesForTasks(
+          linkedTasks.map((task) => task.task.id).toSet(),
+          selectedDate,
+        ),
+        recentInterruptions: await readRecentInterruptionsForTasks(
+          linkedTasks.map((task) => task.task.id).toSet(),
+          selectedDate,
+        ),
         valueBundles: await _withBundleCardMetrics(
           allValueBundles
               .where(
@@ -174,6 +182,96 @@ class AufgabenRepository {
           selectedDate,
         ),
       );
+    });
+  }
+
+  Future<Map<String, List<TaskEntry>>> readRecentEntriesForTasks(
+    Set<String> taskIds,
+    DateTime selectedDate,
+  ) async {
+    if (taskIds.isEmpty) return const {};
+    final firstDay = DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day - 6,
+    );
+    final entries =
+        await (_database.select(_database.taskEntries)..where(
+          (entry) =>
+              entry.taskId.isIn(taskIds) &
+              entry.scheduledDate.isBiggerOrEqualValue(firstDay) &
+              entry.scheduledDate.isSmallerOrEqualValue(selectedDate),
+        )).get();
+    final result = <String, List<TaskEntry>>{};
+    for (final entry in entries) {
+      result.putIfAbsent(entry.taskId, () => []).add(entry);
+    }
+    return result;
+  }
+
+  Stream<Map<String, List<TaskEntry>>> watchRecentEntriesForTasks(
+    Set<String> taskIds,
+    DateTime selectedDate,
+  ) {
+    if (taskIds.isEmpty) return Stream.value(const {});
+    final day = _dateOnly(selectedDate);
+    final firstDay = DateTime(day.year, day.month, day.day - 6);
+    final query = _database.select(_database.taskEntries)..where(
+      (entry) =>
+          entry.taskId.isIn(taskIds) &
+          entry.scheduledDate.isBiggerOrEqualValue(firstDay) &
+          entry.scheduledDate.isSmallerOrEqualValue(day),
+    );
+    return query.watch().map((entries) {
+      final result = <String, List<TaskEntry>>{};
+      for (final entry in entries) {
+        result.putIfAbsent(entry.taskId, () => []).add(entry);
+      }
+      return result;
+    });
+  }
+
+  Future<Map<String, List<TaskPlanningInterruption>>>
+  readRecentInterruptionsForTasks(
+    Set<String> taskIds,
+    DateTime selectedDate,
+  ) async {
+    if (taskIds.isEmpty) return const {};
+    final day = _dateOnly(selectedDate);
+    final firstDay = DateTime(day.year, day.month, day.day - 6);
+    final interruptions =
+        await (_database.select(_database.taskPlanningInterruptions)..where(
+          (item) =>
+              item.taskId.isIn(taskIds) &
+              item.fromDay.isSmallerOrEqualValue(dayKey(day)) &
+              (item.untilDayExclusive.isNull() |
+                  item.untilDayExclusive.isBiggerThanValue(dayKey(firstDay))),
+        )).get();
+    final result = <String, List<TaskPlanningInterruption>>{};
+    for (final item in interruptions) {
+      result.putIfAbsent(item.taskId, () => []).add(item);
+    }
+    return result;
+  }
+
+  Stream<Map<String, List<TaskPlanningInterruption>>>
+  watchRecentInterruptionsForTasks(Set<String> taskIds, DateTime selectedDate) {
+    if (taskIds.isEmpty) return Stream.value(const {});
+    final day = _dateOnly(selectedDate);
+    final firstDay = DateTime(day.year, day.month, day.day - 6);
+    final query = _database.select(_database.taskPlanningInterruptions)..where(
+      (item) =>
+          item.taskId.isIn(taskIds) &
+          item.fromDay.isSmallerOrEqualValue(dayKey(day)) &
+          (item.untilDayExclusive.isNull() |
+              item.untilDayExclusive.isBiggerThanValue(dayKey(firstDay))),
+    );
+    return query.watch().map((items) {
+      final result = <String, List<TaskPlanningInterruption>>{};
+      for (final item in items) {
+        result.putIfAbsent(item.taskId, () => []).add(item);
+      }
+      return result;
     });
   }
 

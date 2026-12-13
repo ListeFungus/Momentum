@@ -31,8 +31,19 @@ class TaskValueBundleForDate {
 }
 
 class TaskListForDate {
-  const TaskListForDate({required this.tasks, required this.valueBundles});
+  const TaskListForDate({
+    required this.tasks,
+    required this.valueBundles,
+    this.recentEntries = const {},
+    this.recentInterruptions = const {},
+  });
 
   final List<TaskForDate> tasks;
   final List<TaskValueBundleForDate> valueBundles;
+
+  /// Stored entries for the seven calendar days ending at the selected day.
+  final Map<String, List<TaskEntry>> recentEntries;
+
+  /// Paused or trashed calendar days within the visible history window.
+  final Map<String, List<TaskPlanningInterruption>> recentInterruptions;
 }

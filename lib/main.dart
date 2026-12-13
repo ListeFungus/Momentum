@@ -6,6 +6,7 @@ import 'package:momentum/core/backup/backup_service.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
+import 'package:momentum/core/settings/theme_preference.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
@@ -37,6 +38,7 @@ class _MomentumAppState extends State<MomentumApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    unawaited(ThemePreference.instance.load());
     _database = AppDatabase();
     _backupService = BackupService(_database);
     _cardDisplayRepository = CardDisplayRepository(_database);
@@ -107,7 +109,9 @@ class _MomentumAppState extends State<MomentumApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<bool>(
+      valueListenable: ThemePreference.instance,
+      builder: (context, dark, _) => MaterialApp(
       key: ValueKey(_session),
       debugShowCheckedModeBanner: false,
       title: 'Momentum',
@@ -122,11 +126,14 @@ class _MomentumAppState extends State<MomentumApp> with WidgetsBindingObserver {
       supportedLocales: const [Locale('de')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: MomentumTheme.light(),
+      darkTheme: MomentumTheme.dark(),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
       home: Hauptseite(
         backupService: _backupService,
         onRestore: _restoreBackup,
         aufgabenRepository: _aufgabenRepository,
         projectRepository: _projectRepository,
+      ),
       ),
     );
   }

@@ -66,43 +66,73 @@ class _DisplayGroupsState extends State<_DisplayGroups> {
             if (days.isEmpty) {
               return const Center(child: Text('Noch keine Gruppen.'));
             }
-            return CardDisplaySession(
-              cards: [
-                for (final day in days)
-                  for (final item in day.items)
-                    DisplayCardIdentity.task(
-                      item.task.id,
-                      item.entry?.scheduledDate ?? day.date,
-                    ),
-              ],
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                children: [
-                  for (var i = 0; i < days.length; i++)
-                    _DisplayGroupPanel(
-                      key: ValueKey(days[i].group.id),
-                      day: days[i],
-                      repository: widget.repository,
-                      projectRepository: widget.projectRepository,
-                      onUndo: widget.onUndo,
-                      onMove:
-                          i == 0
-                              ? null
-                              : () async {
-                                final ids =
-                                    days.map((d) => d.group.id).toList();
-                                final id = ids.removeAt(i);
-                                ids.insert(i - 1, id);
-                                try {
-                                  await widget.repository.displayGroups.store
-                                      .reorder(ids);
-                                } catch (e) {
-                                  if (context.mounted) _groupError(context, e);
-                                }
-                              },
-                    ),
-                ],
+            final ids = {
+              for (final day in days)
+                for (final item in day.items) item.task.id,
+            };
+            return StreamBuilder<Map<String, List<TaskEntry>>>(
+              stream: widget.repository.watchRecentEntriesForTasks(
+                ids,
+                widget.date,
               ),
+              builder:
+                  (context, history) => StreamBuilder<
+                    Map<String, List<TaskPlanningInterruption>>
+                  >(
+                    stream: widget.repository.watchRecentInterruptionsForTasks(
+                      ids,
+                      widget.date,
+                    ),
+                    builder:
+                        (context, interruptions) => CardDisplaySession(
+                          cards: [
+                            for (final day in days)
+                              for (final item in day.items)
+                                DisplayCardIdentity.task(
+                                  item.task.id,
+                                  item.entry?.scheduledDate ?? day.date,
+                                ),
+                          ],
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                            children: [
+                              for (var i = 0; i < days.length; i++)
+                                _DisplayGroupPanel(
+                                  key: ValueKey(days[i].group.id),
+                                  day: days[i],
+                                  repository: widget.repository,
+                                  projectRepository: widget.projectRepository,
+                                  onUndo: widget.onUndo,
+                                  recentEntries: history.data ?? const {},
+                                  recentInterruptions:
+                                      interruptions.data ?? const {},
+                                  onMove:
+                                      i == 0
+                                          ? null
+                                          : () async {
+                                            final ids =
+                                                days
+                                                    .map((d) => d.group.id)
+                                                    .toList();
+                                            final id = ids.removeAt(i);
+                                            ids.insert(i - 1, id);
+                                            try {
+                                              await widget
+                                                  .repository
+                                                  .displayGroups
+                                                  .store
+                                                  .reorder(ids);
+                                            } catch (e) {
+                                              if (context.mounted) {
+                                                _groupError(context, e);
+                                              }
+                                            }
+                                          },
+                                ),
+                            ],
+                          ),
+                        ),
+                  ),
             );
           },
         ),
@@ -118,12 +148,16 @@ class _DisplayGroupPanel extends StatefulWidget {
     required this.repository,
     required this.projectRepository,
     required this.onUndo,
+    required this.recentEntries,
+    required this.recentInterruptions,
     this.onMove,
   });
   final DisplayGroupDay day;
   final AufgabenRepository repository;
   final ProjectRepository projectRepository;
   final ValueChanged<_UndoAction> onUndo;
+  final Map<String, List<TaskEntry>> recentEntries;
+  final Map<String, List<TaskPlanningInterruption>> recentInterruptions;
   final VoidCallback? onMove;
   @override
   State<_DisplayGroupPanel> createState() => _DisplayGroupPanelState();
@@ -278,6 +312,9 @@ class _DisplayGroupPanelState extends State<_DisplayGroupPanel> {
                 repository: widget.repository,
                 projectRepository: widget.projectRepository,
                 onUndoAvailable: widget.onUndo,
+                recentEntries: widget.recentEntries,
+                recentInterruptions: widget.recentInterruptions,
+                historyDate: day.date,
               )._taskCards(context, day.items),
             ),
           ),

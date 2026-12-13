@@ -117,7 +117,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), ',');
-    await tester.tap(find.text('Speichern'));
+    await tester.tap(find.byTooltip('Wert speichern'));
     await tester.pump();
     expect(
       find.text('Bitte gib eine gültige, nicht negative Zahl ein.'),

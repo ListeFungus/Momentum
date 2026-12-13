@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
+import 'package:momentum/core/settings/checklist_density.dart';
 
 final cardDisplayRouteObserver = RouteObserver<PageRoute<dynamic>>();
 
@@ -18,6 +19,12 @@ class CardDisplayHost extends StatefulWidget {
 
 class _CardDisplayHostState extends State<CardDisplayHost> {
   late final _preferences = widget.repository.watch();
+
+  @override
+  void initState() {
+    super.initState();
+    ChecklistDensity.instance.load();
+  }
 
   @override
   Widget build(BuildContext context) => StreamBuilder<CardDisplayPreferences>(

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgaben_screen.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_card.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 
@@ -59,12 +60,17 @@ void main() {
     await tester.tap(find.text('Habits').first);
     await tester.pumpAndSettle();
     expect(find.text('Z Habit'), findsOneWidget);
-    expect(find.text('Noch offen'), findsWidgets);
-    expect(find.text('Tracking'), findsOneWidget);
+    expect(find.textContaining('OFFEN ·'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('Noch offen').first).dy,
-      lessThan(tester.getTopLeft(find.text('Tracking')).dy),
+      tester.widget<TaskCard>(find.byType(TaskCard).first).task.task.name,
+      'Z Habit',
     );
+    await tester.scrollUntilVisible(
+      find.text('A Tracking 0'),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('A Tracking 0'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

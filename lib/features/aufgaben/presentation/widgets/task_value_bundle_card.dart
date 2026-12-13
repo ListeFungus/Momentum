@@ -8,6 +8,7 @@ import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart'
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/card_metric_chip.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
 
 class TaskValueBundleCard extends StatelessWidget {
   const TaskValueBundleCard({
@@ -38,31 +39,24 @@ class TaskValueBundleCard extends StatelessWidget {
   );
 
   Widget _buildCard(BuildContext context, bool expanded, Widget toggle) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final palette = MinimalChecklistColors.of(context);
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(12),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: colorScheme.primary.withValues(alpha: 0.34),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.shadow.withValues(alpha: 0.06),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          color:
+              bundle.status == TaskValueBundleDisplayStatus.complete
+                  ? palette.recorded
+                  : palette.open,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-            14,
-            expanded ? 12 : 8,
             10,
-            expanded ? 12 : 8,
+            expanded ? 10 : 4,
+            8,
+            expanded ? 10 : 4,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,14 +70,16 @@ class TaskValueBundleCard extends StatelessWidget {
                       children: [
                         Text(
                           bundle.version.name,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            color: palette.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           _statusLabel(bundle.status),
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                          style: TextStyle(color: palette.muted, fontSize: 11),
                         ),
                         if (expanded &&
                             (bundle.cardMetrics.isNotEmpty ||
@@ -164,9 +160,9 @@ class TaskValueBundleCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   bundle.version.description,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: palette.muted),
                 ),
               ],
               ExcludeFocus(

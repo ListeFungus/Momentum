@@ -86,17 +86,38 @@ void main() {
     await tester.tap(find.text('Aufgeklappt starten'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(
+              SwitchListTile,
+              'Nur eine Karte gleichzeitig aufklappen',
+            ),
+          )
+          .onChanged,
       isNull,
     );
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(
+              SwitchListTile,
+              'Nur eine Karte gleichzeitig aufklappen',
+            ),
+          )
+          .value,
       true,
     );
     await tester.tap(find.text('Letzten Zustand merken'));
     await tester.pumpAndSettle();
     expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      tester
+          .widget<SwitchListTile>(
+            find.widgetWithText(
+              SwitchListTile,
+              'Nur eine Karte gleichzeitig aufklappen',
+            ),
+          )
+          .onChanged,
       isNotNull,
     );
     final display = await tester.runAsync(

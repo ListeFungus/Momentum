@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "status": "ready",
+  "sources": [
+    {
+      "id": "IMG-001",
+      "type": "screenshot",
+      "status": "approved",
+      "origin": "Unverändertes Original des bestätigten Entwurfs: momentum-minimal-checklist.png",
+      "path": "references/momentum-minimal-checklist.png",
+      "sha256": "36dd99589a5719adab2d0868a20eaf687f77fa0f04b86de1f623968eb57a490d",
+      "note": "780 × 1688 px"
+    },
+    {
+      "id": "IMG-002",
+      "type": "screenshot",
+      "status": "approved",
+      "origin": "Unverändertes Original des bestätigten Entwurfs: momentum-minimal-checklist-light.png",
+      "path": "references/momentum-minimal-checklist-light.png",
+      "sha256": "899f937bfe08f7ae1dd820a81359cc6bb9015f6c85a8e629fb1d7a51df3e4357",
+      "note": "780 × 1688 px"
+    },
+    {
+      "id": "IMG-003",
+      "type": "screenshot",
+      "status": "approved",
+      "origin": "Unverändertes Original des bestätigten Entwurfs: momentum-minimal-checklist-details.png",
+      "path": "references/momentum-minimal-checklist-details.png",
+      "sha256": "8fd7869e3f83331647c6a5b8f0489630c34985d903ffc8a6a1f05fd972356e7b",
+      "note": "780 × 1688 px"
+    },
+    {
+      "id": "PROTO-001",
+      "type": "prototype",
+      "status": "approved",
+      "origin": "Unverändertes Original des bestätigten Entwurfs: momentum-minimal-checklist.html",
+      "path": "prototypes/momentum-minimal-checklist.html",
+      "sha256": "f26083d423a509c31505351b52cfafe919b6056e0adffdbd2ab7f688938c3db6",
+      "note": "HTML-Demo, keine Produktionslogik"
+    },
+    {
+      "id": "DEC-001",
+      "type": "decision",
+      "status": "approved",
+      "origin": "Nutzeranforderung: kompakter, Projektfarbe, Statusgruppen, Eingabe, Historie, Details"
+    },
+    {
+      "id": "DEC-002",
+      "type": "decision",
+      "status": "approved",
+      "origin": "Nutzer wählt Variante B"
+    },
+    {
+      "id": "DEC-003",
+      "type": "decision",
+      "status": "approved",
+      "origin": "Nutzer bestätigt Minimal Checklist 2.0 und beauftragt Übergabe"
+    },
+    {
+      "id": "DOC-001",
+      "type": "document",
+      "status": "observed",
+      "origin": "GitHub ListeFungus/Momentum main, Codebefund 13.12.2026",
+      "note": "Externe Quelle, Pfade in SPEZIFIKATION.md; lokaler Codex-Stand erneut prüfen"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "VIS-001",
+      "status": "approved",
+      "source_ids": [
+        "DEC-001",
+        "DEC-002",
+        "DEC-003",
+        "IMG-001",
+        "IMG-002"
+      ],
+      "statement": "Kompakte Tagesliste mit Statusgruppen, Projektfilter und Fortschritt",
+      "test": "Screenshot gleicher Beispieldaten und 390×844 dp: offene und erfasste Flächen, kompakter Kopf, kein Projekt-/Tracking-Überschriftenstapel, keine Einzelkarten. Sichtbare Zeilen zählen; Vergleich zum Ziel 8 dokumentieren."
+    },
+    {
+      "id": "VIS-002",
+      "status": "approved",
+      "source_ids": [
+        "DEC-001",
+        "DEC-003",
+        "IMG-001",
+        "IMG-002"
+      ],
+      "statement": "Gemeinsame Zeile mit Projektstreifen, Name, Verlauf, Eingabe rechts",
+      "test": "Standardzeilen ca. 62–68 dp bei kurzen Namen, Eingaben rechts, 48dp Hitbox, Streifen links, Chevron/Notiz korrekt; langer Name und notwendige Frage bleiben lesbar."
+    },
+    {
+      "id": "VIS-003",
+      "status": "approved",
+      "source_ids": [
+        "DEC-003",
+        "IMG-001",
+        "IMG-002",
+        "PROTO-001"
+      ],
+      "statement": "Dark/Light-Theme gemäß Referenz",
+      "test": "Dark/Light-Screenshots mit neutralem offenen und dezentem erfasstem Hintergrund, passenden Zustandsfarben und lesbarem Kontrast."
+    },
+    {
+      "id": "VIS-004",
+      "status": "approved",
+      "source_ids": [
+        "DEC-001",
+        "DEC-003",
+        "IMG-001",
+        "IMG-002"
+      ],
+      "statement": "Sieben fachlich korrekte Tagesmarker",
+      "test": "Sieben Marker in korrekter zeitlicher Reihenfolge; fünf unterschiedliche Zustände inkl. nicht vorgesehen und neutralem Messwert; einmalige Aufgabe ohne Verlauf."
+    },
+    {
+      "id": "VIS-005",
+      "status": "approved",
+      "source_ids": [
+        "DEC-003"
+      ],
+      "statement": "Standard und Sehr kompakt, Klapppräferenzen erhalten",
+      "test": "Wechsel Standard ↔ Sehr kompakt; kompakt ca. 48–56 dp, Verlauf nur in Details. Anzeigepräferenz bleibt nach Neustart; Expansionseinstellungen weiterhin unabhängig."
+    },
+    {
+      "id": "INT-001",
+      "status": "approved",
+      "source_ids": [
+        "DEC-001",
+        "DEC-003",
+        "IMG-001",
+        "IMG-002",
+        "PROTO-001"
+      ],
+      "statement": "Direkte Ja/Nein/neutral-Eingabe mit invertierbarer Erfolgsregel",
+      "test": "Ja, Nein, Wechsel, gleiche Auswahl neutral, Undo; invertierte Erfolgsbedingung in beiden Antwortzuständen; Fehler und historischer Dialog."
+    },
+    {
+      "id": "INT-002",
+      "status": "approved",
+      "source_ids": [
+        "DEC-001",
+        "DEC-003",
+        "IMG-001",
+        "IMG-002"
+      ],
+      "statement": "Abschnitte, Filter, Fortschritt, Undo und korrekte Statuszuordnung",
+      "test": "Nach erfolgreichem Speichern korrekt verschoben, Zähler/Balken aktualisiert; Erfasst einklappbar; Filter korrekt; offene Habits vor 20 Trackern; no_entry nicht als erfasst zählen; Dringlichkeit/Puffer erhalten."
+    },
+    {
+      "id": "INT-003",
+      "status": "approved",
+      "source_ids": [
+        "DEC-003",
+        "IMG-001",
+        "IMG-002",
+        "PROTO-001"
+      ],
+      "statement": "Checkbox-, Zahlen-, Dauer- und Uhrzeiteingaben mit bestehenden Regeln",
+      "test": "Checkbox, Zahl inkl. 0/Komma, Dauer, Uhrzeit und Tagesoffset; ungültig/leer → Fehler statt Erfassung; Entwurf bleibt nach Abbruch, Klappen, Filtern und Datumswechsel gemäß bestehender Schutzlogik erhalten."
+    },
+    {
+      "id": "INT-004",
+      "status": "approved",
+      "source_ids": [
+        "DEC-003",
+        "IMG-003"
+      ],
+      "statement": "Inline-Details mit bestehenden Aktionen und Persistenz",
+      "test": "Screenshot aufgeklappter Zeile; Eingabe positionstreu; echte Notizpersistenz, Detailnavigation, Optionen, Kennzahlen und bestehende Klapppräferenzen."
+    },
+    {
+      "id": "FUNC-001",
+      "status": "approved",
+      "source_ids": [
+        "DEC-003",
+        "DOC-001"
+      ],
+      "statement": "Historie aus bestehenden Daten und Stichtagsregeln, gesammelt geladen",
+      "test": "Test wiederkehrend/nicht geplant/vor Beginn/vergangen/zukünftig, DST, no_entry, fehlende Einträge, reine Messwerte, Zielstatus und historische Korrektur; kein N+1."
+    },
+    {
+      "id": "FUNC-002",
+      "status": "approved",
+      "source_ids": [
+        "DEC-003",
+        "DOC-001"
+      ],
+      "statement": "Bestehende Funktionen, Fachlogik und Daten erhalten",
+      "test": "Bestehende Gruppen-/Bündel-/Status-/Lifecycle-/Korrektur-/Kennzahlen-Tests bleiben grün. Keine doppelte Erfassung im Gruppentab oder unbeabsichtigte Änderung an Regeln/Rohwerten."
+    },
+    {
+      "id": "FUNC-003",
+      "status": "approved",
+      "source_ids": [
+        "DEC-003",
+        "DOC-001"
+      ],
+      "statement": "Effiziente stabile und zugängliche Listen",
+      "test": "Schmale Screens (320/360), 390, große Schrift, lange Liste und Fehler-/Leerzustände ohne Overflow; gezielte Prüfung von Query-/Build-Verhalten und stabilen Keys."
+    }
+  ],
+  "open_points": [
+    {
+      "description": "Native Flutter-Integration und Abnahme nach Codex, kein Live-Test in ChatGPT.",
+      "blocking": false
+    },
+    {
+      "description": "Native Maße, Platzierung Dichte-Einstellung und historische Sonderfälle gemäß Spezifikation technisch auslegen.",
+      "blocking": false
+    }
+  ]
+}

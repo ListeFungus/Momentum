@@ -14,16 +14,16 @@ abstract final class MomentumSpacing {
 }
 
 abstract final class MomentumTheme {
-  static ThemeData light() {
-    const background = Color(0xFFF4F1EC);
-    const foreground = Color(0xFF263B47);
+  static ThemeData dark() {
+    const background = Color(0xFF14191C);
+    const foreground = Color(0xFFEEF2F1);
     final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF426B7C),
-      brightness: Brightness.light,
+      seedColor: const Color(0xFF94D0B1),
+      brightness: Brightness.dark,
     );
-
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Roboto',
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       appBarTheme: const AppBarTheme(
@@ -35,6 +35,47 @@ abstract final class MomentumTheme {
           color: foreground,
           fontSize: 20,
           fontWeight: FontWeight.w700,
+          fontFamily: 'Roboto',
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surface,
+        indicatorColor: scheme.secondaryContainer,
+        height: 72,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: MomentumSpacing.page,
+          vertical: 14,
+        ),
+      ),
+    );
+  }
+
+  static ThemeData light() {
+    const background = Color(0xFFF4F1EC);
+    const foreground = Color(0xFF263B47);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF426B7C),
+      brightness: Brightness.light,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      fontFamily: 'Roboto',
+      colorScheme: scheme,
+      scaffoldBackgroundColor: background,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        titleTextStyle: TextStyle(
+          color: foreground,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'Roboto',
         ),
       ),
       cardTheme: CardTheme(

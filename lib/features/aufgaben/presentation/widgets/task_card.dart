@@ -1,16 +1,21 @@
-import 'package:flutter/material.dart';
-import 'task_description_text.dart';
 import 'dart:async';
-import 'value_draft_scope.dart';
+
+import 'package:flutter/material.dart';
+import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
+import 'package:momentum/core/settings/checklist_density.dart';
 import 'package:momentum/core/theme/hex_color.dart';
-import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
-import 'package:momentum/features/aufgaben/presentation/widgets/card_metric_chip.dart';
+import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
+import 'package:momentum/features/aufgaben/data/task_lifecycle_service.dart';
+import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
-import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/boolean_habit_input.dart';
-import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/checkbox_task_input.dart';
+import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/card_metric_chip.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_description_text.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -28,6 +33,9 @@ class TaskCard extends StatelessWidget {
     this.onOpenLinkedBundleDetails,
     this.onPause,
     this.metaLabel,
+    this.recentEntries = const [],
+    this.recentInterruptions = const [],
+    this.historyDate,
     super.key,
   });
 
@@ -45,420 +53,581 @@ class TaskCard extends StatelessWidget {
   final VoidCallback? onOpenLinkedBundleDetails;
   final VoidCallback? onPause;
   final String? metaLabel;
+  final List<TaskEntry> recentEntries;
+  final List<TaskPlanningInterruption> recentInterruptions;
+  final DateTime? historyDate;
 
   @override
-  Widget build(BuildContext context) => ExpandableCardContent(
-    key: ValueKey('${task.task.id}:$scheduledDate'),
-    identity: DisplayCardIdentity.task(task.task.id, scheduledDate),
-    builder: _buildCard,
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: ChecklistDensity.instance,
+    builder:
+        (context, veryCompact, _) => ExpandableCardContent(
+          key: ValueKey('${task.task.id}:${scheduledDate.toIso8601String()}'),
+          identity: DisplayCardIdentity.task(task.task.id, scheduledDate),
+          builder:
+              (context, expanded, toggle) =>
+                  _buildRow(context, expanded, toggle, veryCompact),
+        ),
   );
 
-  Widget _buildCard(BuildContext context, bool expanded, Widget toggle) {
-    final compactNumber =
-        !expanded &&
-        task.task.erfassungsmodus == 'value' &&
-        task.task.valueType == 'number';
-    final compactHeader =
-        MediaQuery.sizeOf(context).width < 400 ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.25;
-    final inlineNumber =
-        compactNumber &&
-        MediaQuery.sizeOf(context).width > 600 &&
-        MediaQuery.textScalerOf(context).scale(14) < 22;
-    final colorScheme = Theme.of(context).colorScheme;
-    final hasDescription = task.task.beschreibung.trim().isNotEmpty;
-    final hasQuestion = task.task.questionText.trim().isNotEmpty;
+  Widget _buildRow(
+    BuildContext context,
+    bool expanded,
+    Widget toggle,
+    bool veryCompact,
+  ) {
+    final palette = MinimalChecklistColors.of(context);
     final projectColor =
-        task.project == null ? null : colorFromHex(task.project!.colorHex);
-    final cardColor =
-        projectColor == null
-            ? colorScheme.surface
-            : Color.alphaBlend(
-              projectColor.withValues(alpha: 0.09),
-              colorScheme.surface,
-            );
+        task.project == null
+            ? palette.outline
+            : colorFromHex(task.project!.colorHex);
+    final toggleAction = (toggle as IconButton).onPressed;
+    final isValue = task.task.erfassungsmodus == TaskCaptureMode.value;
+    final isBoolean =
+        task.task.erfassungsmodus == 'three_state' ||
+        (task.task.taskType == TaskTypes.habit &&
+            task.task.erfassungsmodus == TaskCaptureMode.checkbox);
+    final showHistory = task.task.recurrence != 'none';
+    final resolvedWithoutInput =
+        task.isAnswered &&
+        (isValue
+            ? task.entryValue == null
+            : isBoolean
+            ? task.booleanValue == null
+            : !task.isCompleted);
+    final question = task.task.questionText.trim();
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color:
-                projectColor?.withValues(alpha: 0.38) ??
-                colorScheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: (projectColor ?? colorScheme.shadow).withValues(
-                alpha: projectColor == null ? 0.06 : 0.12,
-              ),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    Widget title = Tooltip(
+      message: expanded ? 'Karte einklappen' : 'Karte aufklappen',
+      child: InkWell(
+        onTap: toggleAction,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (projectColor != null)
-                SizedBox(width: 6, child: ColoredBox(color: projectColor)),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    14,
-                    expanded ? 12 : 4,
-                    10,
-                    expanded ? 12 : 8,
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  Text(
+                    task.task.name,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (!compactHeader &&
-                              !expanded &&
-                              task.task.erfassungsmodus ==
-                                  TaskCaptureMode.checkbox &&
-                              task.task.taskType != TaskTypes.habit)
-                            Checkbox(
-                              value: task.isCompleted,
-                              onChanged: (value) {
-                                if (value != null) onCompletedChanged(value);
-                              },
-                            ),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  task.task.name,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium?.copyWith(
-                                    color: colorScheme.onSurface,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (compactHeader)
-                                  Row(
-                                    children: [
-                                      if (!expanded &&
-                                          task.task.erfassungsmodus ==
-                                              TaskCaptureMode.checkbox &&
-                                          task.task.taskType != TaskTypes.habit)
-                                        Checkbox(
-                                          value: task.isCompleted,
-                                          onChanged: (value) {
-                                            if (value != null) {
-                                              onCompletedChanged(value);
-                                            }
-                                          },
-                                        ),
-                                      if (metaLabel != null)
-                                        Expanded(
-                                          child: Text(
-                                            metaLabel!,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.labelMedium?.copyWith(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        )
-                                      else
-                                        const Spacer(),
-                                      toggle,
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (inlineNumber)
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                child: ValueTaskInput(
-                                  task: task,
-                                  scheduledDate: scheduledDate,
-                                  onSave: onValueSaved,
-                                ),
-                              ),
-                            ),
-                          if (!compactHeader && metaLabel != null) ...[
-                            const SizedBox(width: 8),
-                            Text(
-                              metaLabel!,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.labelMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                          if (!compactHeader) ...[
-                            const SizedBox(width: 8),
-                            toggle,
-                          ],
-                          PopupMenuButton<_TaskAction>(
-                            tooltip: 'Aufgabenoptionen',
-                            onSelected: (action) async {
-                              if (!await ValueDraftScope.confirm(context) ||
-                                  !context.mounted) {
-                                return;
-                              }
-                              switch (action) {
-                                case _TaskAction.details:
-                                  onOpenDetails();
-                                case _TaskAction.note:
-                                  onEditNote();
-                                case _TaskAction.edit:
-                                  onEdit();
-                                case _TaskAction.cardMetric:
-                                  onConfigureCardMetric();
-                                case _TaskAction.bundle:
-                                  onCreateBundle?.call();
-                                case _TaskAction.bundleDetails:
-                                  onOpenLinkedBundleDetails?.call();
-                                case _TaskAction.pause:
-                                  onPause?.call();
-                                case _TaskAction.delete:
-                                  onDelete();
-                              }
-                            },
-                            itemBuilder:
-                                (context) => [
-                                  const PopupMenuItem(
-                                    value: _TaskAction.note,
-                                    child: Text('Notiz bearbeiten'),
-                                  ),
-                                  const PopupMenuItem(
-                                    value: _TaskAction.details,
-                                    child: Row(
-                                      children: [
-                                        Icon(Icons.insights_outlined),
-                                        SizedBox(width: 12),
-                                        Text('Details & Auswertung'),
-                                      ],
-                                    ),
-                                  ),
-                                  if (onCreateBundle != null)
-                                    const PopupMenuItem(
-                                      value: _TaskAction.bundle,
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.add_link_outlined),
-                                          SizedBox(width: 12),
-                                          Text('Bündeln'),
-                                        ],
-                                      ),
-                                    ),
-                                  if (onOpenLinkedBundleDetails != null)
-                                    const PopupMenuItem(
-                                      value: _TaskAction.bundleDetails,
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.insights_outlined),
-                                          SizedBox(width: 12),
-                                          Text('Bündel-Auswertung'),
-                                        ],
-                                      ),
-                                    ),
-                                  const PopupMenuItem(
-                                    value: _TaskAction.cardMetric,
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.dashboard_customize_outlined,
-                                        ),
-                                        SizedBox(width: 12),
-                                        Text('Kartenanzeige'),
-                                      ],
-                                    ),
-                                  ),
-                                  if (onPause != null)
-                                    const PopupMenuItem(
-                                      value: _TaskAction.pause,
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.pause_circle_outline),
-                                          SizedBox(width: 12),
-                                          Text('Planung pausieren'),
-                                        ],
-                                      ),
-                                    ),
-                                  const PopupMenuItem(
-                                    value: _TaskAction.edit,
-                                    child: Row(
-                                      children: [
-                                        Icon(Icons.edit_outlined),
-                                        SizedBox(width: 12),
-                                        Text('Aufgabe bearbeiten'),
-                                      ],
-                                    ),
-                                  ),
-                                  const PopupMenuItem(
-                                    value: _TaskAction.delete,
-                                    child: Row(
-                                      children: [
-                                        Icon(Icons.delete_outline),
-                                        SizedBox(width: 12),
-                                        Text('Aufgabe in Papierkorb'),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                            icon: const Icon(Icons.more_vert),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 48,
-                              minHeight: 48,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (expanded && hasDescription) ...[
-                        const SizedBox(height: 8),
-                        TaskDescriptionText(
-                          task.task.beschreibung,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
-                      if (hasQuestion && !compactNumber) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          task.task.questionText,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                      if (expanded && task.linkedValueBundle != null) ...[
-                        const SizedBox(height: 10),
-                        _LinkedBundleHint(
-                          label:
-                              'Teil von ${task.linkedValueBundle!.version.name}',
-                        ),
-                      ],
-                      if (expanded &&
-                          (task.cardMetrics.isNotEmpty ||
-                              task.cardMetric != null)) ...[
-                        const SizedBox(height: 10),
-                        ...(task.cardMetrics.isNotEmpty
-                                ? task.cardMetrics
-                                : [task.cardMetric!])
-                            .map(
-                              (metric) => Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: CardMetricChip(metric: metric),
-                              ),
-                            ),
-                      ],
-                      if (task.task.erfassungsmodus == TaskCaptureMode.value &&
-                          !inlineNumber) ...[
-                        SizedBox(height: expanded ? 14 : 4),
-                        ValueTaskInput(
-                          key: ValueKey('input:${task.task.id}:$scheduledDate'),
-                          task: task,
-                          scheduledDate: scheduledDate,
-                          onSave: onValueSaved,
-                        ),
-                      ] else if (task.task.erfassungsmodus == 'three_state' ||
-                          task.task.taskType == TaskTypes.habit &&
-                              task.task.erfassungsmodus == 'checkbox') ...[
-                        SizedBox(height: expanded ? 14 : 4),
-                        BooleanHabitInput(
-                          value: task.booleanValue,
-                          successValue: task.task.successValue,
-                          accentColor: projectColor,
-                          hasNote: task.note.isNotEmpty,
-                          onChanged: onBooleanValueChanged,
-                          onEditNote: onEditNote,
-                        ),
-                      ] else if (expanded &&
-                          task.task.erfassungsmodus == 'checkbox') ...[
-                        SizedBox(height: expanded ? 14 : 0),
-                        CheckboxTaskInput(
-                          isCompleted: task.isCompleted,
-                          accentColor: projectColor,
-                          onChanged: onCompletedChanged,
-                        ),
-                      ],
-                    ],
+                  Icon(
+                    expanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    size: 17,
+                    color: palette.muted,
                   ),
-                ),
+                  if (task.note.trim().isNotEmpty)
+                    Icon(Icons.notes, size: 14, color: palette.muted),
+                ],
               ),
+              if (question.isNotEmpty && question != task.task.name.trim())
+                Text(
+                  question,
+                  style: TextStyle(fontSize: 11, color: palette.muted),
+                ),
+              if (metaLabel != null)
+                Text(
+                  metaLabel!,
+                  style: TextStyle(fontSize: 11, color: palette.muted),
+                ),
+              if (showHistory && (!veryCompact || expanded)) ...[
+                const SizedBox(height: 4),
+                _HistoryMarkers(
+                  selectedDate: historyDate ?? scheduledDate,
+                  entries: recentEntries,
+                  interruptions: recentInterruptions,
+                  task: task,
+                  palette: palette,
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
+
+    Widget control;
+    if (resolvedWithoutInput) {
+      control = Text(
+        task.entry?.status == TaskEntryStatus.noEntry
+            ? 'Kein Eintrag'
+            : 'Abgeschlossen',
+        style: TextStyle(color: palette.muted, fontSize: 11),
+      );
+    } else if (isValue) {
+      control = ValueTaskInput(
+        key: ValueKey('input:${task.task.id}:$scheduledDate'),
+        task: task,
+        scheduledDate: scheduledDate,
+        onSave: onValueSaved,
+        compact: true,
+        showDayOffset: expanded,
+      );
+    } else if (isBoolean) {
+      control = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _AnswerButton(
+            yes: false,
+            selected: task.booleanValue == false,
+            successful: task.task.successValue == false,
+            palette: palette,
+            onPressed:
+                () => onBooleanValueChanged(
+                  task.booleanValue == false ? null : false,
+                ),
+          ),
+          const SizedBox(width: 8),
+          _AnswerButton(
+            yes: true,
+            selected: task.booleanValue == true,
+            successful: task.task.successValue == true,
+            palette: palette,
+            onPressed:
+                () => onBooleanValueChanged(
+                  task.booleanValue == true ? null : true,
+                ),
+          ),
+        ],
+      );
+    } else {
+      control = SizedBox(
+        width: 48,
+        height: 48,
+        child: Checkbox(
+          value: task.isCompleted,
+          semanticLabel: '${task.task.name} erledigt',
+          onChanged: (value) {
+            if (value != null) onCompletedChanged(value);
+          },
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth < 345 || textScale > 1.3;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: veryCompact ? 48 : 56),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 3,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: projectColor,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(child: title),
+                    if (!stacked) ...[const SizedBox(width: 9), control],
+                  ],
+                ),
+              ),
+              if (stacked)
+                Align(alignment: Alignment.centerRight, child: control),
+              if (expanded) ...[
+                Divider(color: palette.line, height: 16),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 0, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            task.project?.name ?? 'Ohne Projekt',
+                            style: TextStyle(color: palette.text, fontSize: 12),
+                          ),
+                          Text(
+                            task.task.recurrence == 'daily'
+                                ? 'Täglich'
+                                : task.task.recurrence == 'none'
+                                ? 'Einmalig'
+                                : task.task.recurrence,
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (task.task.beschreibung.trim().isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        TaskDescriptionText(
+                          task.task.beschreibung,
+                          style: TextStyle(color: palette.text, fontSize: 13),
+                        ),
+                      ],
+                      if (isBoolean) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          'Erfolgreiche Antwort: ${task.task.successValue ? 'Ja' : 'Nein'}',
+                          style: TextStyle(color: palette.muted, fontSize: 12),
+                        ),
+                      ],
+                      if (task.entry?.status == TaskEntryStatus.noEntry)
+                        Text(
+                          'Kein Eintrag',
+                          style: TextStyle(color: palette.muted),
+                        ),
+                      if (task.cardMetrics.isNotEmpty ||
+                          task.cardMetric != null) ...[
+                        const SizedBox(height: 10),
+                        for (final metric
+                            in task.cardMetrics.isNotEmpty
+                                ? task.cardMetrics
+                                : [task.cardMetric!])
+                          CardMetricChip(metric: metric),
+                      ],
+                      if (task.linkedValueBundle != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(
+                            'Teil von ${task.linkedValueBundle!.version.name}',
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: onEditNote,
+                        icon: const Icon(Icons.notes_outlined, size: 18),
+                        label: Text(
+                          task.note.isEmpty
+                              ? 'Notiz hinzufügen'
+                              : 'Notiz bearbeiten',
+                        ),
+                      ),
+                      if (task.note.isNotEmpty)
+                        Text(task.note, style: TextStyle(color: palette.muted)),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        runSpacing: 4,
+                        children: [
+                          TextButton(
+                            onPressed: onOpenDetails,
+                            child: const Text('Details & Auswertung ›'),
+                          ),
+                          _optionsMenu(context),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
   }
+
+  Widget _optionsMenu(BuildContext context) => PopupMenuButton<_TaskAction>(
+    tooltip: 'Aufgabenoptionen',
+    onSelected: (action) async {
+      if (!await ValueDraftScope.confirm(context) || !context.mounted) return;
+      switch (action) {
+        case _TaskAction.details:
+          onOpenDetails();
+        case _TaskAction.note:
+          onEditNote();
+        case _TaskAction.edit:
+          onEdit();
+        case _TaskAction.cardMetric:
+          onConfigureCardMetric();
+        case _TaskAction.bundle:
+          onCreateBundle?.call();
+        case _TaskAction.bundleDetails:
+          onOpenLinkedBundleDetails?.call();
+        case _TaskAction.pause:
+          onPause?.call();
+        case _TaskAction.delete:
+          onDelete();
+      }
+    },
+    itemBuilder:
+        (_) => [
+          const PopupMenuItem(
+            value: _TaskAction.note,
+            child: Text('Notiz bearbeiten'),
+          ),
+          const PopupMenuItem(
+            value: _TaskAction.details,
+            child: Text('Details & Auswertung'),
+          ),
+          if (onCreateBundle != null)
+            const PopupMenuItem(
+              value: _TaskAction.bundle,
+              child: Text('Bündeln'),
+            ),
+          if (onOpenLinkedBundleDetails != null)
+            const PopupMenuItem(
+              value: _TaskAction.bundleDetails,
+              child: Text('Bündel-Auswertung'),
+            ),
+          const PopupMenuItem(
+            value: _TaskAction.cardMetric,
+            child: Text('Kartenanzeige'),
+          ),
+          if (onPause != null)
+            const PopupMenuItem(
+              value: _TaskAction.pause,
+              child: Text('Planung pausieren'),
+            ),
+          const PopupMenuItem(
+            value: _TaskAction.edit,
+            child: Text('Bearbeiten'),
+          ),
+          const PopupMenuItem(
+            value: _TaskAction.delete,
+            child: Text('In Papierkorb'),
+          ),
+        ],
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Optionen',
+            style: TextStyle(
+              color: MinimalChecklistColors.of(context).accent,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.more_horiz,
+            color: MinimalChecklistColors.of(context).accent,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
-class _LinkedBundleHint extends StatelessWidget {
-  const _LinkedBundleHint({required this.label});
+class _AnswerButton extends StatelessWidget {
+  const _AnswerButton({
+    required this.yes,
+    required this.selected,
+    required this.successful,
+    required this.palette,
+    required this.onPressed,
+  });
 
-  final String label;
+  final bool yes;
+  final bool selected;
+  final bool successful;
+  final MinimalChecklistColors palette;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label:
+        '${yes ? 'Ja' : 'Nein'}${selected ? (successful ? ', Erfolg' : ', Misserfolg') : ''}',
+    child: SizedBox(
+      width: 48,
+      height: 48,
+      child: IconButton(
+        tooltip: yes ? 'Ja' : 'Nein',
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor:
+              selected
+                  ? (successful ? palette.success : palette.failure)
+                  : palette.control,
+          side: BorderSide(
+            color:
+                selected
+                    ? (successful
+                        ? palette.successOutline
+                        : palette.failureOutline)
+                    : palette.line,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+        ),
+        icon: Icon(
+          yes ? Icons.check : Icons.close,
+          color: selected ? palette.text : palette.muted,
+        ),
+      ),
+    ),
+  );
+}
+
+class _HistoryMarkers extends StatelessWidget {
+  const _HistoryMarkers({
+    required this.selectedDate,
+    required this.entries,
+    required this.interruptions,
+    required this.task,
+    required this.palette,
+  });
+
+  final DateTime selectedDate;
+  final List<TaskEntry> entries;
+  final List<TaskPlanningInterruption> interruptions;
+  final TaskForDate task;
+  final MinimalChecklistColors palette;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final byDay = {
+      for (final entry in entries)
+        DateUtils.dateOnly(entry.scheduledDate): entry,
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var offset = -6; offset <= 0; offset++) ...[
+          if (offset > -6) const SizedBox(width: 4),
+          _marker(
+            DateTime(
+              selectedDate.year,
+              selectedDate.month,
+              selectedDate.day + offset,
+            ),
+            byDay,
+            offset == 0,
+          ),
+        ],
+      ],
+    );
+  }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer.withValues(alpha: 0.38),
-        borderRadius: BorderRadius.circular(999),
+  Widget _marker(DateTime day, Map<DateTime, TaskEntry> byDay, bool last) {
+    final key = dayKey(day);
+    final interrupted = interruptions.any(
+      (item) =>
+          item.fromDay.compareTo(key) <= 0 &&
+          (item.untilDayExclusive == null ||
+              key.compareTo(item.untilDayExclusive!) < 0),
+    );
+    final visibleUnrecorded =
+        !interrupted &&
+        !day.isBefore(DateUtils.dateOnly(task.task.startDate)) &&
+        ((last &&
+                (task.entry == null ||
+                    DateUtils.isSameDay(task.entry!.scheduledDate, day))) ||
+            (task.task.erfassungsmodus == TaskCaptureMode.value &&
+                task.task.valueCommitment == TaskValueCommitment.pureTracking));
+    final status =
+        byDay[day]?.status ??
+        (visibleUnrecorded ? TaskEntryStatus.pending : null);
+    final planned = status != null;
+    final (icon, background, label) = switch (status) {
+      TaskEntryStatus.success => (Icons.check, palette.success, 'Erfolg'),
+      TaskEntryStatus.failure => (Icons.close, palette.failure, 'Misserfolg'),
+      TaskEntryStatus.recorded => (
+        Icons.square,
+        palette.measured,
+        'Wert erfasst',
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.link_outlined,
-              size: 16,
-              color: colorScheme.onPrimaryContainer,
+      TaskEntryStatus.noEntry => (
+        Icons.circle,
+        palette.missing,
+        'Kein Eintrag',
+      ),
+      TaskEntryStatus.pending => (Icons.circle, palette.missing, 'Offen'),
+      _ => (Icons.remove, Colors.transparent, 'Nicht vorgesehen'),
+    };
+    final dateLabel = '${day.day}.${day.month}.${day.year}';
+    return Tooltip(
+      message: '$dateLabel: $label',
+      child: Semantics(
+        label: '$dateLabel: $label',
+        child: CustomPaint(
+          painter: planned ? null : _DashedMarkerBorder(palette.outline),
+          child: Container(
+            width: 12,
+            height: 12,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(3),
+              border: last && planned ? Border.all(color: palette.muted) : null,
             ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: colorScheme.onPrimaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
+            child: Icon(
+              icon,
+              size:
+                  status == TaskEntryStatus.pending ||
+                          status == TaskEntryStatus.noEntry
+                      ? 3
+                      : 9,
+              color:
+                  status == TaskEntryStatus.recorded
+                      ? Colors.white
+                      : palette.text,
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+class _DashedMarkerBorder extends CustomPainter {
+  const _DashedMarkerBorder(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint =
+        Paint()
+          ..color = color
+          ..strokeWidth = 1;
+    for (var position = 1.0; position < size.width - 1; position += 4) {
+      canvas.drawLine(Offset(position, 0), Offset(position + 2, 0), paint);
+      canvas.drawLine(
+        Offset(position, size.height),
+        Offset(position + 2, size.height),
+        paint,
+      );
+      canvas.drawLine(Offset(0, position), Offset(0, position + 2), paint);
+      canvas.drawLine(
+        Offset(size.width, position),
+        Offset(size.width, position + 2),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedMarkerBorder oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 enum _TaskAction {
-  note,
   details,
+  note,
+  edit,
   cardMetric,
   bundle,
   bundleDetails,
-  edit,
   pause,
   delete,
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
 import 'package:momentum/features/aufgaben/data/task_value_unit.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
 
 class ValueTaskInput extends StatefulWidget {
   const ValueTaskInput({
@@ -14,6 +15,8 @@ class ValueTaskInput extends StatefulWidget {
     required this.scheduledDate,
     required this.onSave,
     this.onEdited,
+    this.compact = false,
+    this.showDayOffset = true,
     super.key,
   });
 
@@ -21,6 +24,8 @@ class ValueTaskInput extends StatefulWidget {
   final DateTime scheduledDate;
   final FutureOr<void> Function(TaskValueInput) onSave;
   final VoidCallback? onEdited;
+  final bool compact;
+  final bool showDayOffset;
 
   @override
   State<ValueTaskInput> createState() => _ValueTaskInputState();
@@ -138,14 +143,97 @@ class _ValueTaskInputState extends State<ValueTaskInput>
               ? const []
               : [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]'))],
       decoration: InputDecoration(
-        labelText: _labelFor(valueType),
-        suffixText: unitLabel.isEmpty ? null : unitLabel,
+        labelText: widget.compact ? null : _labelFor(valueType),
+        hintText:
+            widget.compact
+                ? (valueType == TaskValueType.timeOfDay ? '--:--' : '–')
+                : null,
+        suffixText: widget.compact || unitLabel.isEmpty ? null : unitLabel,
         errorText: _store?.errors[_key] ?? _errorText,
         border: const OutlineInputBorder(),
+        isDense: widget.compact,
+        contentPadding:
+            widget.compact
+                ? const EdgeInsets.symmetric(horizontal: 8, vertical: 10)
+                : null,
       ),
+      textAlign: widget.compact ? TextAlign.end : TextAlign.start,
       onSubmitted: (_) => _save(),
       onChanged: (_) => _changed(),
     );
+
+    if (widget.compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: valueType == TaskValueType.timeOfDay ? 78 : 74,
+                child: input,
+              ),
+              if (unitLabel.isNotEmpty &&
+                  valueType != TaskValueType.timeOfDay) ...[
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 48),
+                  child: Text(
+                    unitLabel,
+                    softWrap: true,
+                    style: TextStyle(
+                      color: MinimalChecklistColors.of(context).muted,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 4),
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: IconButton(
+                  tooltip:
+                      widget.task.entryValue == null
+                          ? 'Wert speichern'
+                          : 'Wert ändern',
+                  onPressed: _saving ? null : _save,
+                  style: IconButton.styleFrom(
+                    backgroundColor: MinimalChecklistColors.of(context).control,
+                    side: BorderSide(
+                      color: MinimalChecklistColors.of(context).line,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                  ),
+                  icon: const Icon(Icons.check),
+                ),
+              ),
+            ],
+          ),
+          if (valueType == TaskValueType.timeOfDay && widget.showDayOffset)
+            SizedBox(
+              width: 136,
+              child: DropdownButton<int>(
+                value: _dayOffset,
+                isExpanded: true,
+                items: const [
+                  DropdownMenuItem(value: -1, child: Text('Vortag')),
+                  DropdownMenuItem(value: 0, child: Text('Bezugstag')),
+                  DropdownMenuItem(value: 1, child: Text('Folgetag')),
+                ],
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => _dayOffset = value);
+                  _changed();
+                },
+              ),
+            ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

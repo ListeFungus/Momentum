@@ -222,6 +222,13 @@ class _DisplayGroupPanelState extends State<_DisplayGroupPanel> {
   @override
   Widget build(BuildContext context) {
     final day = widget.day;
+    final emptyGroup = day.members.isEmpty;
+    final statusLabel =
+        day.items.isEmpty
+            ? emptyGroup
+                ? 'Noch keine Einträge'
+                : 'Heute nichts geplant'
+            : '${day.completed} von ${day.items.length} bearbeitet';
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Column(
@@ -229,11 +236,15 @@ class _DisplayGroupPanelState extends State<_DisplayGroupPanel> {
         children: [
           Row(
             children: [
-              Icon(day.complete ? Icons.check_circle : Icons.folder_outlined),
+              Icon(
+                day.items.isNotEmpty && day.complete
+                    ? Icons.check_circle
+                    : Icons.folder_outlined,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${day.group.name}\n${day.completed} von ${day.items.length} bearbeitet',
+                  '${day.group.name}\n$statusLabel',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -270,11 +281,23 @@ class _DisplayGroupPanelState extends State<_DisplayGroupPanel> {
               ),
             ],
           ),
-          if (day.items.isEmpty)
-            Text(
-              day.members.isEmpty
-                  ? 'Keine Einträge'
-                  : 'Für diesen Tag nichts offen/geplant',
+          if (emptyGroup) ...[
+            const Text(
+              'Füge eine Aufgabe oder ein Habit zu dieser Gruppe hinzu.',
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed:
+                    () =>
+                        _manageGroup(context, widget.repository, day.group.id),
+                icon: const Icon(Icons.add),
+                label: const Text('Einträge hinzufügen'),
+              ),
+            ),
+          ] else if (day.items.isEmpty)
+            const Text(
+              'Die zugeordneten Einträge erscheinen an ihren geplanten Tagen.',
             ),
           if (day.items.isNotEmpty)
             Align(
@@ -531,6 +554,9 @@ class _GroupEditorState extends State<_GroupEditor> {
                       TextButton.icon(
                         icon: const Icon(Icons.delete_outline),
                         label: const Text('Gruppe löschen'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
                         onPressed:
                             () => _run(() async {
                               final yes = await showDialog<bool>(

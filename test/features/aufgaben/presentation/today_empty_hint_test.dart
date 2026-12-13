@@ -82,6 +82,42 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await closing;
   });
+
+  testWidgets('Gruppenwechsel abonniert Tagesstream nicht erneut', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final drafts = ValueDraftStore();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ValueDraftScope(
+          store: drafts,
+          child: Scaffold(
+            body: AufgabenScreen(
+              aufgabenRepository: AufgabenRepository(db),
+              projectRepository: ProjectRepository(db),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final destination in ['Heute', 'Habits', 'Heute']) {
+      await tester.tap(find.text('Gruppen').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(destination).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.textContaining('Mit dem Plus-Knopf legst du'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+    drafts.dispose();
+    final closing = db.close();
+    await tester.pump(const Duration(seconds: 1));
+    await closing;
+  });
 }
 
 class _SlowHabitsRepository extends AufgabenRepository {

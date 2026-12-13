@@ -54,7 +54,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
   Timer? _undoTimer;
   Timer? _dayChangeTimer;
   _UndoAction? _undoAction;
-  late final Stream<List<TaskDisplayGroupMember>> _membersStream;
+  late Stream<List<TaskDisplayGroupMember>> _membersStream;
   Stream<TaskListForDate>? _cachedTaskStream;
   TaskView? _cachedTaskView;
   DateTime? _cachedTaskDate;
@@ -255,6 +255,19 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                   return;
                                 }
                                 setState(() {
+                                  if (_selectedView == TaskView.groups &&
+                                      view != TaskView.groups) {
+                                    // The tab removes both StreamBuilders. Their
+                                    // single-subscription streams need fresh
+                                    // instances when the list is mounted again.
+                                    _membersStream =
+                                        widget
+                                            .aufgabenRepository
+                                            .displayGroups
+                                            .store
+                                            .watchMembers();
+                                    _cachedTaskStream = null;
+                                  }
                                   _selectedView = view;
                                 });
                               },

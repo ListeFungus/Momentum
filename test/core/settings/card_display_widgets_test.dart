@@ -10,6 +10,7 @@ import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_card.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_value_bundle_card.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 
 final day = DateTime(2026, 10, 16);
@@ -141,7 +142,11 @@ void main() {
   testWidgets(
     'bundle inputs retain drafts when single mode automatically closes them',
     (tester) async {
-      await tester.runAsync(() async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final other = await tester.runAsync(() async {
         await AufgabenRepository(db, now: () => day).createTask(
           name: 'Zweiter Wert',
           beschreibung: '',
@@ -158,6 +163,7 @@ void main() {
           "INSERT INTO task_value_bundle_versions (id, bundle_id, version_number, valid_from, bundle_type, first_task_id, second_task_id) VALUES ('bv', 'b', 1, 1234, 'difference', ?, ?)",
           [task.task.id, other.id],
         );
+        return other;
       });
       final rows = await tester.runAsync(
         () async => (
@@ -171,12 +177,18 @@ void main() {
         entryValue: null,
         project: null,
       );
+      final secondValueTask = TaskForDate(
+        task: other!.copyWith(erfassungsmodus: 'value', valueType: 'number'),
+        entry: null,
+        entryValue: null,
+        project: null,
+      );
       final bundle = TaskValueBundleForDate(
         scheduledDate: day,
         bundle: rows!.$1,
         version: rows.$2,
         firstTask: valueTask,
-        secondTask: valueTask,
+        secondTask: secondValueTask,
         calculation: null,
         status: 'empty',
       );
@@ -186,6 +198,13 @@ void main() {
       ];
       await tester.pumpWidget(
         MaterialApp(
+          builder:
+              (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: child!,
+              ),
           home: CardDisplayScope(
             repository: CardDisplayRepository(db),
             preferences: const CardDisplayPreferences(singleOpen: true),
@@ -217,6 +236,13 @@ void main() {
       expect(find.text('Ergebnis: Noch kein Ergebnis'), findsOneWidget);
       await tester.tap(find.byTooltip('Karte aufklappen').first);
       await tester.pump();
+      expect(find.text('0 von 2 Werten erfasst'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      final semantics = tester.ensureSemantics();
+      expect(find.bySemanticsLabel('Wert erfassen: Gewicht'), findsOneWidget);
+      semantics.dispose();
+      await tester.tap(find.text('Erfassen').first);
+      await tester.pump();
       await tester.enterText(find.byType(TextField).first, '72,5');
       await tester.ensureVisible(find.byTooltip('Karte aufklappen'));
       await tester.tap(find.byTooltip('Karte aufklappen'));
@@ -231,6 +257,12 @@ void main() {
         '72,5',
       );
       expect(find.byTooltip('Karte einklappen'), findsOneWidget);
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ValueTaskInput>(find.byType(ValueTaskInput)).task.task.id,
+        secondValueTask.task.id,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

@@ -148,7 +148,12 @@ class _ValueTaskInputState extends State<ValueTaskInput>
             widget.compact
                 ? (valueType == TaskValueType.timeOfDay ? '--:--' : '–')
                 : null,
-        suffixText: widget.compact || unitLabel.isEmpty ? null : unitLabel,
+        suffixText:
+            widget.compact ||
+                    unitLabel.isEmpty ||
+                    valueType == TaskValueType.timeOfDay
+                ? null
+                : unitLabel,
         errorText: _store?.errors[_key] ?? _errorText,
         border: const OutlineInputBorder(),
         isDense: widget.compact,

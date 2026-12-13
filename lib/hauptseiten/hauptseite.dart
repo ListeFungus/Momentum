@@ -264,7 +264,9 @@ class _HauptseiteState extends State<Hauptseite> {
                     : IndexedStack(index: _selectedIndex, children: pages),
           ),
           floatingActionButton:
-              _selectedIndex == 1 || compactTaskCreate
+              _selectedIndex == 1 ||
+                      compactTaskCreate ||
+                      MediaQuery.viewInsetsOf(context).bottom > 0
                   ? null
                   : FloatingActionButton.extended(
                     heroTag: 'main-create-$_selectedIndex',

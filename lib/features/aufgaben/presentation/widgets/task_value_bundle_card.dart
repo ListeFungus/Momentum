@@ -6,11 +6,12 @@ import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_calculation.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
+import 'package:momentum/features/aufgaben/data/task_value_unit.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/card_metric_chip.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
 
-class TaskValueBundleCard extends StatelessWidget {
+class TaskValueBundleCard extends StatefulWidget {
   const TaskValueBundleCard({
     required this.bundle,
     required this.scheduledDate,
@@ -32,14 +33,73 @@ class TaskValueBundleCard extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
+  State<TaskValueBundleCard> createState() => _TaskValueBundleCardState();
+}
+
+class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
+  int? _editingPart;
+  final _firstEditorKey = GlobalKey();
+  final _secondEditorKey = GlobalKey();
+
+  @override
+  void didUpdateWidget(covariant TaskValueBundleCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.bundle.bundle.id != widget.bundle.bundle.id ||
+        !DateUtils.isSameDay(oldWidget.scheduledDate, widget.scheduledDate)) {
+      _editingPart = null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => ExpandableCardContent(
-    key: ValueKey('${bundle.bundle.id}:$scheduledDate'),
-    identity: DisplayCardIdentity.bundle(bundle.bundle.id, scheduledDate),
+    key: ValueKey('${widget.bundle.bundle.id}:${widget.scheduledDate}'),
+    identity: DisplayCardIdentity.bundle(
+      widget.bundle.bundle.id,
+      widget.scheduledDate,
+    ),
     builder: _buildCard,
   );
 
+  void _editPart(int index) {
+    FocusScope.of(context).unfocus();
+    final next = _editingPart == index ? null : index;
+    setState(() => _editingPart = next);
+    if (next == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final editorContext =
+          (index == 0 ? _firstEditorKey : _secondEditorKey).currentContext;
+      if (!mounted || editorContext == null) return;
+      Scrollable.ensureVisible(
+        editorContext,
+        alignment: 0.16,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  Future<void> _savePart(
+    int index,
+    TaskForDate task,
+    TaskValueInput value,
+  ) async {
+    await widget.onValueSaved(task, value);
+    if (!mounted) return;
+    if (index == 0 && widget.bundle.secondTask.entryValue == null) {
+      _editPart(1);
+    } else {
+      setState(() => _editingPart = null);
+    }
+  }
+
+  Future<void> _openDetails(BuildContext context) async {
+    if (!await ValueDraftScope.confirm(context) || !context.mounted) return;
+    widget.onOpenDetails();
+  }
+
   Widget _buildCard(BuildContext context, bool expanded, Widget toggle) {
     final palette = MinimalChecklistColors.of(context);
+    final bundle = widget.bundle;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -52,58 +112,23 @@ class TaskValueBundleCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            10,
-            expanded ? 10 : 4,
-            8,
-            expanded ? 10 : 4,
-          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          bundle.version.name,
-                          style: TextStyle(
-                            color: palette.text,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _statusLabel(bundle.status),
-                          style: TextStyle(color: palette.muted, fontSize: 11),
-                        ),
-                        if (expanded &&
-                            (bundle.cardMetrics.isNotEmpty ||
-                                bundle.cardMetric != null)) ...[
-                          const SizedBox(height: 8),
-                          ...(bundle.cardMetrics.isNotEmpty
-                                  ? bundle.cardMetrics
-                                  : [bundle.cardMetric!])
-                              .map(
-                                (metric) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: CardMetricChip(metric: metric),
-                                ),
-                              ),
-                        ],
-                      ],
+                    child: Text(
+                      bundle.version.name,
+                      style: TextStyle(
+                        color: palette.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   toggle,
-                  IconButton(
-                    tooltip: 'Bündel-Auswertung öffnen',
-                    icon: const Icon(Icons.insights_outlined),
-                    onPressed: onOpenDetails,
-                  ),
                   PopupMenuButton<_BundleAction>(
                     tooltip: 'Bündeloptionen',
                     onSelected: (action) async {
@@ -112,16 +137,28 @@ class TaskValueBundleCard extends StatelessWidget {
                         return;
                       }
                       switch (action) {
+                        case _BundleAction.details:
+                          widget.onOpenDetails();
                         case _BundleAction.cardMetric:
-                          onConfigureCardMetric();
+                          widget.onConfigureCardMetric();
                         case _BundleAction.dissolve:
-                          onDissolve();
+                          widget.onDissolve();
                         case _BundleAction.delete:
-                          onDelete();
+                          widget.onDelete();
                       }
                     },
                     itemBuilder:
                         (context) => const [
+                          PopupMenuItem(
+                            value: _BundleAction.details,
+                            child: Row(
+                              children: [
+                                Icon(Icons.insights_outlined),
+                                SizedBox(width: 12),
+                                Text('Auswertung öffnen'),
+                              ],
+                            ),
+                          ),
                           PopupMenuItem(
                             value: _BundleAction.cardMetric,
                             child: Row(
@@ -156,48 +193,74 @@ class TaskValueBundleCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (expanded && bundle.version.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  bundle.version.description,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: palette.muted),
-                ),
-              ],
-              ExcludeFocus(
-                excluding: !expanded,
-                child: Visibility(
-                  visible: expanded,
-                  maintainState: true,
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 14),
-                      _BundlePartInput(
-                        key: ValueKey(
-                          'first:${bundle.bundle.id}:$scheduledDate',
-                        ),
-                        label: bundle.version.firstRoleLabel,
-                        task: bundle.firstTask,
-                        scheduledDate: scheduledDate,
-                        onValueSaved: onValueSaved,
+              Text(
+                _progressLabel(bundle),
+                style: TextStyle(color: palette.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              _DerivedValueBox(bundle: bundle, compact: !expanded),
+              Visibility(
+                visible: expanded,
+                maintainState: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    Divider(color: palette.line, height: 1),
+                    _BundlePartInput(
+                      key: ValueKey(
+                        'first:${bundle.bundle.id}:${widget.scheduledDate}',
                       ),
-                      const SizedBox(height: 14),
-                      _BundlePartInput(
-                        key: ValueKey(
-                          'second:${bundle.bundle.id}:$scheduledDate',
-                        ),
-                        label: bundle.version.secondRoleLabel,
-                        task: bundle.secondTask,
-                        scheduledDate: scheduledDate,
-                        onValueSaved: onValueSaved,
+                      editorKey: _firstEditorKey,
+                      label: bundle.version.firstRoleLabel,
+                      task: bundle.firstTask,
+                      scheduledDate: widget.scheduledDate,
+                      editing: _editingPart == 0,
+                      onToggle: () => _editPart(0),
+                      onValueSaved: (task, value) => _savePart(0, task, value),
+                    ),
+                    Divider(color: palette.line, height: 1),
+                    _BundlePartInput(
+                      key: ValueKey(
+                        'second:${bundle.bundle.id}:${widget.scheduledDate}',
+                      ),
+                      editorKey: _secondEditorKey,
+                      label: bundle.version.secondRoleLabel,
+                      task: bundle.secondTask,
+                      scheduledDate: widget.scheduledDate,
+                      editing: _editingPart == 1,
+                      onToggle: () => _editPart(1),
+                      onValueSaved: (task, value) => _savePart(1, task, value),
+                    ),
+                    if (bundle.version.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        bundle.version.description,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: palette.muted),
                       ),
                     ],
-                  ),
+                    if (bundle.cardMetrics.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      ...bundle.cardMetrics.map(
+                        (metric) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: CardMetricChip(metric: metric),
+                        ),
+                      ),
+                    ],
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => _openDetails(context),
+                        icon: const Icon(Icons.insights_outlined),
+                        label: const Text('Auswertung öffnen'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(height: expanded ? 14 : 6),
-              _DerivedValueBox(bundle: bundle, compact: !expanded),
             ],
           ),
         ),
@@ -208,35 +271,97 @@ class TaskValueBundleCard extends StatelessWidget {
 
 class _BundlePartInput extends StatelessWidget {
   const _BundlePartInput({
+    required this.editorKey,
     required this.label,
     required this.task,
     required this.scheduledDate,
+    required this.editing,
+    required this.onToggle,
     required this.onValueSaved,
     super.key,
   });
 
+  final GlobalKey editorKey;
   final String label;
   final TaskForDate task;
   final DateTime scheduledDate;
+  final bool editing;
+  final VoidCallback onToggle;
   final FutureOr<void> Function(TaskForDate task, TaskValueInput value)
   onValueSaved;
 
   @override
   Widget build(BuildContext context) {
+    final displayLabel = label.isEmpty ? task.task.name : label;
+    final actionLabel =
+        editing
+            ? 'Eingabe schließen'
+            : task.entryValue == null
+            ? 'Wert erfassen'
+            : 'Wert ändern';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label.isEmpty ? task.task.name : label,
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayLabel,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _partValue(task),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: MinimalChecklistColors.of(context).muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Semantics(
+                button: true,
+                label: '$actionLabel: $displayLabel',
+                onTap: onToggle,
+                child: ExcludeSemantics(
+                  child: TextButton(
+                    onPressed: onToggle,
+                    child: Text(
+                      editing
+                          ? 'Schließen'
+                          : task.entryValue == null
+                          ? 'Erfassen'
+                          : 'Ändern',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        ValueTaskInput(
-          task: task,
-          scheduledDate: scheduledDate,
-          onSave: (value) => onValueSaved(task, value),
+        ExcludeFocus(
+          excluding: !editing,
+          child: Visibility(
+            visible: editing,
+            maintainState: true,
+            child: Padding(
+              key: editorKey,
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ValueTaskInput(
+                task: task,
+                scheduledDate: scheduledDate,
+                onSave: (value) => onValueSaved(task, value),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -251,7 +376,6 @@ class _DerivedValueBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final label =
         bundle.version.resultLabel.trim().isEmpty
             ? 'Ergebnis'
@@ -265,43 +389,77 @@ class _DerivedValueBox extends StatelessWidget {
         ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
       );
     }
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer.withValues(alpha: 0.42),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: MinimalChecklistColors.of(context).muted,
           ),
-          const SizedBox(height: 4),
-          Text(
-            _formatCalculation(bundle),
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-          ),
-        ],
-      ),
+        ),
+        Text(
+          _formatCalculation(bundle),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
     );
   }
 }
 
-String _statusLabel(String status) {
-  return switch (status) {
-    TaskValueBundleDisplayStatus.empty => 'Noch keine Werte erfasst',
-    TaskValueBundleDisplayStatus.partial => 'Teilweise erfasst',
-    TaskValueBundleDisplayStatus.complete => 'Vollständig erfasst',
-    TaskValueBundleDisplayStatus.notCalculable => 'Nicht berechenbar',
-    _ => 'Bündel',
-  };
+String _progressLabel(TaskValueBundleForDate bundle) {
+  final recorded =
+      (bundle.firstTask.entryValue == null ? 0 : 1) +
+      (bundle.secondTask.entryValue == null ? 0 : 1);
+  final progress = '$recorded von 2 Werten erfasst';
+  return bundle.status == TaskValueBundleDisplayStatus.notCalculable
+      ? '$progress · Ergebnis nicht berechenbar'
+      : progress;
+}
+
+String _partValue(TaskForDate task) {
+  final value = task.entryValue;
+  if (value == null) return 'Noch nicht erfasst';
+
+  if (task.task.valueType == TaskValueType.timeOfDay) {
+    final minutes = value.timeMinutes;
+    if (minutes == null) return 'Noch nicht erfasst';
+    final time =
+        '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+        '${(minutes % 60).toString().padLeft(2, '0')}';
+    final day = switch (value.dayOffset) {
+      -1 => 'Gestern',
+      0 => 'Heute',
+      1 => 'Morgen',
+      _ => '${value.dayOffset > 0 ? '+' : ''}${value.dayOffset} Tage',
+    };
+    return '$time Uhr · $day';
+  }
+
+  if (task.task.valueType == TaskValueType.duration) {
+    final seconds = value.durationSeconds;
+    if (seconds == null) return 'Noch nicht erfasst';
+    final hours = seconds.abs() ~/ 3600;
+    final minutes = (seconds.abs() % 3600) ~/ 60;
+    final sign = seconds < 0 ? '−' : '';
+    return hours == 0
+        ? '$sign$minutes min'
+        : '$sign$hours h ${minutes.toString().padLeft(2, '0')} min';
+  }
+
+  final number = value.numberValue;
+  if (number == null) return 'Noch nicht erfasst';
+  final formatted = (number % 1 == 0
+          ? number.toStringAsFixed(0)
+          : number.toStringAsFixed(1))
+      .replaceAll('.', ',');
+  final unit =
+      task.task.valueUnitKey == TaskValueUnitKey.custom
+          ? task.task.valueUnitLabel.trim()
+          : TaskValueUnits.byKey(task.task.valueUnitKey)?.label ?? '';
+  return unit.isEmpty ? formatted : '$formatted $unit';
 }
 
 String _formatCalculation(TaskValueBundleForDate bundle) {
@@ -348,4 +506,4 @@ String _formatCalculation(TaskValueBundleForDate bundle) {
   return unit.isEmpty ? formatted : '$formatted $unit';
 }
 
-enum _BundleAction { cardMetric, dissolve, delete }
+enum _BundleAction { details, cardMetric, dissolve, delete }

@@ -623,51 +623,123 @@ class _CalendarScreenState extends State<CalendarScreen> {
     ).whenComplete(() => _listOpen = false);
   }
 
-  Widget _month(CalendarRange range) => GridView.builder(
-    padding: const EdgeInsets.all(4),
-    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 7,
-      childAspectRatio: .55,
-    ),
-    itemCount: 42,
-    itemBuilder: (context, index) {
-      final day = calendarAddDays(start, index);
-      final items = range.onDay(day);
-      final plus = range.unknown.where((u) => u.earliest == day).length;
-      final closed =
-          items
-              .where((e) => e.entry != null && e.entry!.status != 'pending')
-              .length;
-      return InkWell(
-        onTap: () {
-          selected = day;
-          view = 'day';
-          _settings();
-        },
-        child: Card(
-          color:
-              day == selected
-                  ? Theme.of(context).colorScheme.secondaryContainer
-                  : null,
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: Column(
-              children: [
-                Text('${day.day}'),
-                Text(
-                  '${items.length}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+  Widget _month(CalendarRange range) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            for (final weekday in const [
+              'Mo',
+              'Di',
+              'Mi',
+              'Do',
+              'Fr',
+              'Sa',
+              'So',
+            ])
+              Expanded(
+                child: Text(
+                  weekday,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium,
                 ),
-                if (closed > 0)
-                  Text('✓ $closed', style: const TextStyle(fontSize: 11)),
-                if (plus > 0)
-                  Text('+$plus?', style: const TextStyle(fontSize: 11)),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
-      );
-    },
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.event_note, size: 12),
+            Text(' Termine · ', style: Theme.of(context).textTheme.labelSmall),
+            const Icon(Icons.check, size: 12),
+            Text(': erledigt', style: Theme.of(context).textTheme.labelSmall),
+          ],
+        ),
+      ),
+      Expanded(
+        child: GridView.builder(
+          padding: const EdgeInsets.all(4),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7,
+            childAspectRatio: .72,
+          ),
+          itemCount: 42,
+          itemBuilder: (context, index) {
+            final day = calendarAddDays(start, index);
+            final items = range.onDay(day);
+            final plus = range.unknown.where((u) => u.earliest == day).length;
+            final closed =
+                items
+                    .where(
+                      (e) => e.entry != null && e.entry!.status != 'pending',
+                    )
+                    .length;
+            void openDay() {
+              selected = day;
+              view = 'day';
+              _settings();
+            }
+
+            return Semantics(
+              excludeSemantics: true,
+              label:
+                  '${calendarDate(day)}, ${items.length} Termine, '
+                  '$closed erledigt${plus > 0 ? ', $plus frühestens' : ''}',
+              button: true,
+              selected: day == selected,
+              onTap: openDay,
+              child: InkWell(
+                onTap: openDay,
+                child: Card(
+                  color:
+                      day == selected
+                          ? Theme.of(context).colorScheme.secondaryContainer
+                          : null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: Column(
+                      children: [
+                        Text('${day.day}'),
+                        if (items.isNotEmpty)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.event_note, size: 11),
+                              Text(
+                                '${items.length}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (closed > 0)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.check, size: 11),
+                              Text(
+                                '$closed',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                        if (plus > 0)
+                          Text('+$plus?', style: const TextStyle(fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ],
   );
 
   @override
@@ -800,6 +872,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               return Column(
                 children: [
                   Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
                       TextButton(
                         onPressed: () => _list('Überfällig', range.overdue),

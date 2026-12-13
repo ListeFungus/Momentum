@@ -248,57 +248,63 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                         ])
                           Padding(
                             padding: const EdgeInsets.only(right: 20),
-                            child: InkWell(
-                              onTap: () async {
-                                if (!await ValueDraftScope.confirm(context) ||
-                                    !mounted) {
-                                  return;
-                                }
-                                setState(() {
-                                  if (_selectedView == TaskView.groups &&
-                                      view != TaskView.groups) {
-                                    // The tab removes both StreamBuilders. Their
-                                    // single-subscription streams need fresh
-                                    // instances when the list is mounted again.
-                                    _membersStream =
-                                        widget
-                                            .aufgabenRepository
-                                            .displayGroups
-                                            .store
-                                            .watchMembers();
-                                    _cachedTaskStream = null;
+                            child: Material(
+                              type: MaterialType.transparency,
+                              clipBehavior: Clip.hardEdge,
+                              child: InkWell(
+                                splashFactory: NoSplash.splashFactory,
+                                highlightColor: Colors.transparent,
+                                onTap: () async {
+                                  if (!await ValueDraftScope.confirm(context) ||
+                                      !mounted) {
+                                    return;
                                   }
-                                  _selectedView = view;
-                                });
-                              },
-                              child: Container(
-                                height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
+                                  setState(() {
+                                    if (_selectedView == TaskView.groups &&
+                                        view != TaskView.groups) {
+                                      // The tab removes both StreamBuilders. Their
+                                      // single-subscription streams need fresh
+                                      // instances when the list is mounted again.
+                                      _membersStream =
+                                          widget
+                                              .aufgabenRepository
+                                              .displayGroups
+                                              .store
+                                              .watchMembers();
+                                      _cachedTaskStream = null;
+                                    }
+                                    _selectedView = view;
+                                  });
+                                },
+                                child: Container(
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color:
+                                            _selectedView == view
+                                                ? MinimalChecklistColors.of(
+                                                  context,
+                                                ).accent
+                                                : Colors.transparent,
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
                                       color:
                                           _selectedView == view
                                               ? MinimalChecklistColors.of(
                                                 context,
-                                              ).accent
-                                              : Colors.transparent,
-                                      width: 2,
+                                              ).text
+                                              : MinimalChecklistColors.of(
+                                                context,
+                                              ).muted,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                  ),
-                                ),
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    color:
-                                        _selectedView == view
-                                            ? MinimalChecklistColors.of(
-                                              context,
-                                            ).text
-                                            : MinimalChecklistColors.of(
-                                              context,
-                                            ).muted,
-                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -1530,7 +1536,13 @@ String? _urgencyLabel(DateTime? dueDate, DateTime today) {
     return 'Heute';
   }
 
-  return difference > 0 ? '+$difference Tage' : '$difference Tage';
+  if (difference > 0) {
+    return difference == 1 ? 'Morgen' : 'In $difference Tagen';
+  }
+  final overdueDays = -difference;
+  return overdueDays == 1
+      ? 'Seit gestern überfällig'
+      : 'Seit $overdueDays Tagen überfällig';
 }
 
 Future<void> _confirmDeleteTask({

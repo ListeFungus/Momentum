@@ -721,6 +721,51 @@ void main() {
     });
   });
 
+  test(
+    'Tagesansicht bewahrt offene Instanz mit historischer Nachholregel',
+    () async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
+      final today = _today();
+      final yesterday = today.shiftDays(-1);
+      final beforeChange = AufgabenRepository(database, now: () => yesterday);
+
+      await beforeChange.createTask(
+        name: 'Historischer Carryover',
+        beschreibung: '',
+        erfassungsmodus: 'checkbox',
+        projectId: null,
+        startDate: yesterday,
+        missedPolicy: MissedPolicy.carryover,
+        maxCarryoverCount: 3,
+      );
+      final task = await database.select(database.aufgaben).getSingle();
+      await beforeChange.updateTask(
+        taskId: task.id,
+        name: task.name,
+        description: task.beschreibung,
+        projectId: task.projectId,
+        taskType: task.taskType,
+        startDate: task.startDate,
+        dueDate: task.dueDate,
+        questionText: task.questionText,
+        successValue: task.successValue,
+        activeWeekdays: {1, 2, 3, 4, 5, 6, 7},
+        recurrence: task.recurrence,
+        missedPolicy: MissedPolicy.none,
+      );
+
+      final afterChange = AufgabenRepository(database, now: () => today);
+      final tasks = await afterChange.watchTasksForDate(today).first;
+      final visible = tasks.where((item) => item.task.id == task.id).toList();
+      expect(visible.map((item) => item.entry?.scheduledDate).toSet(), {
+        yesterday,
+        today,
+      });
+      expect(visible.first.task.missedPolicy, MissedPolicy.carryover);
+    },
+  );
+
   test('Tagesansicht zeigt alte offene Puffer-Instanzen im Puffer', () async {
     final database = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = AufgabenRepository(database);

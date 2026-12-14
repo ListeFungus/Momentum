@@ -9,6 +9,8 @@ Ordner in einer sinnvollen Reihenfolge.
 - [App-Masterplan](00_overview/app_masterplan.md) – Vision, Module, Roadmap,
   Architekturprinzipien, offene Fragen und Entscheidungsprotokoll
 - [Übergreifende App-Konzepte aus dem Praxistest](00_overview/app_concept_ideas_2026_10.md) – Navigation/Monitoring und Quick Actions
+- [Firebase-Grundintegration](firebase_setup.md) – Android-Konfiguration,
+  lokale Nutzung, Emulatoren und Sicherheits-Smoke-Test
 
 ## Aufgaben und Habits
 

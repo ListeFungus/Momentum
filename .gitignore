@@ -32,6 +32,11 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/functions/node_modules/
+/.firebase-cli-config/
+/firebase-debug.log
+/firestore-debug.log
+/ui-debug.log
 
 # Symbolication related
 app.*.symbols

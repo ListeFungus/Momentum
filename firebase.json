@@ -1,0 +1,30 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "momentum-dev-79fbc",
+          "appId": "1:973952170043:android:9c94df9c11a35a61ff441e",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "momentum-dev-79fbc",
+          "configurations": {
+            "android": "1:973952170043:android:9c94df9c11a35a61ff441e"
+          }
+        }
+      }
+    }
+  },
+  "firestore": { "rules": "firestore.rules" },
+  "functions": { "source": "functions", "runtime": "nodejs24" },
+  "emulators": {
+    "auth": { "host": "127.0.0.1", "port": 9099 },
+    "firestore": { "host": "127.0.0.1", "port": 8080 },
+    "functions": { "host": "127.0.0.1", "port": 5001 },
+    "ui": { "enabled": true, "host": "127.0.0.1", "port": 4000 },
+    "hub": { "host": "127.0.0.1", "port": 4400 }
+  }
+}

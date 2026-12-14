@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momentum/core/backup/backup_service.dart';
@@ -10,10 +12,26 @@ import 'package:momentum/core/settings/theme_preference.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
+import 'package:momentum/firebase_options.dart';
 import 'package:momentum/hauptseiten/hauptseite.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MomentumApp());
+  // Cloud setup must never delay or prevent access to the local database.
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    unawaited(_initializeFirebase());
+  }
+}
+
+Future<void> _initializeFirebase() async {
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (error, stackTrace) {
+    debugPrint('Firebase initialization failed: $error\n$stackTrace');
+  }
 }
 
 class MomentumApp extends StatefulWidget {

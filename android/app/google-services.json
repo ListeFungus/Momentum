@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "973952170043",
+    "project_id": "momentum-dev-79fbc",
+    "storage_bucket": "momentum-dev-79fbc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:973952170043:android:9c94df9c11a35a61ff441e",
+        "android_client_info": {
+          "package_name": "com.example.momentum"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJ4U8Tma4PBX3LFeMx2_no543xNuk1PfI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

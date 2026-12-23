@@ -42,7 +42,8 @@ Eine Suche nach „linke Wade gedehnt“ findet in diesem Block nichts. „Links
 | Blickwinkel | Auswahl und Bedeutung |
 |---|---|
 | Körperregion, Muskelgruppe, Muskel | Von grob bis detailliert. Eine Zuordnung zu einem Muskel kann passende Obergruppen treffen. Eine grobe Gruppe belegt keinen einzelnen Unterpunkt. Eigene Gruppen können sich überschneiden. |
-| Beteiligung | Ziel, unterstützend, stabilisierend, gedehnter Bereich oder unbestimmt. Mehrere Rollen je Übung sind möglich. Eine gemischte Aktion wie „eine Seite halten, andere bewegen“ ordnet die Rollen getrennt zu. |
+| Schwerpunkt | Je Körperbereich und Handlung gezielt, mitbeteiligt oder offen. Dehnziel und Kraftziel gehören zur jeweiligen Tätigkeit. |
+| Aufgabe | Bewegend, bremsend, haltend, stabilisierend oder unterstützend. Diese Angabe darf offenbleiben. Ein Bereich kann zugleich Ziel sein und stabilisieren. Eine gemischte Aktion wie „eine Seite halten, andere bewegen“ ordnet die Aufgaben getrennt zu. |
 | Bewegung und Richtung | Squat, Hinge, Push, Pull, Rotation, Fortbewegung, Sprung, Landung und weitere Muster. Horizontal, vertikal oder diagonal ergänzen die Richtung. |
 | Gelenk und Aktion | Gelenk zusammen mit Aktion und gegebenenfalls Phase, etwa „Knie · Streckung · aufwärts“ oder „Hüfte · Beugung · abwärts“. Die Aktion bleibt von der Rolle einzelner Muskeln getrennt. |
 | Arbeitsform und Phase | Konzentrisch, exzentrisch, isometrisch. Reaktive Ausführung separat kombinierbar. Ein Wechsel innerhalb einer Wiederholung ist möglich. Normale Beteiligung einer Phase und gezielter Schwerpunkt sind getrennt. |
@@ -54,7 +55,7 @@ Eine Suche nach „linke Wade gedehnt“ findet in diesem Block nichts. „Links
 
 Die Begriffe bilden einen erweiterbaren Startbestand. Synonyme wie „Kniebeuge“ und „Squat“ können beim Suchen zusammenfinden. Wird „Squat“ als Bewegungsmuster gesucht, erscheinen andere Treffer als bei der gleichnamigen Einzelübung. Die Auswahl zeigt den Unterschied.
 
-Die [Grundregeln für Kategorien und Filter](kategorien_und_filter.md) bestimmen, welche dieser Merkmale zu einer konkreten Ausführung gehören. Die Tabelle ist ein Katalog möglicher Angaben. Bei einem üblichen Satz muss niemand diese Liste durchgehen.
+Die [Klassifizierung](klassifizierung.md) und der [Katalog](klassifikationskatalog.md) bestimmen, welche dieser Merkmale zu einer konkreten Ausführung gehören. Die Tabelle ist ein Katalog möglicher Angaben. Bei einem üblichen Satz muss niemand diese Liste durchgehen.
 
 **Einsteiger sehen eine kurze Auswahl.** Wer „Wade“ angibt, muss keinen Einzelmuskel benennen. Details sind über „So wird gezählt“ zugänglich. Die App kennzeichnet, ob eine Zuordnung aus der Momentum-Bibliothek stammt, selbst gewählt, importiert oder nur vorgeschlagen wurde. Unbestätigte automatische Vorschläge fließen nicht in gesicherte Aussagen ein. Ein Nutzer kann Vorbelegungen entfernen, auch ohne Ersatzwert.
 
@@ -77,7 +78,7 @@ Alle Felder in der Tabelle sind mögliche Startansichten. Ein Nutzer kann Felder
 | Mobility | Bewegung, Zeit oder Wiederholungen | Richtung, Bewegungsweg, Kontrolle, Unterstützung, gezielte Dehnanteile separat |
 | Sprünge und Plyometrie | Art, Versuche, Richtung | Absprung- und Landeseite, Kontakte, Höhe, Weite, Kontaktzeit, Absprunghöhe, Messverfahren, gültige Versuche |
 | Sprint | Distanz und Zeit pro Lauf | Startform, Anlauf, fliegender Messabschnitt, Zwischenzeiten, Beschleunigung, Reaktion, Pausen, Untergrund, Wind |
-| Agilität | Parcours oder Aufgabe, Versuche, Zeit | Vorgabe oder Reaktion, Richtungswechsel, Winkel, Abbremsen, erneutes Beschleunigen, Fehler, Seite |
+| Richtungswechsel und Agilität | Parcours oder Aufgabe, Versuche, Zeit | Vorgabe oder Reaktion, Zeitpunkt der Richtungsentscheidung, Winkel, Abbremsen, erneutes Beschleunigen, Fehler, Seite |
 | Ausdauer | Aktivität, Zeit, Strecke | Zeit in Bewegung, Intervalle, Höhenmeter, Runden, Tempo, Leistung, Herzfrequenz, empfundenes Niveau |
 | Stabilität, Gleichgewicht und Koordination | Aufgabe, Zeit oder Versuche | Seite, Hilfen, Fehler, Treffer, Schwierigkeit, Reihenfolge, Bedingungen |
 | Sport, Alltag und Sonderformen | Name, durchgeführt, optional Dauer | Zum Beispiel Würfe und Treffer, Tanzfolge, getragene Last und Weg, individuelle Skala oder eigene Messreihe |

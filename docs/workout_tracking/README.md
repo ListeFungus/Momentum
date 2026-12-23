@@ -9,7 +9,14 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-Für die Kernfragen zuerst [Kategorien und Filter](kategorien_und_filter.md)
+Für die Klassifizierung ist der **Entwurf 0.3** der fachliche Einstieg.
+
+- [Grundprinzip und Regeln](klassifizierung.md)
+- [Trainingsarten, Bewegungen, Körperauswahl und Messbezug](klassifikationskatalog.md)
+- [Übungsprofile, Doppelprüfung und Prüfbogen](klassifizierungsbeispiele.md)
+- [Fachquellen und Vergleich mit anderen Produkten](fachliche_pruefung.md)
+
+Für die Bedienung [Kategorien und Filter](kategorien_und_filter.md)
 und [Was liegt länger zurück?](trainingsanalyse.md) lesen. Für die spätere
 Abnahme gibt es [Prüfverläufe und Ausbaustufen](konzeptpruefung.md).
 Die Entwürfe enthalten Vorschläge und sind kein Umsetzungsauftrag.

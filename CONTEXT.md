@@ -97,3 +97,15 @@ Ein wiederverwendbarer Ablauf mit Übungsreihenfolge und Vorgaben für eine Einh
 
 **Trainingsplan**
 Eine geordnete Folge vorgesehener Einheiten und ihrer Trainingsvorgaben über einen Zeitraum.
+
+**Handlung**
+Der inhaltlich bestimmbare Teil einer Ausführung, zum Beispiel das Umsetzen oder das anschließende Drücken in einer gemeinsamen Übungsfolge.
+
+**Bewegungsphase**
+Ein zeitlicher Abschnitt einer Handlung, etwa das Anheben, Halten oder Absenken.
+
+**Trainingsschwerpunkt eines Körperbereichs**
+Die Angabe, ob eine Struktur bei einer konkreten Handlung gezielt angesprochen oder lediglich mitbeteiligt ist. Ihre Aufgabe, etwa Stabilisierung, lässt sich unabhängig davon beschreiben.
+
+**Messbezug**
+Die Angabe, wofür ein Wert gilt, etwa für eine einzelne Seite, einen Versuch, eine Strecke oder eine ganze Einheit.

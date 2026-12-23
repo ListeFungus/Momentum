@@ -30,8 +30,9 @@ Der Nutzer tippt auf „vor 11 Tagen“ und sieht die letzte linke Dehnung, ihre
 |---|---|---|
 | Wann habe ich zuletzt gedehnt? | Jede bestätigte Handlung mit Dehnen, auch ohne Dauer oder Bereich | Allgemeine Mobility ohne Dehnzuordnung |
 | Wann habe ich diese Muskelgruppe gedehnt? | Dehnung mit dieser Gruppe oder zugehörigem spezifischerem Ziel | Kräftigung, bloße Beteiligung und freie Notiz |
-| Wann habe ich sie gezielt gekräftigt? | Bestätigte Kraftarbeit mit Zielrolle, ob isoliert oder im Verbund | Unterstützung, Stabilisierung und Aufwärmen separat |
+| Wann habe ich sie gezielt gekräftigt? | Bestätigte Kraftarbeit mit diesem Zielbereich, auch bei gezielter Stabilisierung | Bloße Mitbeteiligung und Aufwärmen separat |
 | Wann war sie an Kraftarbeit beteiligt? | Hinterlegte Kraftbeteiligung in den gewählten Rollen, aufgeschlüsselt | Dehnung und unspezifische Aktivität in eigenen Zeilen |
+| Wann habe ich gezielt stabilisiert? | Zielbereich mit stabilisierender Aufgabe an derselben Handlung. Ein zusätzlicher Kraftfilter erfordert Kraftarbeit. | Mitstabilisierung bei anderem Schwerpunkt |
 | Wann habe ich eine Bewegung gemacht? | Bestätigtes Muster oder passende Gelenkaktion | Die Bewegung nur verhindert, geplant oder erwähnt |
 | Wann habe ich so trainiert? | Passende Form, etwa reaktiv, oder ausdrücklich exzentrischer Schwerpunkt | Eine übliche Absenkphase reicht für „Schwerpunkt“ allein nicht aus |
 | Wann habe ich genau diese Übung gemacht? | Die gewählte Übung in der gewünschten Fassung oder Variante | Verwandte Varianten sind auf Wunsch über die Familie sichtbar |
@@ -90,10 +91,12 @@ Eine laufende Woche zeigt „noch offen“. Ein bereits überschrittener persön
 | Häufigkeit | Unterschiedliche bestätigte Vorgänge, Einheiten oder Tage | Einen Satz mit drei Rollen beim Zusammenfassen nur einmal berücksichtigen |
 | Kraftvolumen | Sätze, Wiederholungen und bei vergleichbarer Last Summe aus Wiederholungen × dokumentierter Gesamtlast | Keine Verrechnung von Gerätestufen, Hilfslast und freiem Gewicht. Kein Anteil pro Muskel |
 | Trainingszeit und Dichte | Gesamtdauer, aktive Zeit und Pausen getrennt. Dichte nur mit definiertem Zähler und Zeitbezug | Gleichzeitig ausgeführte Tätigkeiten und bereits enthaltene Intervalle zeitlich nicht addieren |
-| Halte- und Dehnzeit | Dokumentierte Dauer passende Abschnitte, wahlweise je Seite | 30 s gleichzeitig ergeben 30 s Gesamtzeit. Zweimal 30 s nacheinander ergeben 60 s |
+| Halte- und Dehnzeit | Dokumentierte Dauer passender Abschnitte, wahlweise je Seite | 30 s gleichzeitig ergeben 30 s Gesamtzeit. Zweimal 30 s nacheinander ergeben 60 s |
 | Geschwindigkeit oder Tempo | Passende Strecke und zugehörige Zeit, bei mehreren Abschnitten Gesamtstrecke und Gesamtzeit | Messabschnitt, Startform und Bedingungen anzeigen. Kein ungewichtetes Mitteln verschiedener Strecken |
 | Intensität und Anstrengung | Last, Tempo, Leistungswerte, RPE oder RIR je nach Aktivität getrennt darstellen | Skalen, Selbstauskunft und Messung sichtbar lassen. Fehlende Werte nie mit null auffüllen |
 | Bestleistungen | Vergleichbare Ausführung mit festgelegter Richtung und gültigem Messprotokoll | Ein geschätztes Einwiederholungsmaximum (e1RM) erhält eine eigene Kurve mit Methode und Version. Kein Ersatz eines gemessenen Rekords |
+
+**Schwerpunkt und Aufgabe sind unabhängige Filter.** Ein Satz mit gezielter Rumpfstabilisierung kann sowohl in „Rumpf gezielt“ als auch in „stabilisierend“ erscheinen. Für „zuletzt gezielt“ reicht eine bestätigte gezielte Handlung. Bei Sätzen unterscheiden wir „vollständig direkt“, „gemischt“, „nur mitbeteiligt“ und „offen“. Acht mitbeteiligte und zwei gezielte Wiederholungen desselben Satzes liefern einen gezielten Kontakt und einen gemischten Satz. „Sätze mit gezieltem Anteil“ schließt ihn ein. Das Wochenziel „vollständig direkte Arbeitssätze“ schließt ihn aus. Unbekannte Wiederholungen können eine Bewertung offenlassen. Die Detailansicht behält jede Phase. Bei „gezielt stabilisiert“ müssen beide Eigenschaften an derselben Handlung zusammenkommen. Siehe [Klassifizierung](klassifizierung.md).
 
 Beispiel mit drei Sätzen Drücken und zwei Sätzen isolierter Trizepsarbeit. Der Trizeps ist dreimal als Unterstützer und zweimal als Ziel hinterlegt. Die App zeigt **zwei direkte und drei unterstützende Beteiligungen**. „Isoliert oder Verbund“ ist ein zweiter, unabhängiger Blickwinkel. Ein Zielmuskel darf auch bei einer Verbundübung direkt angesprochen sein. Eine Summe über verschiedene Muskeln entspricht keiner Gesamtzahl an Sätzen.
 

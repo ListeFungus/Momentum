@@ -1,6 +1,8 @@
 # Was wird getrackt und wie finde ich es wieder?
 
-[Gesamtkonzept](produktkonzept.md) · Entwurf 0.2 · [Messgrößen](uebungen_und_erfassung.md) · [Analyse](trainingsanalyse.md)
+[Gesamtkonzept](produktkonzept.md) · Entwurf 0.3 · [Messgrößen](uebungen_und_erfassung.md) · [Analyse](trainingsanalyse.md)
+
+Das ist die Bedienperspektive. Die [fachlichen Regeln](klassifizierung.md) und der [Begriffskatalog](klassifikationskatalog.md) präzisieren die Auswahl. „Rolle“ dient hier als Kurzform für Schwerpunkt und Aufgabe eines Körperbereichs. Beide können getrennt ausgewertet werden.
 
 ## Die Grundentscheidung
 
@@ -104,7 +106,7 @@ Wirklich fest vorgegebene Eigenschaften einer Variante dürfen übernommen werde
 **So präzise wie begründbar und für die Auswertung nützlich.** Ein Fachbegriff darf in der Suche verfügbar sein, ohne an jeder potenziell passenden Übung zu hängen. Für die Pflege der Bibliothek gilt folgender Vorschlag.
 
 1. Bei „Wade dehnen“ genügt die Gruppe als Ziel. Anatomische Einzelheiten bleiben offen. Bei einer genauer beschriebenen Variante kann ein ausdrücklich zugeordnetes Einzelziel hinzukommen.
-2. Bei einer Kraftübung stehen die für diese Variante charakteristischen Zielbereiche zuerst. Eine zusätzliche Beteiligung wird nur vorbelegt, wenn Rolle und Bezug beschrieben werden können. Wer selbst nur den beteiligten Bereich kennt, lässt die Rolle offen. Denkbare Stabilisatoren werden nicht pauschal markiert.
+2. Bei einer Kraftübung stehen die für diese Variante charakteristischen Zielbereiche zuerst. Eine zusätzliche Beteiligung wird nur vorbelegt, wenn ihre Grundlage und ihr Bezug beschrieben werden können. Wer selbst nur den beteiligten Bereich kennt, lässt die Rolle offen. Denkbare Stabilisatoren werden nicht pauschal markiert.
 3. Bei Sprint, Spielsport oder einer komplexen Routine kann das Profil nur Aktivität, Bewegungen und Messgrößen enthalten. Eine Liste aller möglicherweise beteiligten Muskeln würde die Frage „Wann habe ich gezielt trainiert?“ entwerten.
 4. Eine Suche nach einem fehlenden Einzelmuskel erlaubt, ihn bei Bedarf selbst anzulegen oder eine geprüfte Zuordnung vorzuschlagen. Eigene Ergänzungen bleiben persönlich. Niemand muss auf einen vollständigen anatomischen Katalog warten.
 

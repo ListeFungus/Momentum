@@ -4,6 +4,8 @@
 
 Das Ziel ist ein verlässliches persönliches Trainingstagebuch für den Alltag. Die Stufen sind Vorschläge ohne Termine. Sie sind weder beauftragte Entwicklung noch eine zweite Aufgabenliste neben GitHub. Eine bestandene Prüfung am Papier ersetzt keine Abnahme der App.
 
+Die vertiefte [Klassifizierung 0.3](klassifizierung.md) ergänzt diese ersten Fälle um [Übungsprofile und eine doppelte Gegenprüfung](klassifizierungsbeispiele.md). Die bisherigen Prüfverläufe bleiben gültig.
+
 ## 1. Was in welcher Stufe nutzbar sein soll
 
 | Stufe | Ergebnis und Umfang | Freigabe erst, wenn … |

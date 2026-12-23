@@ -15,7 +15,8 @@ Ordner in einer sinnvollen Reihenfolge.
 ## Workout-Tracking
 
 - [Momentum – Workout Tracker. Produktkonzept zur Abstimmung](workout_tracking/produktkonzept.md)
-- [Grundprinzip, Körperbereiche, Bewegungen und Filter](workout_tracking/kategorien_und_filter.md)
+- [Klassifizierung von Tätigkeiten und Muskelrollen](workout_tracking/klassifizierung.md) mit [Begriffskatalog](workout_tracking/klassifikationskatalog.md)
+- [Eingabe, Körperbereiche, Bewegungen und Filter](workout_tracking/kategorien_und_filter.md)
 - [Trainingsanalyse und persönliche Ziele](workout_tracking/trainingsanalyse.md)
 
 - [Technisches Fundament, Start und Projektorganisation](workout_tracking/README.md)

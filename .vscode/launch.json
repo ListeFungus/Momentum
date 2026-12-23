@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Momentum",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Workout-Tracking",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/tracking_app",
+      "program": "${workspaceFolder}/apps/tracking_app/lib/main.dart"
+    }
+  ]
+}

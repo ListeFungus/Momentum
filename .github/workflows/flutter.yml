@@ -18,5 +18,13 @@ jobs:
           flutter-version: '3.29.3'
           cache: true
       - run: flutter pub get
+      - run: flutter pub get
+        working-directory: packages/workout_tracking
+      - run: flutter pub get
+        working-directory: apps/tracking_app
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub --timeout 2m
+      - run: flutter test --no-pub
+        working-directory: packages/workout_tracking
+      - run: flutter test --no-pub
+        working-directory: apps/tracking_app

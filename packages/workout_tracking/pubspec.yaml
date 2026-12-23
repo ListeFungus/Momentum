@@ -1,0 +1,14 @@
+name: workout_tracking
+description: Einbettbarer Workout-Bereich für Momentum und die Tracking-App.
+publish_to: none
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

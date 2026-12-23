@@ -12,6 +12,11 @@ Ordner in einer sinnvollen Reihenfolge.
 - [Firebase-Grundintegration](firebase_setup.md) – Android-Konfiguration,
   lokale Nutzung, Emulatoren und Sicherheits-Smoke-Test
 
+## Workout-Tracking
+
+- [Technisches Fundament, Start und Projektorganisation](workout_tracking/README.md)
+- [Gemeinsames Design – Vorschlag](workout_tracking/design.md)
+
 ## Aufgaben und Habits
 
 - [Planung und offene Themen](10_tasks_habits/task_structure_plan.md) –

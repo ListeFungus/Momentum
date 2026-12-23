@@ -1,0 +1,21 @@
+name: tracking_app
+description: Eigenständige Android-App für das Workout-Modul von Momentum.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  workout_tracking:
+    path: ../../packages/workout_tracking
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,139 @@
+# Workout-Tracking in Momentum
+
+Einstieg für weitere Chats. Zuerst [AGENTS.md](../../AGENTS.md), [Glossar](../../CONTEXT.md)
+und [Masterplan](../00_overview/app_masterplan.md) lesen. Für die technische
+Struktur gilt die jüngere Entscheidung für ein eigenes Flutter-Package.
+Die ursprünglichen Ideen in Abschnitt 2 des Masterplans sind keine Freigabe
+für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
+
+## Entscheidung und Grenzen
+
+- Ein Repository, ein Workout-Modul, zwei mögliche Einbindungen. Heute startet
+  [tracking_app](../../apps/tracking_app/lib/main.dart) das Modul. Später kann
+  Momentum dasselbe [WorkoutTrackingView](../../packages/workout_tracking/lib/workout_tracking.dart)
+  in seine Navigation aufnehmen. Die Einzel-App bleibt eigenständig lauffähig.
+- Das Package kennt weder Momentum noch die Android-App. Es bekommt Theme und
+  Navigation über den Widget-Baum. Die App besitzt `MaterialApp`, `Scaffold` und
+  den Prozessstart. Der Platzhalter ist der gesamte aktuelle Funktionsumfang.
+- Abgeleitete technische Wahl für die erste Testumgebung: Android, eigene
+  Entwicklungs-ID `de.upgear.tracking_app`, Flutter 3.29.3 / Dart 3.7.2 wie im
+  bestehenden Projekt. Vor Store-Registrierung die endgültige ID festlegen.
+  Die lokale Pfadabhängigkeit benötigt weder Veröffentlichung noch einen
+  gemeinsamen Pub-Workspace. Das Root-Pubspec bleibt unverändert.
+- Gemeinsames Design ist [geplant](design.md). Noch kein ausgelagertes Theme.
+  M-003 bleibt als dunkellila Bereichsakzent berücksichtigt.
+
+## Start und Prüfung
+
+Die Repository-Wurzel des Tracking-Worktrees in VS Code öffnen. In PowerShell
+einmal die Abhängigkeiten auflösen und anschließend **Workout-Tracking** oder
+**Momentum** unter „Ausführen und Debuggen“ wählen. Vor F5 das Android-Gerät
+über „Flutter: Select Device“ auswählen. Die Auswahl „Momentum“ startet den
+Stand dieses Worktrees. Die laufende Firebase-Entwicklung liegt separat.
+
+```powershell
+flutter pub get
+Push-Location packages/workout_tracking
+flutter pub get
+flutter analyze --no-pub
+flutter test --no-pub
+Pop-Location
+Push-Location apps/tracking_app
+flutter pub get
+flutter analyze --no-pub
+flutter test --no-pub
+flutter build apk --debug --no-pub
+Pop-Location
+flutter analyze --no-pub
+flutter test --no-pub --timeout 2m
+```
+
+Für die Einzel-App allein reichen `flutter pub get` und `flutter run` im
+Ordner `apps/tracking_app`. Für mehrere Geräte die ID aus `flutter devices`
+mit `-d` angeben. Bei `offline` zuerst `adb devices -l` prüfen und im
+Android Device Manager „Cold Boot“ verwenden. Kein „Wipe Data“.
+Die bestehenden visuellen Momentum-Tests schreiben PNGs unter
+`docs/uiux/minimal-checklist-verification`. Diese vor einem Commit prüfen.
+
+## Daten, Anmeldung und Integration
+
+Momentum öffnet Drift/SQLite über `AppDatabase` und verwaltet Repositories,
+Backup und Theme-Einstellung im Host. Die [Firebase-Grundintegration](../firebase_setup.md)
+und die [Sync-Vorbereitung](../10_tasks_habits/phase_19_sync_preparation/sync_preparation_plan.md)
+gehören zur Haupt-App. Vor Anschluss den dann aktuellen Stand des parallelen
+Firebase-Sharing-Branches prüfen. Keine Firebase-Konfiguration kopieren und
+keine vorhandenen Tabellen, Backups oder Cloud-Regeln für das Fundament ändern.
+
+Getrennte Android-IDs bedeuten getrennte Datenbereiche. Gemeinsamer Quellcode
+überträgt keine Daten. Vor dem ersten dauerhaften Speichern das fachliche
+Modell, stabile IDs, Konto-/Gerätezuordnung, lokale Speicherung, Löschungen,
+Konflikte und einen Weg für spätere Übernahme oder Synchronisierung klären.
+Erst dann benötigte Schnittstellen im Modul definieren und je Host bereitstellen.
+Nach M-005 bleiben Trainingsrohdaten beim Workout, Planung und Erledigung bei
+Aufgaben/Habits. Verbindungen explizit abbilden, keine fremden Tabellen ändern.
+
+## Git und Planung
+
+- `git status -sb` und `git worktree list` vor jeder Arbeit prüfen.
+  Ausgangsbranch des Fundaments ist `tracking/foundation` ab `momentum/main`.
+  Bis zur Zusammenführung darauf aufbauende Arbeit koordinieren. Danach kurze
+  Branches `tracking/<thema>` von aktuellem `momentum/main` und zeitnahe PRs.
+  Kein dauerhaft paralleler Entwicklungszweig. Bei gleichzeitiger Arbeit z. B.
+  `git fetch momentum main`, dann
+  `git worktree add --no-track -b tracking/<thema> ../momentum-<thema> momentum/main`.
+  Nie fremde Änderungen stagen, zurücksetzen oder zwischen Chats verschieben.
+- Im [Repository](https://github.com/ListeFungus/Momentum/projects) das bereits
+  existierende separate Workout-Project verwenden. Der öffentliche Abruf hat
+  keinen Projektlink geliefert. Mit autorisiertem `gh project list --owner ListeFungus`
+  die Nummer verifizieren, dann `gh project item-list <nummer> --owner ListeFungus`.
+  Kein Ersatzprojekt erstellen. Das vorhandene Setup-Skript zielt auf das
+  allgemeine Momentum-Project.
+- [Issue-Konventionen](../agents/issue-tracker.md) übernehmen. Status und
+  Priorität im Workout-Project, Details in den verknüpften Issues, Entscheidungen
+  hier. Vor dem Anlegen auf Duplikate prüfen. Das Label `area: tracking` ist
+  bereits für Aufgaben/Habits in Verwendung.
+
+### Vorschlag zur Ersteinrichtung auf GitHub
+
+Die folgenden Angaben sind eine Vorlage. Angelegte Tickets und den
+Bearbeitungsstand ausschließlich auf GitHub pflegen.
+
+| Ebene | Vorschlag | Abnahme |
+|---|---|---|
+| Milestone | M05 – Workout Tracker MVP | Vorhandenen gleichnamigen Meilenstein wiederverwenden. Der Produktumfang wird später festgelegt. |
+| Epic | Technisches Fundament der Workout-App | `epic`, `area: workout`, Teilaufgaben nativ verlinken |
+| Sub-Issue | Modul und Android-Startprojekt voneinander trennen | `technical`, beide Apps nebeneinander startbar, keine Workout-Daten oder Cloud-Zugriffe |
+| Sub-Issue | Tests und Entwicklungsumgebung prüfen | `technical`, Analyse und Tests aller drei Projekte grün, Android-Gerätetest dokumentiert |
+| Sub-Issue | Gemeinsames Design abstimmen | `concept`, Beispieländerung und Grenzen beider Apps geklärt, Umsetzung separat freigeben |
+
+`area: workout`, `technical` und M05 vor Nutzung auf Existenz prüfen.
+Bei offenen Punkten `needs-triage`. Eine Geräteabnahme bleibt bis zur
+tatsächlichen Prüfung offen. Keine automatische Schließung durch einen PR.
+
+## Technische Prüfung des Fundaments am 23.12.2026
+
+Auf Basis von `45cfc49` bestanden die statische Analyse und 269 Momentum-Tests
+sowie je ein Widget-Test für Package und App. Die bestehenden Backup-Tests
+meldeten Drift-Warnungen zu mehreren Datenbankinstanzen. Der Tracking-Code
+öffnet selbst keine Datenbank.
+
+Auf dem Pixel 8 (API 36, x86-64) waren Momentum und die Sharing-Testversion
+bereits installiert. Die vorhandene Momentum-App erhielt nach langsamem Start
+den Fensterfokus. Das ist kein Gerätetest eines neuen Momentum-Builds.
+Die Tracking-App startete separat. Titel und Platzhalter waren im Android-UI-Baum
+sichtbar. Die APKs für Debug wurden gebaut, ihre Installation scheiterte auf
+diesem AVD an `INSTALL_FAILED_INSUFFICIENT_STORAGE`. Vor F5 ausreichend
+Speicher bereitstellen oder ein anderes Testgerät verwenden.
+
+Für den platzsparenden Starttest wurde in `apps/tracking_app` folgender Build
+verwendet (lokaler Testschlüssel, kein Store-Release, kein Hot Reload).
+
+```powershell
+flutter build apk --release --no-pub --target-platform android-x64 --split-per-abi
+adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-x86_64-release.apk
+adb -s emulator-5554 shell am start -W -n de.upgear.tracking_app/.MainActivity
+```
+
+Geräte-ID vorher prüfen. Der Pixel 8 wurde für diese Sitzung ohne Snapshot,
+mit Softwaregrafik und ohne Audio gestartet. Seine Konfiguration wurde nicht
+dauerhaft geändert.

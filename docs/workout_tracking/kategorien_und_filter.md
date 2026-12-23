@@ -92,7 +92,7 @@ Wirklich fest vorgegebene Eigenschaften einer Variante dürfen übernommen werde
 
 ## 3. Wie viele Muskeln braucht der Tracker?
 
-**Die Muskelgruppe ist die übliche Anzeigetiefe.** Beim [Zusammenstellen einer neuen Übung](uebungsbaukasten.md) steht die Bewegung zuerst. Wer schon weiß, welchen Bereich er ansprechen möchte, kann über den Körper suchen. Die Bibliothek kann feinere Angaben vorbelegen, wenn diese für die konkrete Ausführung begründet sind. Eine Person kann die Genauigkeit je Eintrag selbst wählen. Die Suche findet auch Einzelmuskeln direkt per Namen.
+**Die Muskelgruppe ist die übliche Anzeigetiefe.** Beim [Anlegen einer eigenen Übung](uebungsbaukasten.md) lassen sich Muskeln direkt auswählen und mit einzelnen Merkmalen wie „beidarmig“ kombinieren. Eine Bewegung ist dafür keine Voraussetzung. Wer schon weiß, welchen Bereich er ansprechen möchte, kann über den Körper suchen. Die Bibliothek kann feinere Angaben vorbelegen, wenn diese für die konkrete Ausführung begründet sind. Eine Person kann die Genauigkeit je Eintrag selbst wählen. Die Suche findet auch Einzelmuskeln direkt per Namen.
 
 | Anatomische Genauigkeit | Beispielhafte Eingabe | Konsequenz für die Auswertung |
 |---|---|---|

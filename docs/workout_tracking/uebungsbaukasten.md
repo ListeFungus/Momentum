@@ -4,11 +4,25 @@
 
 [Muskelaufgaben und Ableitungsregeln](muskelaufgaben.md) · [Bankdrücken](bankdruecken_profil.md) · [Fachliche Gegenprüfung](baukasten_pruefung.md) · [Anatomie](anatomie_und_bewegung.md)
 
-Eine Übung soll sich so schnell beschreiben lassen, wie man sie jemandem im Trainingsraum erklärt. Die Person kennt ihre Bewegung und das Gerät. Momentum liefert dazu die übliche Muskelbeteiligung und begründet sie auf Wunsch. Eine Person, die nur „Bankdrücken“ auswählt, darf genauso fertig werden wie jemand, der eine eigene Bewegung zusammensetzt.
+**Festgelegt für eigene Übungen.** Muskeln direkt eintragen, eine Vorlage wählen und eine Bewegung zusammenstellen sind gleichwertige Wege. Sie lassen sich kombinieren. Die direkte Eingabe funktioniert ohne Bewegungsbeschreibung, Geräteauswahl oder geführte Fragen.
 
 ## 1. Was auf dem Bildschirm stehen würde
 
-### Bankdrücken
+### Eigene Übung direkt anlegen
+
+> **Name**  Bankdrücken
+>
+> **Beteiligte Muskeln**  Brust · Trizeps · Schulter
+>
+> **Ausführung**  Beidarmig
+>
+> **Speichern**
+
+Damit ist die Übung fertig. „Beteiligte Muskeln“ erlaubt eine Mehrfachauswahl. „Schulter“ darf so allgemein bleiben. Die Person muss weder einen Muskelanteil noch Haupt- und Nebenrollen bestimmen. Auch die Angabe „beidarmig“ ist freiwillig und einzeln auswählbar. Es folgt kein Fragebogen.
+
+**Vorschlag für die Bedienung.** Unter „Eigene Übung“ ist nach dem Namen sofort „Speichern“ möglich. Daneben stehen „Muskeln hinzufügen“, „Ausführung ergänzen“ und „Beim Zusammenstellen helfen“. Alle führen zum selben Eintrag. Wer später „horizontal drücken“ ergänzt, behält die drei eigenen Muskelangaben. Überschneidungen mit einer Vorlage erscheinen nur einmal.
+
+### Bankdrücken aus einer Vorlage
 
 > **Bankdrücken** · Flachbank
 >
@@ -42,10 +56,11 @@ Das ist eine ausgewählte Standardausführung. Sie sieht aktives Strecken der Kn
 
 ## 2. Der kürzeste Weg zur passenden Übung
 
-Die Auswahl beginnt mit **„Was möchtest du machen?“** Die Person kann einen Namen suchen, eine Bewegung wählen oder über einen Körperbereich passende Übungen finden. Alle Wege führen zur gleichen Karte.
+Die Auswahl beginnt mit **„Was möchtest du machen?“** Die Person kann direkt eine eigene Übung mit Muskeln anlegen, einen Namen suchen, eine Bewegung wählen oder über einen Körperbereich passende Übungen finden. Alle Wege führen zur gleichen Karte.
 
 | Ausgangspunkt | Was ich auswähle | Wo ich lande |
 |---|---|---|
+| „Ich weiß schon, welche Muskeln beteiligt sind.“ | Eigene Übung → Muskeln hinzufügen → optional beidarmig | Sofort speicherbar, unabhängig von Bewegung und Gerät |
 | „Ich kenne die Übung.“ | Bankdrücken → Langhantel, flach | Fertige Karte, direkt übernehmbar |
 | „Ich will heute drücken.“ | Drücken → horizontal | Passende Übungen wie Bankdrücken und Liegestütz. Weitere Einschränkungen sind freiwillig. |
 | „Ich möchte etwas für den Trizeps.“ | Trizeps → bei der Hauptaufgabe | Unter anderem Drückübungen und isoliertes Ellenbogenstrecken. „Nur Isolation“ schränkt weiter ein. |

@@ -9,7 +9,7 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.7.** Im [Übungsbaukasten](uebungsbaukasten.md) lassen sich Bankdrücken und Kreuzheben anhand der Alltagssprache durchspielen. Die [Ableitungsregeln](muskelaufgaben.md) trennen Hauptaufgabe, Begleitaufgabe und freiwilligen Fokus. Die [Gegenprüfung](baukasten_pruefung.md) dokumentiert Grenzfälle und Quellen.
+**Aktueller Einstieg · Entwurf 0.7.** Der [Übungsbaukasten](uebungsbaukasten.md) beginnt mit der direkten Eingabe von Name, Muskeln und optionalen Merkmalen. Geführte Bewegungsauswahl und Vorlagen sind gleichwertige Alternativen. Die [Ableitungsregeln](muskelaufgaben.md) trennen Hauptaufgabe, Begleitaufgabe und freiwilligen Fokus. Die [Gegenprüfung](baukasten_pruefung.md) dokumentiert Grenzfälle und Quellen.
 
 Die frühere Grundannahme „Brust vorgewählt, Trizeps nur mitbeteiligt“ ist für neue Standardprofile aufgehoben. Die Auswahl der Griffbreite ist freiwillig. Die persönlichen Fälle A und B unter [Bankdrücken](bankdruecken_profil.md) bleiben als Detailbeispiele erhalten. [Studien zum Bankdrücken](bankdruecken_fachquellen.md) erklären die Grenzen möglicher Wirkungsangaben.
 

@@ -58,6 +58,7 @@ Die erste Prüfung zeigte Lücken beim Wechsel auf eine Brustauflage und bei ein
 
 | Fall | Mindestanforderung |
 |---|---|
+| Eigene Übung „Bankdrücken“ mit Brust, Trizeps, Schulter und beidarmig | Sofort speichern und wieder öffnen. Alle Angaben bleiben erhalten. Keine Pflichtfrage, keine automatisch festgelegte Schulterpartie, Bewegung oder Priorität. |
 | Bankdrücken mit einer Kurzhantel zwischen beiden Händen | Zwei arbeitende Arme möglich, keine erzwungene Einarmigkeit |
 | Unbekannte Druckübung mit passiv gestrecktem Ellenbogen | Keine automatische antreibende Trizepsrolle |
 | Kreuzheben mit Zughilfen | Bei aktivem Mitgreifen unterstützter Griff, ohne Angabe zum Mitgreifen konkrete Beteiligung offen |

@@ -39,6 +39,7 @@ Ein **Übungsprofil** ist die lesbare, wiederverwendbare Beschreibung einer Übu
 | Was der Nutzer wissen möchte | Kleinster ausreichender Inhalt | Was offenbleiben darf |
 |---|---|---|
 | Eigene Übung wiederfinden | Name und eigenes Exemplar | Sämtliche Fachbegriffe |
+| Bankdrücken mit Brust, Trizeps und Schulter, beidarmig | Name, drei direkt gewählte Beteiligungen und „beidarmig“ auf derselben Übung | Bewegungsmuster, Gerät, einzelne Muskelaufgaben und Fokus |
 | Unter „Ziehen“ finden | Bestätigtes Ziehen mit den Armen B02 oder explizit zugeordnete Halteaufgabe der Zugfamilie | Einzelmuskeln, Gerät, Richtung |
 | Einarmig vertikal dynamisch ziehen | Ein und dieselbe Zughandlung mit Richtung, einem arbeitenden Arm und dynamischer Aufgabe | Welche Seite, solange die Suche keine Seite verlangt |
 | Trizeps als Ziel beim Drücken | Trizeps als Ziel mit direktem Bezug zur Druckhandlung | Anteil der Kraft, einzelne Köpfe |
@@ -116,6 +117,12 @@ Ein engerer Blick auf einen Muskel oder ein zusätzlich gewähltes Ziel ändert 
 - **Ein allgemeiner Begriff kann neben einer genaueren Angabe bestehen.** „Rücken beteiligt“ an der gesamten Übung und „Latissimus beim Zug gezielt“ sind zwei Aussagen verschiedener Genauigkeit. Nur eine ausdrücklich passende Beziehung bestimmt den engeren Treffer.
 
 ## 5. So entsteht ein Profil ohne Anatomieformular
+
+### Direkte Eingabe · eigene Muskelauswahl
+
+Die Person kann „Bankdrücken“ frei benennen, „Brust“, „Trizeps“ und „Schulter“ gemeinsam markieren, „beidarmig“ auswählen und speichern. Die Angaben gehören direkt zur Übung. Sie sind unabhängig voneinander änderbar. Es ist keine Übernahme aus der Bibliothek nötig.
+
+Nach einer bestätigten Ausführung findet man die Übung etwa über „Trizeps beteiligt“ zusammen mit „beidarmig“. „Trizeps gezielt“, „vorderer Deltamuskel“ und „horizontal gedrückt“ bleiben ohne entsprechende Angaben offen. Eine später gewählte Vorlage darf die eigene Auswahl ergänzen. Das bloße Eintippen des Namens ändert die Zuordnungen nicht.
 
 ### Weg A · Aus der Bibliothek
 

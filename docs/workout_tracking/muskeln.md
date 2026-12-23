@@ -2,6 +2,8 @@
 
 **Fachentwurf 0.10 · Momentum Workout Tracker**
 
+[Von der anatomischen Auswahl zur möglichen Funktion](muskelfunktionen.md) · [Gesamtabgleich aller ausgewählten Referenzen in 0.16](muskelfunktionen_pruefung.md)
+
 [Produktkonzept](produktkonzept.md) · [Körperregionen](koerperregionen.md) · [Detailstufen](klassifikationstiefen.md) · [Quellen, Abdeckung und Grenzen](muskeln_pruefung.md)
 
 [Gelenke und Bewegungsrichtungen nach Körperregion](gelenke.md#3-gelenke-und-bewegliche-abschnitte-nach-körperregion) · [Vom Zielmuskel zur eigenen Übung](gelenke_fachansicht.md)

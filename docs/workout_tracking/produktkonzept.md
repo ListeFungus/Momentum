@@ -1,12 +1,14 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Fachentwurf 0.15 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Fachentwurf 0.16 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
 Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?“** Sie soll auch dann noch beantwortbar sein, wenn sich Übungen, Trainingspläne und die eigenen Interessen im Laufe der Jahre ändern.
 
 **Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
+
+**Gesamtentwurf 0.16.** [Von der eigenen Übung bis zur Antwort im Tagebuch](muskelfunktionen.md) zeigt, wie wenig für eine einfache Frage nötig ist und wann sich mehr Detail lohnt. Bei einem horizontalen Druck dürfen mehrere Muskeln gemeinsam zur Hauptaufgabe beitragen. „Ziehen“ lässt sich nach Richtung, Arbeitsform und Seite in beliebiger Reihenfolge untersuchen. Der Beispielmonat trennt „zuletzt gedehnt“, „gezielt gekräftigt“ und „mitgehalten“. Die [Gesamtprüfung des ausgewählten Katalogs](muskelfunktionen_pruefung.md) verbindet alle Regionen und grenzt die Aussagekraft ab.
 
 **Rumpf 0.15.** „Wann habe ich die BWS aktiv gestreckt und dabei die LWS gegen Streckung gehalten?“ Der [Vergleich von Becken, Rumpf und Wirbelsäule](rumpf_funktionen.md) führt von der schnellen Einzeleingabe zur kombinierten Suche. Bei [Rotation und Antirotation](rumpf_pruefung.md) bleiben Bewegungsweg, Störung, Gegenwirken und Zielseite unterscheidbar. Atemaufgaben und Arbeit am Beckenboden können gezielt oder als Begleitung beschrieben werden.
 

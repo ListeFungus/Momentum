@@ -2,6 +2,8 @@
 
 **Fachentwurf 0.10 · Obere Extremität**
 
+**Funktionen.** [Schulterblatt, Schulter und Brust](schulter_muskeln.md) · [Oberarm, Ellenbogen und Unterarmdrehung](oberarm_muskeln.md) · [Unterarm, Handgelenk und Finger](unterarm_hand_muskeln.md)
+
 [Muskelverzeichnis](muskeln.md) · [Körperregionen](koerperregionen.md#schulter-arm-und-hand) · [Schultergürtel](#schultergürtel) · [Schulter](#schulter) · [Oberarm](#oberarm) · [Ellenbogen](#ellenbogen) · [Unterarm](#unterarm) · [Handgelenk](#handgelenk) · [Hand](#hand)
 
 **Ein möglicher Weg** führt über Arm → Oberarm → vordere Oberarmmuskulatur → Bizeps → langer Kopf. „Bizeps“ allein lässt den Kopf offen. Die [sieben Körperregionen](koerperregionen.md#schulter-arm-und-hand) erleichtern den Einstieg. Ein Ort wie „vordere Schulter“ lässt die Muskulatur offen. „Vorderer Delta“ bezeichnet dagegen einen bestimmten Muskelanteil. Die Körperseite lässt sich auf jeder Stufe ergänzen.

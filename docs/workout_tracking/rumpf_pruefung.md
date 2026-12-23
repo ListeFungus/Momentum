@@ -97,8 +97,8 @@ Ausgangspunkt sind die 124 Nummern in [Rücken, Brustkorb, Bauch und Beckenboden
 **Die übrigen 31 Nummern sind einzeln abgegrenzt.**
 
 - 19 Gruppen oder Sammelbegriffe dienen der Navigation. Im Rücken sind das 2225, 2247, 2248, 2254, 2257, 2262, 2267, 2271, 2272, 2275, 2276, 2280, 2284, 2290 und 2294. Am Beckenboden und Damm sind es 2402, 2413, 2414 und 2425.
-- 2231–2233 und 2300–2307 umfassen Latissimus, Rautenmuskeln, Sternalis, Brustmuskeln mit Anteilen, Subclavius und Serratus anterior. Sie bleiben über die [bisherige Schulter- und Brustübersicht](anatomie_obere_extremitaet.md) oder das [Muskelverzeichnis](muskeln_rumpf.md) zugänglich. Eine mögliche Rolle bei der Atmung ist kein Ersatz für ihre späteren vollständigen Schulterprofile.
-- 2374 bezeichnet den Cremaster in der Leistenregion. Eine allgemeine Bauch- oder Beckenbodenaufgabe bestätigt keine eigene Zuordnung dieses Muskels.
+- 2231–2233 und 2300–2307 umfassen Latissimus, Rautenmuskeln, Sternalis, Brustmuskeln mit Anteilen, Subclavius und Serratus anterior. Ihre [Schulter- und Brustprofile](schulter_muskeln.md) ergänzen die [Übersicht](anatomie_obere_extremitaet.md) und das [Muskelverzeichnis](muskeln_rumpf.md). Eine mögliche Rolle bei der Atmung bleibt gesondert.
+- 2374 bezeichnet den [Cremaster in der Leistenregion](muskelfunktionen_pruefung.md#ergänzende-fälle). Eine allgemeine Bauch- oder Beckenbodenaufgabe bestätigt keine eigene Zuordnung dieses Muskels.
 
 **Überlappungen.** Der Trapezius bleibt bei Aufruf über Nacken oder Schultergürtel dieselbe Struktur. Der Halsabschnitt eines Rückenstreckers bleibt derselbe, wenn er über K01 oder K05 gefunden wurde. Der Quadratus lumborum ist über die Flanke und die hintere Bauchwand erreichbar. Keine dieser Verbindungen verteilt eine grobe Angabe auf alle beteiligten Strukturen. Ein anatomisch unsicheres Synonym aus einem Import bleibt mit der Quellbezeichnung erhalten.
 

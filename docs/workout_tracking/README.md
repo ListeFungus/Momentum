@@ -9,7 +9,11 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.15.** [Becken, Rumpf und Wirbelsäule](rumpf_funktionen.md) verbindet die 24 Grundaufgaben der Wirbelsäule mit Muskelprofilen, Atmung und Beckenboden. [Richtungen und Gegenproben](rumpf_pruefung.md) erschließen 66 Profile, 32 anatomische Bezüge und 32 Prüffälle. Das Beispiel „BWS aktiv gestreckt“ zeigt, wie sich gleichzeitige und aufeinanderfolgende Aufgaben unterscheiden.
+**Aktueller Einstieg · Entwurf 0.16.** [Was habe ich wann zuletzt wie trainiert?](muskelfunktionen.md) führt von der freien Übungserstellung zur kombinierten Suche und einem überprüfbaren Beispielmonat. Die [Gesamtprüfung](muskelfunktionen_pruefung.md) schließt Schritt 6 für den gewählten Katalog ab. Sie ordnet die 408 ausgewählten anatomischen Referenzen ein und verbindet die 98 Bewegungs- und Strukturbezüge mit den Funktionskapiteln. Die fachliche Begutachtung durch unabhängige Personen bleibt offen.
+
+**Neue Fachkapitel.** [Schultergürtel, Schulter und Brust](schulter_muskeln.md) · [Oberarm und Ellenbogen](oberarm_muskeln.md) · [Unterarm, Hand und Griff](unterarm_hand_muskeln.md) · [Kopf und Mimik](kopf_muskeln.md) · [Kiefer, Zunge und Stimme](kiefer_stimme_muskeln.md). Die Kürzel führen durch die Dokumente. Die Sportansicht beginnt mit einfachen Namen. Die Fachansicht nutzt dieselben Angaben mit mehr Kontext. Eine Umsetzung oder Therapieempfehlung ist damit nicht freigegeben.
+
+**Rumpf · Entwurf 0.15.** [Becken, Rumpf und Wirbelsäule](rumpf_funktionen.md) verbindet die 24 Grundaufgaben der Wirbelsäule mit Muskelprofilen, Atmung und Beckenboden. [Richtungen und Gegenproben](rumpf_pruefung.md) erschließen 66 Profile, 32 anatomische Bezüge und 32 Prüffälle. Das Beispiel „BWS aktiv gestreckt“ zeigt, wie sich gleichzeitige und aufeinanderfolgende Aufgaben unterscheiden.
 
 **Knie bis Fuß · Entwurf 0.14.** [Knie, Unterschenkel und Fuß](knie_bis_fuss.md) führen Schritt 6 fort. Der [Vergleich nach Bewegung und Aufgabe](knie_bis_fuss_pruefung.md) erschließt 38 Profile, die Bezüge L05 bis L29 und 28 Prüffälle. Das Beispiel „Wade rechts“ trennt Kräftigung, Dehnung und Einzelziel. Der Entwurf bleibt ein fachlicher Vorschlag.
 

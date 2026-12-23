@@ -6,6 +6,8 @@ In [Anatomie und Bewegung](anatomie_und_bewegung.md) ist die vorgeschlagene Reih
 
 ## 1. Was ich auf einen Blick wissen will
 
+Der [Beispielmonat im Gesamtentwurf](muskelfunktionen.md#4-ein-monat-an-dem-die-regeln-überprüfbar-sind) zeigt an denselben Einträgen die Überschneidung von Zugtagen, die Trennung von Griffbeteiligung und Griffziel sowie die Auswirkung einer später ergänzten Seite auf die letzte Wadendehnung.
+
 [Beispiel für Wadenheben und Kniestellung](gelenkpositionen.md#5-was-die-frage-zuletzt-wirklich-beantworten-kann) mit getrennten Treffern für „zeitweise“ und „durchgehend“.
 
 [Beispiel für Hüftbewegungen](gelenke.md#5-was-liegt-lange-zurück-im-alltag) mit aktiven und passiven Ausführungen, fehlender Seitenangabe, Halteaufgabe und einer lediglich entworfenen Übung.

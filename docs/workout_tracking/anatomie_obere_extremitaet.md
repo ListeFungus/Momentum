@@ -4,6 +4,8 @@
 
 [Übersicht](anatomie_und_bewegung.md) · [Klassifikationskatalog](klassifikationskatalog.md) · [Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md)
 
+**Vertiefung 0.16.** [Schulter und Brust](schulter_muskeln.md) erklären die Bedeutung von Armhöhe, Drehstellung und Bewegungsebene. [Oberarm und Ellenbogen](oberarm_muskeln.md) sowie [Unterarm und Hand](unterarm_hand_muskeln.md) trennen Griffposition, Unterarmdrehung und tatsächliche Halteaufgabe.
+
 **Vorschlag für die Auswahl.** Wer „Rudern rechts“ bestätigt, kann bei dieser Angabe bleiben. Wer den Trainingsschwerpunkt kennt, wählt zum Beispiel **Schultergürtel und oberer Rücken → Schulterblattmuskulatur → Kapuzenmuskel → mittlerer Anteil**. An derselben Handlung lässt sich festhalten, ob das rechte Schulterblatt zurückgezogen wurde oder bereits zurückgezogen blieb. Die linke Hand kann dabei stützen.
 
 Die Tabellen zeigen anatomisch mögliche Beiträge. Der tatsächliche Schwerpunkt, die Aufgabe in einer Bewegungsphase und die Seite kommen aus dem bestätigten Profil oder der einzelnen Ausführung. Ein Kopf ist ein Teil eines Muskels. Zwei Muskeln mit ähnlicher Funktion bleiben einzeln wählbar. Die Gliederung orientiert sich an der [Terminologia Anatomica, Teil 2, Nr. 2226–2234, 2301–2307 und 2451–2535](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf#page=61).
@@ -33,10 +35,10 @@ Beim Abspreizen bewegt sich der Arm seitlich vom Rumpf weg. **Horizontales Heran
 
 | Zugang | Muskel und Anteil | Mögliche Aktion am Schultergelenk |
 |---|---|---|
-| Schulter · Deltamuskel | Deltoideus vorn, Schlüsselbeinanteil | Arm nach vorn heben (Beugung), einwärts drehen und horizontal heranführen. |
+| Schulter · Deltamuskel | Deltoideus vorn, Schlüsselbeinanteil | Arm nach vorn heben (Beugung) und horizontal heranführen. Innenrotation je nach Stellung. |
 | Schulter · Deltamuskel | Deltoideus mittig, Schulterhöhenanteil | Arm seitlich abspreizen, etwa beim Seitheben. |
-| Schulter · Deltamuskel | Deltoideus hinten, Anteil an der Schulterblattgräte | Arm nach hinten führen (Streckung), auswärts drehen und horizontal abspreizen. |
-| Rotatorenmanschette | Supraspinatus, Obergrätenmuskel | Abspreizen unterstützen, auch beim Beginn des Armhebens. |
+| Schulter · Deltamuskel | Deltoideus hinten, Anteil an der Schulterblattgräte | Arm nach hinten führen (Streckung) und horizontal abspreizen. Außenrotation je nach Stellung. |
+| Rotatorenmanschette | Supraspinatus, Obergrätenmuskel | Abspreizen gemeinsam mit anderen Muskeln unterstützen, auch beim Beginn des Armhebens. Die Drehwirkung hängt unter anderem von der Hebeebene ab. |
 | Rotatorenmanschette | Infraspinatus, Untergrätenmuskel | Außenrotation, bei angehobenem Arm auch horizontales Abspreizen. |
 | Rotatorenmanschette | Teres minor, kleiner Rundmuskel | Außenrotation. |
 | Rotatorenmanschette | Subscapularis, Unterschulterblattmuskel | Innenrotation. |

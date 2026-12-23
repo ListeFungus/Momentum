@@ -1,6 +1,6 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.15**
+**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.16**
 
 Die [Übersicht der Klassifikationstiefen](klassifikationstiefen.md) zeigt alle unabhängig wählbaren Bereiche, die Verknüpfungen und die zwei Formen der Isometrie. Die folgenden Kürzel bleiben bestehen.
 
@@ -172,7 +172,7 @@ Die folgenden Zeilen sind Navigationsbereiche. **Angezeigt unter** ist keine aut
 
 **Anatomische Orientierung.** [OpenStax zu Rumpf](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-4-axial-muscles-of-the-abdominal-wall-and-thorax), [oberer](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs) und [unterer Extremität](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs) sowie [NCBI Bookshelf zur Wade](https://www.ncbi.nlm.nih.gov/books/NBK459362/). Die Gliederung für die App ist ein eigener Vorschlag. Seltene Bereiche bleiben persönlich ergänzbar. Es gibt keinen Vollständigkeitswert für den gesamten Körper.
 
-Der [Pilot zu den Hüftmuskeln](hueftfunktionen.md) zeigt zwei getrennte Suchwege. Zum anatomischen Nachschlagen kann eine [mögliche Funktion unter bestimmten Bedingungen](hueftfunktionen_pruefung.md) zu einem Muskel führen. Der [Vergleich von Knie bis Fuß](knie_bis_fuss.md) unterscheidet zusätzlich die Lage eines Muskels von seinem Wirkungsort. Bei [Becken, Rumpf und Wirbelsäule](rumpf_funktionen.md) gelten eigene Bezüge für Kopf, einzelne Abschnitte, Atmung und Beckenboden. Für die Trainingshistorie zählen die dokumentierten Angaben und die folgenden Beziehungen.
+Der [Pilot zu den Hüftmuskeln](hueftfunktionen.md) zeigt zwei getrennte Suchwege. Zum anatomischen Nachschlagen kann eine [mögliche Funktion unter bestimmten Bedingungen](hueftfunktionen_pruefung.md) zu einem Muskel führen. Der [Vergleich von Knie bis Fuß](knie_bis_fuss.md) unterscheidet zusätzlich die Lage eines Muskels von seinem Wirkungsort. Bei [Becken, Rumpf und Wirbelsäule](rumpf_funktionen.md) gelten eigene Bezüge für Kopf, einzelne Abschnitte, Atmung und Beckenboden. Der [Gesamtentwurf](muskelfunktionen.md) führt beide Suchwege für alle Regionen zusammen. Die [42 übergeordneten Begriffe](muskelfunktionen_pruefung.md) sind einzeln auffindbar. Für die Trainingshistorie zählen die dokumentierten Angaben und die folgenden Beziehungen.
 
 ### Welche Verbindungen dürfen einen Treffer erweitern?
 
@@ -201,7 +201,15 @@ Für diesen Entwurf gilt eine explizite Positivliste. Die Beispielbegriffe der N
 | Adductor longus, brevis oder magnus | Hüftadduktoren |
 | Supraspinatus, Infraspinatus, Teres minor oder Subscapularis | Rotatorenmanschette → Schulterbereich |
 | Vorderer, mittlerer oder hinterer Deltamuskelanteil | Deltamuskel → Schulterbereich |
+| Eindeutig gewählter Anteil des Pectoralis major | Großer Brustmuskel → Brustmuskulatur → Brustbereich |
+| Großer oder kleiner Rautenmuskel | Rautenmuskulatur → Schulterblattmuskulatur → Schultergürtel |
 | Pectoralis major oder minor | Brustmuskulatur → Brustbereich |
+| Langer oder kurzer Kopf des Biceps brachii | Oberarmbizeps → Ellenbogenbeuger, Oberarm |
+| Langer, äußerer oder innerer Kopf des Triceps brachii | Oberarmtrizeps → Ellenbogenstrecker, Oberarm |
+| Brachioradialis | Ellenbogenbeuger, Unterarm. Die Lage am Unterarm bestätigt keine Handgelenkaktion. |
+| Eindeutiger Kopf eines Unterarm- oder Handmuskels | Zugehöriger Muskel. Bei eigenem Handmuskel zusätzlich eigene Handmuskulatur → Hand. |
+| Einzeln benannter Lumbricalis oder Interosseus der Hand | Zugehörige Muskelreihe der Hand → eigene Handmuskulatur → Hand |
+| Benannter Anteil des Masseter oder Kopf des medialen oder lateralen Flügelmuskels | Zugehöriger Kaumuskel → Kaumuskulatur. Zugehörigkeit zur Gruppe liefert keine Richtung der Kieferbewegung. |
 | Biceps brachii oder Brachialis | Ellenbogenbeuger. Biceps brachii zusätzlich über Oberarm auffindbar |
 | Triceps brachii | Ellenbogenstrecker, Oberarm |
 | Ausdrücklich benannter Teil des Longus colli oder Kopf des Sternocleidomastoideus | Zugehöriger Muskel → Halsmuskulatur |
@@ -216,7 +224,7 @@ Für diesen Entwurf gilt eine explizite Positivliste. Die Beispielbegriffe der N
 
 **Gegenhalten im Verlauf.** Die [Gegenproben für den Rumpf](rumpf_pruefung.md) unterscheiden gerichtetes Halten, bewusstes Bremsen eines tatsächlichen Wegs und eine aktive Rückbewegung. Die Suche „gegen Drehung gearbeitet“ kann die ersten beiden Aufgaben zusammen anzeigen. Die reine Haltesuche bleibt enger. Ein Ziel „Rücken“ erweitert sich nicht zu einem bestimmten Wirbelsäulenabschnitt.
 
-**Eindeutige Suchnamen für den Einstieg.** In der Muskelauswahl stehen „Wade“ und „Wadenmuskulatur“ für dieselbe Gruppe. In der regionalen Auswahl kann „Wade“ auch ausschließlich den Ort bezeichnen. „Oberarmbizeps“ bezeichnet Biceps brachii, „Oberarmtrizeps“ Triceps brachii. „Quads“ öffnet Quadrizeps. Bei „Schulter“ erscheinen Region und Gelenk getrennt. „Brust“ bietet Brustmuskulatur oder Körperregion. „Hüfte“ kann Gelenk oder Region bezeichnen. Die Vorschau zeigt die gewählte Bedeutung. Eine ausdrücklich als „Region“ erfasste Angabe wird keinem einzelnen Muskel zugeschrieben.
+**Eindeutige Suchnamen für den Einstieg.** In der Muskelauswahl stehen „Wade“ und „Wadenmuskulatur“ für dieselbe Gruppe. In der regionalen Auswahl kann „Wade“ auch ausschließlich den Ort bezeichnen. „Oberarmbizeps“ bezeichnet Biceps brachii, „Oberarmtrizeps“ Triceps brachii. „Quads“ öffnet Quadrizeps. Bei „Schulter“ stehen Region, Schultergelenk und eine grobe Angabe zur Schultermuskulatur getrennt zur Wahl. Als Muskelangabe genügt „Schulter“ ohne Auswahl eines Einzelmuskels. „Brust“ bietet Brustmuskulatur oder Körperregion. „Hüfte“ kann Gelenk oder Region bezeichnen. Die Vorschau zeigt die gewählte Bedeutung. Eine ausdrücklich als „Region“ erfasste Angabe wird keinem einzelnen Muskel zugeschrieben.
 
 Diese Suchbeziehungen sind keine Aussage, dass ein einzelner Muskel alle Funktionen einer Gruppe in der konkreten Übung ausführt. „Ellenbogenbeuger beteiligt“ beweist keine tatsächlich ausgeführte Ellenbogenbeugung. „Trizeps“ als persönlicher Suchname im Armkontext darf nie auf den Triceps surae verweisen. „Bizeps“ am Arm ist vom Biceps femoris zu unterscheiden. „Core“, „hintere Kette“, „Sprintmuskeln“ und diagonale Verbindungen sind beschriftete Sammlungen oder ausdrücklich beschriebene Zusammenhänge. Ihre Mitglieder gelten nicht automatisch alle als trainiert.
 

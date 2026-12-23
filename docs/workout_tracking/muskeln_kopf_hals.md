@@ -2,6 +2,8 @@
 
 **Fachentwurf 0.10 · Anatomische Auswahl für Momentum**
 
+**Funktionen.** [Augen, Gesicht und Ohr](kopf_muskeln.md) · [Kiefer, Zunge, Schlucken und Stimme](kiefer_stimme_muskeln.md) · [Hals und Nacken](hals_muskeln.md)
+
 [Muskelverzeichnis](muskeln.md) · [Körperregionen](koerperregionen.md#kopf-und-hals) · [Muskeln des Rumpfs und Rückens](muskeln_rumpf.md) · [Bisherige Einordnung von Hals und Kiefer](anatomie_rumpf_und_hals.md)
 
 **Direkt zur Gruppe** · [Kaumuskeln](#kaumuskeln) · [Hals und Nacken](#hals-und-nacken) · [Zungenbein](#zungenbein) · [Augen](#augenhöhle-und-oberlid) · [Mimik](#kopfhaut-und-gesicht) · [Ohr](#ohr) · [Zunge und Gaumen](#zunge-und-weicher-gaumen) · [Rachen](#rachen) · [Kehlkopf](#kehlkopf)

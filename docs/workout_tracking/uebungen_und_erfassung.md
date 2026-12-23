@@ -2,7 +2,7 @@
 
 [Gesamtkonzept](produktkonzept.md) · Entwurf · Bereiche 2, 3 und 6
 
-Die Vertiefung 0.6 beschreibt das [Übungsprofil](uebungsprofil.md), die [Muskelbeteiligung](muskelbeteiligung.md) und die [Grenze zwischen Übung und Variante](uebungen_und_varianten.md). Das [Beispiel Bankdrücken](bankdruecken_profil.md) zeigt, welche Angaben nach einer lokalen Änderung weiterhin passen.
+Im [Übungsbaukasten 0.7](uebungsbaukasten.md) führen bereits beschriebene Aufgaben zu passenden Muskelvorschlägen. Die Vertiefung beschreibt das [Übungsprofil](uebungsprofil.md), die [Muskelbeteiligung](muskelbeteiligung.md) und die [Grenze zwischen Übung und Variante](uebungen_und_varianten.md). Das [Beispiel Bankdrücken](bankdruecken_profil.md) zeigt, welche Angaben nach einer lokalen Änderung weiterhin passen.
 
 ## Was gehört wohin?
 

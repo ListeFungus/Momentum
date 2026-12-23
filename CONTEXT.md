@@ -119,6 +119,12 @@ Ein zeitlicher Abschnitt einer Handlung, etwa das Anheben, Halten oder Absenken.
 **Trainingsschwerpunkt eines Körperbereichs**
 Die Angabe, ob eine Struktur bei einer konkreten Handlung gezielt angesprochen oder nur mitbeteiligt ist. Eine allgemeine Beteiligung lässt den Schwerpunkt offen.
 
+**Hauptaufgabe und Begleitaufgabe**
+Die Hauptaufgabe beschreibt das beabsichtigte körperliche Ergebnis, etwa Drücken oder das Verhindern einer Rumpfdrehung. Eine Begleitaufgabe ermöglicht oder unterstützt die Ausführung, etwa das Halten der Stange beim Heben. Diese Unterscheidung ist keine Rangfolge der Beanspruchung.
+
+**Persönlicher Fokus**
+Ein ausdrücklich gewählter Trainingsschwerpunkt einer Person. Er kann auch auf einer Begleitaufgabe liegen. Eine typische Muskelbeteiligung legt ihn nicht fest.
+
 **Muskelaufgabe**
 Der beschriebene Beitrag einer Struktur zu einer Handlung oder Phase, etwa Antreiben, Bremsen, Halten oder Stabilisieren. Er ist unabhängig vom persönlichen Schwerpunkt.
 

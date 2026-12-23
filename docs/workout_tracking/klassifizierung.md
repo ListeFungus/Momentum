@@ -21,7 +21,7 @@ Ein Beispiel aus einem fiktiven Tagebuch. Am 2. Juni wurde die linke Wade 30 Sek
 
 Der schnellste Weg zu einer besseren Antwort ist hier eine einzige freiwillige Ergänzung am 8. Juni. Die App fragt dort nach der Seite, wenn die Person ihre linke oder rechte Wade auswertet. Eine fehlende Übungsbezeichnung, Last oder Zeit wird dabei nicht nachgefordert.
 
-**Vertiefung 0.6.** Das [Übungsprofil](uebungsprofil.md) und die [Variantenregeln](uebungen_und_varianten.md) führen die folgenden Beziehungen fort. Für die [Muskelbeteiligung](muskelbeteiligung.md) unterscheidet die Auswahl ausdrücklich „beteiligt“ mit offenem Schwerpunkt und „nur mitbeteiligt“ mit bekannter Nebenrolle. Der [Beispielfall Bankdrücken](bankdruecken_profil.md) zeigt den Unterschied zwischen einer allgemein bekannten Beteiligung und der belegten Aufgabe in einer bestimmten Phase.
+**Vertiefung 0.7.** Der [Übungsbaukasten](uebungsbaukasten.md) verbindet eine geführte Beschreibung mit [typischen Muskelaufgaben](muskelaufgaben.md). Eine Hauptaufgabe kann mehrere beteiligte Muskeln haben, ohne dass bereits ein persönlicher Fokus gesetzt ist. Das [Übungsprofil](uebungsprofil.md) und die [Variantenregeln](uebungen_und_varianten.md) führen die folgenden Beziehungen fort. Für die [Muskelbeteiligung](muskelbeteiligung.md) unterscheidet die Auswahl ausdrücklich „beteiligt“ mit offenem Schwerpunkt und „nur mitbeteiligt“ mit ausdrücklich verneintem persönlichem Schwerpunkt. Der [Beispielfall Bankdrücken](bankdruecken_profil.md) zeigt den Unterschied zwischen einer allgemein bekannten Beteiligung und der belegten Aufgabe in einer bestimmten Phase.
 
 ## 2. Die wesentliche Änderung gegenüber 0.2
 
@@ -35,9 +35,9 @@ Daher erhält eine Körperzuordnung zwei voneinander unabhängige Angaben. Für 
 | Welche Aufgabe hatte der Bereich laut Beschreibung? | bewegend, bremsend, haltend oder stabilisierend, unterstützend ohne genauere Funktion, Funktion offen | Rumpf stabilisiert gegen Rotation |
 | Bei welcher Tätigkeit und gegebenenfalls welcher Bewegung? | Bezug auf genau diese Handlung oder ihren Abschnitt | Kraftarbeit gegen Rotation |
 
-„Gezielt“ bezeichnet den dokumentierten Schwerpunkt dieser Ausführung. Das langfristige Ziel „mehr Rumpfkraft“ ist davon unabhängig. Eine Person kann eine andere Priorität als das Ausgangsprofil wählen. Die Suche „gezielt“ bezieht sich auf den bestätigten Schwerpunkt der Ausführung. Der Zusatz „selbst gewählt“ beschränkt die Suche auf persönlich gesetzte Schwerpunkte. Die bibliotheksseitige Annahme bleibt als Herkunft sichtbar. Eine Stabilisierung allein beweist weder einen persönlichen Schwerpunkt noch eine bestimmte Muskelspannung.
+„Gezielt“ bezeichnet den dokumentierten Schwerpunkt dieser Ausführung. Das langfristige Ziel „mehr Rumpfkraft“ ist davon unabhängig. Eine Person kann eine andere Priorität als das Ausgangsprofil wählen. Die Suche „gezielt“ bezieht sich auf den bestätigten Schwerpunkt der Ausführung. Der Zusatz „selbst gewählt“ beschränkt die Suche auf persönlich gesetzte Schwerpunkte. Früher ausdrücklich übernommene Profilangaben bleiben mit ihrer Herkunft sichtbar. Die neuen Standardvorlagen schlagen Aufgaben und typische Beteiligungen vor. Der persönliche Fokus bleibt bis zur eigenen Wahl offen. Eine Stabilisierung allein beweist weder einen persönlichen Schwerpunkt noch eine bestimmte Muskelspannung.
 
-**Kurzbefehle bleiben einfach.** „Wade gedehnt“ setzt eine Dehnung mit der Wade als Zielbereich. „Wade gezielt gekräftigt“ setzt Kraftarbeit mit Zielbereich. „Wade beteiligt“ lässt die Tätigkeit und den Schwerpunkt offen. „Bizeps unterstützt beim Ziehen“ erfasst eine mitbeteiligte Struktur an der konkreten Zughandlung. Wer die Funktion nicht kennt, kann sie offenlassen.
+**Kurzbefehle bleiben einfach.** „Wade gedehnt“ setzt eine Dehnung mit der Wade als Zielbereich. „Wade gezielt gekräftigt“ setzt Kraftarbeit mit Zielbereich. „Wade beteiligt“ lässt die Tätigkeit und den Schwerpunkt offen. „Bizeps unterstützt beim Ziehen“ erfasst eine Beteiligung an der konkreten Zughandlung und lässt den Fokus offen. Wer die Funktion nicht kennt, kann sie offenlassen.
 
 ## 3. Worauf eine Angabe sich bezieht
 

@@ -92,7 +92,7 @@ Wirklich fest vorgegebene Eigenschaften einer Variante dürfen übernommen werde
 
 ## 3. Wie viele Muskeln braucht der Tracker?
 
-**Als Standard schlage ich die Muskelgruppe vor.** Die Bibliothek kann feinere Angaben vorbelegen, wenn diese für die konkrete Ausführung begründet sind. Eine Person kann die Genauigkeit je Eintrag selbst wählen. Die Suche findet auch Einzelmuskeln direkt per Namen.
+**Die Muskelgruppe ist die übliche Anzeigetiefe.** Beim [Zusammenstellen einer neuen Übung](uebungsbaukasten.md) steht die Bewegung zuerst. Wer schon weiß, welchen Bereich er ansprechen möchte, kann über den Körper suchen. Die Bibliothek kann feinere Angaben vorbelegen, wenn diese für die konkrete Ausführung begründet sind. Eine Person kann die Genauigkeit je Eintrag selbst wählen. Die Suche findet auch Einzelmuskeln direkt per Namen.
 
 | Anatomische Genauigkeit | Beispielhafte Eingabe | Konsequenz für die Auswertung |
 |---|---|---|
@@ -106,7 +106,7 @@ Wirklich fest vorgegebene Eigenschaften einer Variante dürfen übernommen werde
 **So präzise wie begründbar und für die Auswertung nützlich.** Ein Fachbegriff darf in der Suche verfügbar sein, ohne an jeder potenziell passenden Übung zu hängen. Für die Pflege der Bibliothek gilt folgender Vorschlag.
 
 1. Bei „Wade dehnen“ genügt die Gruppe als Ziel. Anatomische Einzelheiten bleiben offen. Bei einer genauer beschriebenen Variante kann ein ausdrücklich zugeordnetes Einzelziel hinzukommen.
-2. Bei einer Kraftübung stehen die für diese Variante charakteristischen Zielbereiche zuerst. Eine zusätzliche Beteiligung wird nur vorbelegt, wenn ihre Grundlage und ihr Bezug beschrieben werden können. Wer selbst nur den beteiligten Bereich kennt, lässt die Rolle offen. Denkbare Stabilisatoren werden nicht pauschal markiert.
+2. Bei einer Kraftübung stehen die typischen Beiträge zur Hauptaufgabe zuerst. Ein persönlicher Fokus setzt eine eigene Wahl voraus. Eine zusätzliche Beteiligung wird nur vorbelegt, wenn ihre Grundlage und ihr Bezug beschrieben werden können. Wer selbst nur den beteiligten Bereich kennt, lässt die Rolle offen. Denkbare Stabilisatoren werden nicht pauschal markiert.
 3. Bei Sprint, Spielsport oder einer komplexen Routine kann das Profil nur Aktivität, Bewegungen und Messgrößen enthalten. Eine Liste aller möglicherweise beteiligten Muskeln würde die Frage „Wann habe ich gezielt trainiert?“ entwerten.
 4. Eine Suche nach einem fehlenden Einzelmuskel erlaubt, ihn bei Bedarf selbst anzulegen oder eine geprüfte Zuordnung vorzuschlagen. Eigene Ergänzungen bleiben persönlich. Niemand muss auf einen vollständigen anatomischen Katalog warten.
 
@@ -141,7 +141,7 @@ Eine Ausführung kann mehrere Handlungen umfassen. Innerhalb einer Handlung kön
 
 ### Wie gebe ich die Verbindung an, ohne eine Matrix auszufüllen?
 
-- **Einfach.** „Ziehen“ auswählen und direkt darunter „Beteiligung hinzufügen → Bizeps → unterstützend“. Der Bezug ist durch die Stelle der Eingabe klar. Umgekehrt geht „Bizeps → unterstützt bei → Ziehen“. Beide Wege erzeugen dieselbe Aussage.
+- **Einfach.** „Ziehen“ auswählen und direkt darunter „Beteiligung hinzufügen → Bizeps → unterstützend“. Der Bezug ist durch die Stelle der Eingabe klar. Umgekehrt geht „Bizeps → unterstützt bei → Ziehen“. Beide Wege erzeugen dieselbe Aussage. „Unterstützt“ beschreibt hier eine Beteiligung und lässt den persönlichen Fokus offen.
 - **Noch offen.** Werden „Ziehen“ und „Bizeps“ an der gesamten Übung getrennt hinzugefügt, bleibt es bei zwei allgemeinen Angaben. Die Vorschau bietet „Dem Ziehen zuordnen“ an. Das ist freiwillig.
 - **Kombiniert.** Bei „Kniebeuge und Drücken“ ordnet man einen Bereich wahlweise der Kniebeuge, dem Drücken oder der ganzen Übung zu. Wer den Bereich an der ganzen Übung belässt, bekommt keinen Treffer für eine bestimmte Teilbewegung. Ein gemeinsamer Satz bleibt auch bei zwei Handlungen ein Satz.
 - **Explizite Abweichung.** Wählt man „heute nur Kniebeuge“, entfallen die ans Drücken gebundenen Rollen für diesen Abschnitt. Aus dem Gesamtprofil stammende, jetzt unklare Zuordnungen werden zur Prüfung angezeigt und bis zur Klärung nicht als Treffer verwendet. Der vorherige vollständige Satz und die gespeicherte Übung bleiben erhalten.

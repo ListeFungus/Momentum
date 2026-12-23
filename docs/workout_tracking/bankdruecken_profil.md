@@ -1,6 +1,6 @@
 # Bankdrücken vom Namen bis zur einzelnen Muskelaufgabe
 
-**Fachentwurf 0.6 · Ein vollständiges Arbeitsbeispiel für die drei Schritte**
+**Fachentwurf 0.7 · Kurze Standardkarte und freiwillige Vertiefung**
 
 [1 · Übungsprofil](uebungsprofil.md) · [2 · Muskelbeteiligung](muskelbeteiligung.md) · [3 · Übungen und Varianten](uebungen_und_varianten.md) · [Forschung zu den einzelnen Merkmalen](bankdruecken_fachquellen.md)
 
@@ -10,15 +10,36 @@
 >
 > Flachbank · Langhantel · beide Arme gleichzeitig
 >
-> **Wofür zählt das?** Horizontal drücken. Brust als Ziel. Trizeps arbeitet mit.
+> **Horizontal drücken**  Brust · vordere Schulter · Trizeps
 >
-> **Weitere Angaben** Vordere Schulter allgemein beteiligt. Beim Hochdrücken strecken sich die Ellenbogen.
+> **Fokus hinzufügen**     **Ausführung ändern**     **Warum diese Muskeln?**
 >
-> **Anpassen** Gerät, Bank, Arme, Griff, Bewegungsweg oder Ziel ändern.
+> **Übernehmen**
 
-Die kurze Ansicht reicht zum Übernehmen. Über „Wofür zählt das?“ erhält die Person die genaue Begründung zu jeder Aussage. Wer über die Bewegungssuche „horizontal drücken“ kommt, landet beim selben Profil wie jemand, der über „Brust“ oder den Übungsnamen kommt. Die Suche nach „Trizeps gezielt“ ist enger und findet dieses Ausgangsprofil nicht.
+Auf der [Standardkarte](uebungsbaukasten.md) gehören alle drei Muskelgruppen zum Drücken. Die App hat noch keinen Fokus gesetzt. „Trizeps an der Hauptaufgabe beteiligt“ findet diese Ausführung nach Bestätigung. „Trizeps als Fokus“ braucht eine entsprechende Angabe. Wer nur trainieren möchte, ist mit der Karte fertig.
 
-### Profil A · Was bereits beschrieben ist
+### Warum steht dort Brust, obwohl ich die Hände nach oben drücke?
+
+Stell dir die Bewegung zuerst im Stehen vor. Die Oberarme stehen seitlich ab, die Ellenbogen sind gebeugt. Du drückst etwas vor der Brust nach vorne. Dabei bewegen sich die Oberarme aus ihrer seitlichen Position vor den Brustkorb. Dieselbe Bewegung sieht im Liegen wie ein Drücken nach oben aus. Für „horizontal drücken“ zählt die Richtung relativ zum Oberkörper.
+
+| Was du an der typischen Flachbankform sehen kannst | Was fachlich dahintersteckt | Was die Karte anzeigt |
+|---|---|---|
+| Die Oberarme kommen von außen vor die Brust. Bei einer Stange bleibt der Handabstand dabei gleich. | Diese Komponente heißt horizontale Adduktion im Schultergelenk. Großer Brustmuskel und vorderer Deltamuskel können dazu beitragen. Je nach Bahn ist auch Schulterbeugung beteiligt. | Brust und vordere Schulter |
+| Die Ellenbogen werden beim Wegdrücken der Last gerader. | Der Trizeps streckt das Ellenbogengelenk gegen den Widerstand. | Trizeps |
+
+Der Name „Adduktion“ beschreibt eine Bewegung des Oberarms. Der Brustmuskel ist eine der Strukturen, die diese Bewegung erzeugen können. Niemand muss den Begriff kennen, um Bankdrücken anzulegen. Siehe die [Beschreibung der Gelenkaktionen](https://pmc.ncbi.nlm.nih.gov/articles/PMC7449336/) und die [Untersuchung zu Griffbreite und Gelenkmomenten](https://pubmed.ncbi.nlm.nih.gov/33555823/).
+
+### Was ändert ein enger Griff?
+
+Der Abstand der Hände ändert die Mechanik. In der [Untersuchung von Mausehund und Kollegen](https://pubmed.ncbi.nlm.nih.gov/33555823/) stieg bei engerem Griff unter anderem das Moment am Ellenbogen. Auch am Schlüsselbeinanteil des großen Brustmuskels wurden höhere elektrische Signale gemessen. Eine einfache Rechnung „mehr Trizeps, entsprechend weniger Brust“ wäre daraus nicht ableitbar. Die [weiteren Befunde](bankdruecken_fachquellen.md) zeigen Unterschiede zwischen Studien.
+
+**Für die Bedienung** reicht ein optionales Merkmal „eng“. Es dient dem Wiederfinden der Variante. Ein zusätzlicher Fokus „Trizeps“ hilft bei der gezielten Suche. Keiner dieser Einträge entfernt die Brust. Es gibt im Baukasten keine Griffbreite, bei der Bankdrücken automatisch zur Trizepsisolation wird. Erst eine andere beschriebene Aufgabe, etwa aktives Ellenbogenstrecken bei weitgehend festem Oberarm, rechtfertigt den Wechsel des Bewegungsvorschlags.
+
+### Was bleibt von den bisherigen Beispielen?
+
+Die folgenden Profile A und B sowie die sieben Änderungen sind **persönliche Detailbeispiele aus 0.6**. Person A hatte ausdrücklich die Brust als Ziel und den Trizeps nur als mitbeteiligt gewählt. Die historischen Angaben bleiben so erhalten. Ein neu ausgewähltes Standardprofil aus 0.7 hat einen offenen Fokus und eine bekannte typische Rolle für alle drei Muskelgruppen. Ein alter Eintrag ohne Phasenbezug bekommt diesen dabei nicht rückwirkend.
+
+### Profil A · Persönliche Auswahl mit Brustfokus
 
 Grundlage ist [Fall A aus dem bisherigen Konzept](klassifizierungsbeispiele.md). Das Beispiel hier beschreibt die gewählte Grundform vor einer persönlichen Änderung. Die gleichzeitige beidarmige Ausführung ist für diesen Durchlauf ausdrücklich gewählt. Die Muskelbezüge bleiben auf der ursprünglich beschriebenen Genauigkeit.
 

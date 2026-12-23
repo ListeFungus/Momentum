@@ -1,6 +1,8 @@
 # Wie eine Muskelbeteiligung zustande kommt
 
-**Fachentwurf 0.6 · Schritt 2 von 3**
+**Fachentwurf 0.7 · Schritt 2 von 3**
+
+Im [Übungsbaukasten](uebungsbaukasten.md) sieht man zuerst die typische Beteiligung an der Hauptaufgabe und gegebenenfalls zusätzliche Aufgaben. Die [Ableitungsregeln](muskelaufgaben.md) erklären, wie das zustande kommt. Dieses Kapitel beschreibt die freiwilligen Präzisierungen. „Nur mitbeteiligt“ ist eine ausdrückliche persönliche Angabe zum Schwerpunkt. Eine Begleitaufgabe beim Heben legt diesen Schwerpunkt genauso wenig fest wie ein Bewegungsbeitrag beim Drücken.
 
 [1 · Übungsprofil](uebungsprofil.md) · [3 · Übungen und Varianten](uebungen_und_varianten.md) · [Bankdrücken im Detail](bankdruecken_profil.md) · [Anatomische Systematik](anatomie_und_bewegung.md)
 
@@ -12,7 +14,8 @@ Eine Person kann den Trizeps beim Bankdrücken bewusst ansprechen. Eine andere P
 |---|---|---|
 | Welche Struktur ist gemeint? | Oberarm, Ellenbogenstrecker, Trizeps, langer Kopf | Ob alle feineren Strukturen gezielt angesprochen wurden |
 | Bei welcher Handlung? | Rechte Druckbewegung, beim Hochdrücken | Eine Rolle während des Absenkens oder auf der Gegenseite |
-| Welche Bedeutung hatte die Struktur? | Gezielt, nur mitbeteiligt, Schwerpunkt offen | Wie viel Kraft der Muskel erzeugte |
+| Welche Aufgabe der Übung ist gemeint? | Hauptaufgabe oder Begleitaufgabe, bei Unsicherheit offen | Wie anstrengend die Aufgabe war |
+| Was war mein Fokus? | Gezielt, ausdrücklich nur mitbeteiligt, Schwerpunkt offen | Wie viel Kraft der Muskel erzeugte |
 | Welche mechanische Aufgabe ist beschrieben? | Antreiben, bremsen, halten, stabilisieren, unterstützen ohne nähere Angabe, Funktion offen | Persönliche Priorität oder physiologische Wirkung |
 | Wogegen oder in welche Richtung? | Ellenbogen strecken, Beugung bremsen, Rotation entgegenwirken | Tatsächlich gemessene Bewegung im Gelenk |
 | Welche Muskelarbeitsform ist angegeben? | Konzentrisch, exzentrisch, isometrisch, gemischt über mehrere Phasen, offen | Ob diese Arbeitsform bewusst betont wurde |
@@ -27,14 +30,14 @@ Eine Person kann den Trizeps beim Bankdrücken bewusst ansprechen. Eine andere P
 |---|---|---|
 | „Brust als Ziel“ | Brustmuskulatur gezielt bei der ausgewählten Tätigkeit | Welcher Anteil, welche Funktion und Arbeitsform |
 | „Trizeps beteiligt“ | Triceps brachii im gewählten Oberarmkontext beteiligt | Schwerpunkt und Aufgabe |
-| „Trizeps nur unterstützend“ | Nur mitbeteiligt, unterstützt ohne nähere Funktion | Konkrete Gelenkaktion und Arbeitsform |
+| „Trizeps nur mitbeteiligt, kein Fokus“ | Beteiligung ohne persönlichen Schwerpunkt, Funktion offen | Konkrete Gelenkaktion und Arbeitsform |
 | „Trizeps streckt beim Hochdrücken“ | Bewegend bei der Ellenbogenstreckung in dieser Phase | Ob der Trizeps persönliches Ziel ist |
 | „Trizeps bremst beim Absenken“ | Bremsend bezogen auf die beschriebene Bewegung | Ob die Person die exzentrische Phase methodisch betont |
 | „Rumpf stabilisiert“ | Stabilisierende Aufgabe | Schwerpunkt und Gegenrichtung |
 | „Rumpf gezielt gegen Rechtsdrehung“ | Ziel, stabilisierend, gegen Rotation nach rechts | Konkrete Anteile der Bauchmuskulatur |
 | „Wade gedehnt“ | Dehnen mit Wadenmuskulatur als Ziel | Eigene Kraftarbeit, Kopf, Seite und passive oder aktive Ausführung |
 
-„Unterstützt“ ist in natürlicher Sprache mehrdeutig. In der reinen Funktionsauswahl ist „unterstützend“ eine Aufgabe mit unbekanntem genauen Beitrag. In der älteren Schnellauswahl „unterstützt bei“ zeigt die Vorschau zusätzlich die dort vorgeschlagene Nebenrolle an. Als direkter Kurzbefehl „nur unterstützend“ meint es eine Nebenbeteiligung. Wer „hilft beim Stabilisieren“ an einer ausdrücklich gewählten Zielstruktur ergänzt, präzisiert die Aufgabe. Die App darf den bestätigten Schwerpunkt dabei nicht löschen. Bei widersprüchlichem Freitext wird die gewünschte Bedeutung angeboten, nicht still übernommen.
+„Hilfsmuskel“ oder „unterstützt“ lässt den genauen Beitrag und den persönlichen Schwerpunkt offen. Nur eine ausdrücklich gewählte Angabe wie „nur mitbeteiligt, kein Fokus“ legt die Priorität fest. Früher ausdrücklich bestätigte Angaben bleiben bestehen. Wer „hilft beim Stabilisieren“ an einer ausdrücklich gewählten Zielstruktur ergänzt, präzisiert die Aufgabe. Die App darf den bestätigten Schwerpunkt dabei nicht löschen. Bei widersprüchlichem Freitext wird die gewünschte Bedeutung angeboten, nicht still übernommen.
 
 ## 2. Mechanische Aufgaben mit Gegenbeispielen
 
@@ -44,7 +47,7 @@ Eine Person kann den Trizeps beim Bankdrücken bewusst ansprechen. Eine andere P
 | **Bremsend** | Die Struktur soll eine tatsächlich stattfindende Bewegung kontrollieren oder abbremsen. | Die beobachtete Kniebeugung beim Absteigen kann mit bremsenden Kniestreckern verbunden sein. Die Richtung der Bewegung benennt nicht den Antrieb. |
 | **Haltend** | Eine definierte Position oder Last wird aktiv gehalten. | Ein gestreckter Arm auf einer Ablage belegt nur eine Position. |
 | **Stabilisierend** | Eine unerwünschte Bewegung oder ein Verlust der Führung soll begrenzt werden. Die Gegenrichtung ist nur bei Kenntnis zu ergänzen. | Das Schulterblatt darf über den Brustkorb gleiten und gleichzeitig gegen Abheben stabilisiert werden. |
-| **Unterstützend, Funktion offen** | Die Person hat ausdrücklich eine unterstützende Funktion angegeben, ohne den genauen Beitrag zu benennen. | Ein allgemeiner Hinweis „Schulter hilft mit“ berechtigt zu keiner Rotationsrichtung. |
+| **Unterstützend, Funktion offen** | Die Person hat ausdrücklich eine unterstützende Funktion angegeben, ohne den genauen Beitrag zu benennen. | Ein allgemeiner Hinweis „Schulter hilft mit“ berechtigt zu keiner Rotationsrichtung oder persönlichen Gewichtung. |
 | **Funktion offen** | Die Struktur ist als Ziel oder Beteiligung genannt, eine Funktion wurde nicht festgelegt. | Eine leere Funktionsangabe bedeutet weder inaktiv noch belastungsfrei. |
 
 **Halten und Stabilisieren.** Beim einarmigen Tragen kann die Hand eine Last halten, während der Rumpf gezielt gegen Seitneigung stabilisiert. Eine Struktur kann auch beide Aufgaben haben. Beide Begriffe werden nur dann gemeinsam hinterlegt, wenn beide Aussagen begründet sind. Die Angabe „Haltegriff“ erzeugt keine beliebige Antirotation.
@@ -65,9 +68,9 @@ Die [Ultraschalluntersuchung des Tibialis anterior](https://pubmed.ncbi.nlm.nih.
 |---|---|---|
 | Anatomieatlas | „Kann diese Funktion übernehmen“ | Keine Beteiligung allein aus dem Atlas |
 | Fachquelle zu Varianten | „In dieser Untersuchung beobachtet“, mit untersuchter Ausführung und Messgröße | Keine persönliche Messung und kein automatisches Ziel |
-| Bibliotheksvorschlag | „Typischerweise berücksichtigt“, sofern die beschriebene Variante passt | Noch offen, bis die Person die Fassung übernimmt und die betreffende Aufgabe bestätigt |
+| Bibliotheksvorschlag | „Typischerweise berücksichtigt“, sofern die beschriebene Variante passt | Das Sichern der Vorlage allein erzeugt keine Historie. Die Bestätigung der tatsächlichen Ausführung übernimmt die passenden typischen Aufgaben zusammen. |
 | Übernommenes Profil | Vorbelegungen und Quellen einsehbar | Gilt für bestätigte Ausführungen im passenden Geltungsbereich mit Kennzeichnung „aus Profil“ |
-| Persönliche Festlegung | „Mein Schwerpunkt“ oder „meine übliche Ausführung“ | Nur bei passender Aufgabe. Für „selbst zum Ziel erklärt“ von einer übernommenen Profilannahme unterscheidbar |
+| Persönliche Festlegung | „Mein Schwerpunkt“ oder „meine übliche Ausführung“ | Bei passender Aufgabe. Ein persönlicher Fokus wird bewusst gewählt oder aus dem eigenen Profil übernommen. Die Standardvorlage setzt keinen Fokus. |
 | Konkrete Änderung | Nur für die gewählte Ausführung, solange nicht bewusst als Profil gespeichert | Ersetzt oder ergänzt genau die betroffene Aussage. Frühere Bestätigungen bleiben bestehen. |
 | Beobachtung oder Messung | Hinweis auf Methode und Bezug | Nur die tatsächlich beobachtete oder gemessene Eigenschaft. Ein Ellenbogenwinkel belegt keinen bestimmten Trizepsanteil. |
 

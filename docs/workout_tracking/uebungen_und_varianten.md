@@ -1,6 +1,8 @@
 # Wann bleibt es dieselbe Übung?
 
-**Fachentwurf 0.6 · Schritt 3 von 3**
+**Fachentwurf 0.7 · Schritt 3 von 3**
+
+Im [Übungsbaukasten](uebungsbaukasten.md) lassen sich übliche Formen direkt wählen. Für „Enges Bankdrücken“ genügt eine auffindbare Variante mit dem freiwilligen Merkmal „eng“. Eine Person kann sie eigenständig benennen und zusätzlich einen Fokus speichern. Der Griff erzeugt keine andere Hauptaufgabe und setzt keinen Fokus.
 
 [1 · Übungsprofil](uebungsprofil.md) · [2 · Muskelbeteiligung](muskelbeteiligung.md) · [Bankdrücken im Detail](bankdruecken_profil.md) · [Bezug zum Kraftkurs](bewegungsmuster_kraftkurs.md)
 
@@ -109,7 +111,8 @@ Eine Berichtigung der Herkunft ist keine automatische Korrektur einer früheren 
 | Habe ich dynamisch rechts allein gedrückt? | Dynamische Druckhandlung mit genau einem gleichzeitig drückenden rechten Arm | Ob die linke Hand frei war oder hielt, sofern das nicht Teil der Frage ist |
 | War die Brust Ziel beim Drücken? | Zielzuordnung zur betreffenden Druckhandlung und Tätigkeit | Griff und Gerät. Eine alleinige Brustdehnung erfüllt eine Kraftfrage nicht. |
 | Habe ich die gleiche Bankdrücktechnik verwendet? | Genauso eng bezeichnete Technikmerkmale wie Haltung, Führung, Armfolge und Weg | Last, persönlich gewählter Schwerpunkt |
-| Welche Last habe ich unter gleichen Bankdrückbedingungen bewegt? | Übung, Gerät und Führung, Banklage, Arbeitsarme und Hilfen, Griff, Weg, Bewegungsart und gleicher Messbezug. Bei strengerer Frage zusätzlich die ausdrücklich verglichenen Technikdetails. | Name des Profils, Kursstufe, persönliches Ziel |
+| Welche Lasten habe ich bei dieser Bankdrückform bewegt? | Übung, Gerät, Banklage, Arbeitsarme und gleicher Messbezug. Bekannte abweichende Hilfen und Teilwege kenntlich machen. | Name, persönliches Ziel. Die Übersicht setzt keine erfasste Griffweite voraus. |
+| Habe ich bei ausdrücklich gleicher Griffweite verglichen? | Übereinstimmende Griffangabe in der gefragten Genauigkeit. Bei einem Vergleich in Zentimetern zusätzlich gleiche Messpunkte. | Persönlicher Fokus. Fehlt die Griffangabe, bleibt nur diese enge Frage offen. |
 | War der Weg im Ellenbogen gleich? | Derselbe Gelenkbezug, Start- und Endstellung sowie vergleichbare Art der Bestimmung | Name der Übung. Gleicher Hantelweg allein reicht nicht. |
 
 **Direkt passend** heißt, dass alle für die Frage nötigen Angaben im gewählten Detaillierungsgrad zusammenpassen. Das belegt keine identische körperliche Beanspruchung. **Getrennt zeigen** gilt bei einem bekannten relevanten Unterschied. **Offen** gilt, wenn eine erforderliche Angabe für eine Entscheidung fehlt. Ist gleichzeitig ein Unterschied bekannt, genügt dieser bereits zur Trennung. Weitere unbekannte Angaben dürfen sichtbar bleiben.
@@ -124,7 +127,7 @@ Bei einem Wechsel von Langhantel auf zwei Kurzhanteln reicht im Normalfall eine 
 
 > **Weiterhin Bankdrücken** · Flachbank, beide Arme gleichzeitig
 >
-> **Geändert** · Zwei unabhängig geführte Hanteln. Die bisherige Griffweite an der Stange entfällt.
+> **Geändert** · Zwei unabhängig geführte Hanteln. Eine eventuell hinterlegte Griffmarkierung an der Stange entfällt.
 >
 > **Vergleich** · Horizontal gedrückt wie bisher. Last bei Kurzhanteln getrennt anzeigen.
 >

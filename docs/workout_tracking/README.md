@@ -9,7 +9,11 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-Der **Fachentwurf 0.6** vertieft die ersten drei Schritte der Übungsklassifizierung. Für einen konkreten Einstieg eignet sich [Bankdrücken mit sieben Änderungen und sechs Gegenproben](bankdruecken_profil.md). Der [wissenschaftliche Anhang](bankdruecken_fachquellen.md) trennt Studienbefunde von Produktentscheidungen.
+**Aktueller Einstieg · Entwurf 0.7.** Im [Übungsbaukasten](uebungsbaukasten.md) lassen sich Bankdrücken und Kreuzheben anhand der Alltagssprache durchspielen. Die [Ableitungsregeln](muskelaufgaben.md) trennen Hauptaufgabe, Begleitaufgabe und freiwilligen Fokus. Die [Gegenprüfung](baukasten_pruefung.md) dokumentiert Grenzfälle und Quellen.
+
+Die frühere Grundannahme „Brust vorgewählt, Trizeps nur mitbeteiligt“ ist für neue Standardprofile aufgehoben. Die Auswahl der Griffbreite ist freiwillig. Die persönlichen Fälle A und B unter [Bankdrücken](bankdruecken_profil.md) bleiben als Detailbeispiele erhalten. [Studien zum Bankdrücken](bankdruecken_fachquellen.md) erklären die Grenzen möglicher Wirkungsangaben.
+
+Die drei fachlichen Vertiefungen aus 0.6 sind entsprechend überarbeitet.
 
 1. Das [Übungsprofil](uebungsprofil.md) erklärt, welche Angaben schon mit einem Namen möglich sind und wie eine präzise Zuordnung entsteht.
 2. Der Abschnitt [Muskelbeteiligung](muskelbeteiligung.md) unterscheidet persönlichen Schwerpunkt, mechanische Aufgabe, Arbeitsform und Herkunft.

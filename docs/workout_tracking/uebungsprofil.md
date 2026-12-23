@@ -1,6 +1,8 @@
 # Wie Momentum eine Übung beschreibt
 
-**Fachentwurf 0.6 · Schritt 1 von 3 · Übungsklassifizierung**
+**Fachentwurf 0.7 · Schritt 1 von 3 · Übungsklassifizierung**
+
+Der [geführte Übungsbaukasten](uebungsbaukasten.md) zeigt den kurzen Bedienweg. Dieses Kapitel ist die ausführliche Beschreibung der Angaben, die dahinter möglich sind.
 
 [2 · Muskelbeteiligung](muskelbeteiligung.md) · [3 · Übungen und Varianten](uebungen_und_varianten.md) · [Beispiel Bankdrücken](bankdruecken_profil.md) · [Fachquellen](bankdruecken_fachquellen.md)
 
@@ -14,15 +16,13 @@ Wer „Bankdrücken“ auswählt, kann sofort bei der groben Bewegung bleiben. W
 >
 > **Bewegung**  Horizontal drücken
 >
-> **Dein Schwerpunkt**  Brust
+> **Beim Drücken**  Brust · vordere Schulter · Trizeps
 >
-> **Weitere Beteiligung**  Trizeps beim Drücken · vordere Schulter allgemein
+> **Fokus hinzufügen**     **Ausführung ändern**     **Warum diese Muskeln?**
 >
-> **Genauer ansehen**  Schulter und Ellenbogen · Bewegungsweg · Warum diese Zuordnung?
->
-> **Ändern**  Nur diese Ausführung · Als Variante sichern
+> **Übernehmen**
 
-Diese Vorschau zeigt eine konkrete Auswahl. Bei einem eigenen Eintrag nur mit Namen bleiben weitere Felder leer. Die Darstellung bedeutet keine Messung der tatsächlichen Muskelaktivität.
+Die drei typischen Beteiligungen kommen aus der gewählten Druckvorlage. Die Person kann einen Fokus wählen oder die Karte direkt übernehmen. Bei einem eigenen Eintrag nur mit Namen bleiben weitere Felder leer. Die Darstellung bedeutet keine Messung der tatsächlichen Muskelaktivität.
 
 **Drei Fragen werden getrennt beantwortet.**
 
@@ -120,7 +120,7 @@ Ein engerer Blick auf einen Muskel oder ein zusätzlich gewähltes Ziel ändert 
 ### Weg A · Aus der Bibliothek
 
 1. **„Bankdrücken“ suchen.** Die Treffer zeigen die Bewegung und die entscheidenden Unterschiede. „Flach · Langhantel“, „Schräg · Kurzhanteln“ und „Bodendrücken · verwandte Übung“ sind unterscheidbar. Ein identischer Alias vervielfacht den Treffer nicht.
-2. **Variante wählen.** Die kompakte Beschreibung nennt die vorbelegten Merkmale. „Wofür zählt das?“ öffnet Ziele und weitere Beteiligungen. Über „Warum?“ erscheint der Bezug bis zur konkreten Handlung. Künftige Ausführungen derselben bestätigten Fassung benötigen keine erneute Auswahl jeder Muskelrolle.
+2. **Variante wählen.** Die kompakte Beschreibung nennt die vorbelegten Merkmale. „Warum diese Muskeln?“ zeigt die jeweilige Aufgabe und ihren Zusammenhang mit der Bewegung. „Fokus hinzufügen“ bleibt freiwillig. Künftige Ausführungen derselben bestätigten Fassung benötigen keine erneute Auswahl jeder Muskelrolle.
 3. **Abweichung beschreiben.** Bei „heute nur ein Arm“ fragt die App nach der Seite, wenn sie für die gewünschte Aussage nötig ist. Die bisherige Gleichzeitigkeit entfällt sofort. Die nicht mehr passende zweite Druckseite wird nicht übernommen.
 4. **Prüfen und übernehmen.** Vorher „beide Arme gleichzeitig“, jetzt „einarmig rechts“. Die linke Hand bleibt offen, bis ihre Aufgabe beschrieben ist. „Nur hier“ ist die Voreinstellung. „Als Variante sichern“ erzeugt auf Wunsch einen eigenen wiederverwendbaren Eintrag.
 5. **Zurücknehmen.** Vor Bestätigung stellt „Änderung zurücknehmen“ den vorherigen Entwurf samt vorheriger Zuordnungen wieder her. Eine bereits bestätigte Ausführung wird gezielt korrigiert, wie in den [Variantenregeln](uebungen_und_varianten.md) beschrieben.

@@ -9,7 +9,9 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.12.** [Schritt 5 zu Gelenkpositionen](gelenkpositionen.md) zeigt den Weg von „Knie gebeugt“ bis zu kombinierten Stellungen. Der [Stellungskatalog](gelenkpositionen_katalog.md) knüpft an alle bisherigen Gelenkbezüge an. [Winkel, Tests und Gegenproben](gelenkpositionen_pruefung.md) beschreiben die Grenzen von Vergleichen. Schritt 6 zu positionsabhängigen Muskelfunktionen ist noch offen.
+**Aktueller Einstieg · Entwurf 0.13.** [Schritt 6 zu Muskelfunktionen an der Hüfte](hueftfunktionen.md) verbindet Muskelwahl, Stellung und Aufgabe für die Sportansicht und die spätere Fachansicht. Die [Übersicht nach sechs Richtungen](hueftfunktionen_pruefung.md) führt zu 23 Profilen und 18 Gegenproben. Die Hüfte dient als Pilot. Weitere Regionen bleiben offen.
+
+**Gelenkpositionen · Entwurf 0.12.** [Schritt 5 zu Gelenkpositionen](gelenkpositionen.md) zeigt den Weg von „Knie gebeugt“ bis zu kombinierten Stellungen. Der [Stellungskatalog](gelenkpositionen_katalog.md) knüpft an alle bisherigen Gelenkbezüge an. [Winkel, Tests und Gegenproben](gelenkpositionen_pruefung.md) beschreiben die Grenzen von Vergleichen.
 
 **Gelenke und Bewegungsrichtungen · Entwurf 0.11.** Die [Gelenke und anatomischen Bewegungsrichtungen](gelenke.md) ergänzen die Schritte 3 und 4. Für den Breitensport genügt eine kurze Angabe wie „Hüfte strecken“. Die [spätere Fachansicht](gelenke_fachansicht.md) beginnt beim Zielmuskel. Beide Zugänge teilen sich den Katalog und die [fachlichen Gegenproben](gelenke_pruefung.md).
 

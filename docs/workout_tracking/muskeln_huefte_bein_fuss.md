@@ -16,6 +16,8 @@ Die Nummern in der letzten Spalte folgen der [Terminologia Anatomica, zweite Aus
 
 ## 1. Hüfte, Leiste und Gesäß
 
+Im [Entwurf zu den Hüftfunktionen](hueftfunktionen.md) sind die Muskeln auch nach möglichen Aufgaben zugänglich. Der [Iliocapsularis an der vorderen Gelenkkapsel](huefte_vorn_innen.md#6-ergänzung-an-der-vorderen-gelenkkapsel) kommt als eigener Begriff aus der Fachliteratur hinzu. Der [Abgleich](hueftfunktionen_pruefung.md) hält ihn getrennt von der ursprünglichen TA2-Zählung.
+
 ### Vordere Hüfte und Lendenregion · K09
 
 | Bezeichnung | Fachbegriff | Zugehörigkeit oder Suchname | TA2 |

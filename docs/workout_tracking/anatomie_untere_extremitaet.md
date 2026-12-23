@@ -1,5 +1,7 @@
 # Hüfte, Bein und Fuß
 
+[Hüftmuskeln nach ihrer Funktion](hueftfunktionen.md) · [Vergleich der sechs Richtungen](hueftfunktionen_pruefung.md)
+
 [Muskelverzeichnis von der Hüfte bis zu den Zehen](muskeln_huefte_bein_fuss.md) · [Beckenboden](muskeln_rumpf.md#5-beckenboden-und-dammregion)
 
 [Übersicht](anatomie_und_bewegung.md) · [Körperauswahl K09 bis K16](klassifikationskatalog.md#4-körperauswahl) · [Heben und Beugen im Kraftkurs](bewegungsmuster_kraftkurs.md#heben-und-beugen)
@@ -17,11 +19,11 @@ Am freien Bein bewegt sich der Oberschenkel gegenüber dem Becken. Am Standbein 
 | Muskelgruppe | Muskel und Anteil | Mögliche Aufgabe |
 |---|---|---|
 | Hüftbeuger | Iliopsoas mit **Psoas major** und **Iliacus** | Beide beugen die Hüfte. Bei festem Bein können sie den Rumpf dem Oberschenkel annähern. |
-| Seitliche Hüftmuskulatur | **Tensor fasciae latae** | Hüfte beugen, Bein abspreizen und nach innen drehen. Über den Tractus iliotibialis an der Stabilisierung des Knies beteiligt. |
-| Gesäßmuskulatur | **Gluteus maximus**, großer Gesäßmuskel | Hüfte strecken und nach außen drehen. Obere Fasern können beim Abspreizen helfen, untere beim Heranführen. |
-| Gesäßmuskulatur | **Gluteus medius**, mittlerer Gesäßmuskel | Bein abspreizen und Becken führen. Vordere Fasern unterstützen Beugung und Innenrotation, hintere die Streckung und bei gestreckter Hüfte die Außenrotation. |
+| Seitliche Hüftmuskulatur | **Tensor fasciae latae** | Hüfte beugen und beim Abspreizen helfen. Je nach Faserbereich und Stellung ist Innenrotation möglich. Die Verbindung zum Knie über den Tractus iliotibialis lässt die konkrete Knieaufgabe offen. |
+| Gesäßmuskulatur | **Gluteus maximus**, großer Gesäßmuskel | Hüfte strecken und nahe der Neutralstellung nach außen drehen. Je nach Faserbereich sind Abspreizen oder Heranführen möglich. In stärkerer Beugung können sich die Drehwirkungen einzelner Bereiche unterscheiden. |
+| Gesäßmuskulatur | **Gluteus medius**, mittlerer Gesäßmuskel | Bein abspreizen und Becken führen. Vordere Bereiche können die Innenrotation unterstützen, hintere die Streckung und bei neutraler Hüfte die Außenrotation. Die [Drehwirkung](huefte_gesaess.md) hängt von der Stellung ab. Eine feste Beugeaufgabe vorn bleibt offen. |
 | Gesäßmuskulatur | **Gluteus minimus**, kleiner Gesäßmuskel | Bein abspreizen und Becken stabilisieren. Vordere Fasern unterstützen die Innenrotation. |
-| Tiefe Hüftrotatoren | **Piriformis**, **Obturator internus**, **Gemellus superior** und **Gemellus inferior** | Bei gestreckter Hüfte den Oberschenkel nach außen drehen. Bei gebeugter Hüfte können sie das Abspreizen unterstützen. |
+| Tiefe Hüftrotatoren | **Piriformis**, **Obturator internus**, **Gemellus superior** und **Gemellus inferior** | Nahe der Neutralstellung den Oberschenkel nach außen drehen. Bei gebeugter Hüfte können sie das Abspreizen unterstützen. Für den [Piriformis](huefte_tief.md) ist bei starker Beugung auch Innenrotation beschrieben. |
 | Weitere Außenrotatoren | **Quadratus femoris** und **Obturator externus** | Beide können den Oberschenkel nach außen drehen. Der Obturator externus ist auch über die Innenseite des Oberschenkels erreichbar. |
 
 Die [Übersicht zu Hüft- und Oberschenkelmuskeln](https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles) beschreibt die Faserverläufe und Aufgaben. „Oben“ und „unten“ beim großen Gesäßmuskel bezeichnen Faserbereiche desselben Muskels. Die Angabe „Gesäß“ allein lässt diese Unterteilung offen. Die Drehwirkung einzelner Bereiche kann sich mit der Hüftbeugung ändern, wie [Delp und Kollegen an Präparaten und im Modell](https://pubmed.ncbi.nlm.nih.gov/10327003/) zeigen. Aus der Tiefe einer Kniebeuge lässt sich deshalb kein fester Anteil der Muskelarbeit ableiten.
@@ -41,7 +43,7 @@ Die [anatomische Nomenklatur, Einträge 2610 bis 2642](https://cdn.dal.ca/conten
 | Hinten · Hamstrings | **Biceps femoris**, langer und kurzer Kopf (Caput longum und Caput breve) | Beide beugen das Knie und drehen den Unterschenkel bei gebeugtem Knie nach außen. Nur der lange Kopf streckt auch die Hüfte. |
 | Hinten · Hamstrings | **Semitendinosus** und **Semimembranosus** | Hüfte strecken, Knie beugen und bei gebeugtem Knie den Unterschenkel nach innen drehen. |
 | Innen · Adduktoren | **Pectineus**, **Adductor longus** und **Adductor brevis** | Oberschenkel heranführen und je nach Ausgangsstellung die Hüftbeugung unterstützen. |
-| Innen · Adduktoren | **Adductor magnus** mit Pars adductoria und Pars ischiocondylaris | Der Adduktorenteil führt den Oberschenkel heran und kann die Beugung unterstützen. Der vom Sitzbein kommende Anteil unterstützt die Hüftstreckung. Beide enden am Oberschenkel. |
+| Innen · Adduktoren | **Adductor magnus** mit Pars adductoria und Pars ischiocondylaris | Oberschenkel heranführen. Der Sitzbeinanteil und Teile des vorderen Fächers können [die Hüfte strecken](huefte_vorn_innen.md). Einzelne Fasern können die Beugung unterstützen. Beide Hauptanteile enden am Oberschenkel. |
 | Innen · Adduktoren | **Gracilis** | Oberschenkel heranführen, Knie beugen und bei gebeugtem Knie den Unterschenkel nach innen drehen. |
 
 Für die Rotation am Knie ist hier der Unterschenkel relativ zum Oberschenkel gemeint. Bei festem Unterschenkel entspricht die Außenrotation des Oberschenkels gegenüber dem Unterschenkel in diesem Bezug einer relativen Innenrotation des Unterschenkels. Der Filter behält zusätzlich bei, welches Segment sich tatsächlich bewegte. Eine nach außen gerichtete Fußspitze belegt diese Bewegung am Knie noch nicht. Die [Funktionsübersicht zum Knie](https://www.kenhub.com/en/library/anatomy/the-knee-joint), die [Anatomietabelle der University of Arkansas for Medical Sciences](https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/muscle-tables/muscles-of-the-lower-limb/) und der [Verlauf beider Biceps-femoris-Köpfe](https://www.kenhub.com/en/library/anatomy/biceps-femoris-muscle) begründen die Zuordnungen.

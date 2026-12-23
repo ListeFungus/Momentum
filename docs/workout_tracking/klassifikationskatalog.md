@@ -1,6 +1,6 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.12**
+**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.13**
 
 Die [Übersicht der Klassifikationstiefen](klassifikationstiefen.md) zeigt alle unabhängig wählbaren Bereiche, die Verknüpfungen und die zwei Formen der Isometrie. Die folgenden Kürzel bleiben bestehen.
 
@@ -172,6 +172,8 @@ Die folgenden Zeilen sind Navigationsbereiche. **Angezeigt unter** ist keine aut
 
 **Anatomische Orientierung.** [OpenStax zu Rumpf](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-4-axial-muscles-of-the-abdominal-wall-and-thorax), [oberer](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs) und [unterer Extremität](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs) sowie [NCBI Bookshelf zur Wade](https://www.ncbi.nlm.nih.gov/books/NBK459362/). Die Gliederung für die App ist ein eigener Vorschlag. Seltene Bereiche bleiben persönlich ergänzbar. Es gibt keinen Vollständigkeitswert für den gesamten Körper.
 
+Der [Pilot zu den Hüftmuskeln](hueftfunktionen.md) zeigt zwei getrennte Suchwege. Zum anatomischen Nachschlagen kann eine [mögliche Funktion unter bestimmten Bedingungen](hueftfunktionen_pruefung.md) zu einem Muskel führen. Für die Trainingshistorie zählen die dokumentierten Angaben und die folgenden Beziehungen.
+
 ### Welche Verbindungen dürfen einen Treffer erweitern?
 
 Für diesen Entwurf gilt eine explizite Positivliste. Die Beispielbegriffe der Navigation allein lösen keine fachliche Erweiterung aus. Ein Pfeil liest sich als „wird bei einer Suche nach dem breiteren Begriff mitgefunden“. Rolle, Tätigkeit und Seite bleiben dabei erhalten.
@@ -184,6 +186,9 @@ Für diesen Entwurf gilt eine explizite Positivliste. Die Beispielbegriffe der N
 | Wadenmuskulatur (K14) oder übriger Unterschenkel (K15) | Unterschenkel als gemeinsamer breiter Zugang |
 | Rectus femoris, Vastus lateralis, Vastus medialis oder Vastus intermedius | Quadrizeps → Oberschenkel vorn → Oberschenkel |
 | Biceps femoris, Semitendinosus oder Semimembranosus | Hintere Oberschenkelmuskulatur → Oberschenkel |
+| Ausdrücklich benannter Faserbereich des Gluteus maximus, medius oder minimus | Jeweiliger Muskel → Gesäßmuskulatur → Gesäß |
+| Langer oder kurzer Kopf des Biceps femoris | Biceps femoris → Hintere Oberschenkelmuskulatur → Oberschenkel |
+| Adduktorenteil oder Sitzbeinanteil des Adductor magnus | Adductor magnus → Hüftadduktoren |
 | Gluteus maximus, medius oder minimus | Gesäßmuskulatur → Gesäß |
 | Iliacus oder Psoas major | Iliopsoas → Hüftbeuger |
 | Adductor longus, brevis oder magnus | Hüftadduktoren |

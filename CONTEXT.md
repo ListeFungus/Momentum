@@ -149,6 +149,12 @@ Eine Gruppe fasst mehrere Muskeln zusammen. Ein einzelner Muskel kann benannte A
 **Anatomische Funktion**
 Eine Aufgabe, zu der eine Struktur unter passenden Bedingungen beitragen kann. Die konkrete Beteiligung bei einer Ausführung und der persönliche Schwerpunkt benötigen jeweils eine eigene Zuordnung.
 
+**Mögliche Muskelwirkung**
+Die Richtung, in der der Zug eines Muskels oder eines bestimmten Anteils unter beschriebenen Bedingungen ein Gelenkmoment erzeugen könnte. Die tatsächliche Muskelaufgabe bei einer Ausführung bleibt eine eigene Angabe.
+
+**Dokumentierte Muskelbeteiligung**
+Die bei einer konkreten Handlung selbst eingetragene, aus einem passenden Übungsprofil übernommene oder anderweitig belegte Mitwirkung. Ihre Herkunft und der persönliche Schwerpunkt bleiben unterscheidbar.
+
 **Bewegungsbezug**
 Die Angabe, welcher Abschnitt gegenüber welchem anderen Abschnitt oder äußeren Bezug betrachtet wird. Der Oberarm gegenüber dem Rumpf und der Oberarm gegenüber dem Schulterblatt beschreiben unterschiedliche Beziehungen.
 

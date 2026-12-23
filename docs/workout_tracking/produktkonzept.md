@@ -1,12 +1,14 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Fachentwurf 0.12 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Fachentwurf 0.13 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
 Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?“** Sie soll auch dann noch beantwortbar sein, wenn sich Übungen, Trainingspläne und die eigenen Interessen im Laufe der Jahre ändern.
 
 **Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
+
+**Muskelfunktionen 0.13.** „Gesäß links vor drei Tagen“ und „mittlerer Gesäßmuskel links zuletzt vor 25 Tagen als Kraftziel“ können gleichzeitig zutreffen. [Schritt 6 an der Hüfte](hueftfunktionen.md) unterscheidet mögliche Funktionen, bestätigte Beteiligung und persönliche Ziele. Für die spätere Fachansicht zeigt die [Prüfung der sechs Richtungen](hueftfunktionen_pruefung.md), welche Aussagen von Stellung, Faserverlauf und Messmethode abhängen.
 
 **Gelenkpositionen 0.12.** „Wade mit gebeugtem Knie“ ist bereits eine auswertbare Kombination. [Schritt 5](gelenkpositionen.md) unterscheidet den Moment einer Bewegung von einer durchgehenden Stellung. Die Eingabe kann mehrere Gelenke, Richtungen und Seiten verbinden. [Winkelangaben und getestete Beweglichkeit](gelenkpositionen_pruefung.md) behalten ihren Bezug und ihre Herkunft.
 

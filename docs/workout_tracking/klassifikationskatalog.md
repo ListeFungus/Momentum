@@ -92,6 +92,16 @@ Die folgende Einteilung ist eine Momentum-Konvention für eine sportartübergrei
 
 **Grenzfälle.** Bankdrücken und Kniebeuge können beide die Last im Raum aufwärts bewegen. Nur Bankdrücken trifft hier den Armfilter B01. „Beinpresse“ erhält B21. „Beintraining mit Kniestreckung“ kann sowohl die Beinpresse als auch eine Kniebeuge finden, wenn die Aktion jeweils beschrieben ist. Bei Mischformen zwischen B03 und B04 zählt die bestätigte Aufgabenbeschreibung. Bei Unsicherheit genügt die Angabe der konkreten Übung.
 
+### Kursgruppen und tatsächliche Ausführung
+
+Der [Abgleich mit dem Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md) ergänzt B01 bis B11 um konkrete Auswahlbeispiele. Der Kurszweig erklärt, wo die Übung im Plan steht. Für die Bewegungssuche zählt die ausgeführte Aufgabe.
+
+- **Ziehen und Drücken.** Richtung relativ zum Rumpf, Anzahl gleichzeitig ziehender oder drückender Arme, Seite und Abstützung getrennt wählen. Ein Halten in einer Zug- oder Druckposition bleibt separat auffindbar. Es erzeugt keine dynamische Wiederholung.
+- **Heben und Beugen.** Freie und stabilisierte Varianten sind eigene Auswahlmöglichkeiten. Einbeiniger Schwerpunkt, tatsächliche Stützpunkte und Lastseite lassen sich unabhängig angeben.
+- **Core.** Bewegungsrichtung und Stabilisierung gegen diese Richtung unterscheiden. Die Bewegungen der Gliedmaßen dürfen gleichzeitig dynamisch sein. Gleichseitig oder gegengleich beschreibt zwei benannte Körperteile, unabhängig von der Bewegungsebene.
+
+Diese Merkmale sind für bekannte Varianten vorbelegbar. Eine grobe Eingabe bleibt gültig. Kursstufen und Vorgaben ändern die Trainingshistorie erst durch eine bestätigte Ausführung.
+
 ### Gelenkaktionen im Detail
 
 Dieser Zugang bleibt separat von den großen Mustern. Die Beispiele orientieren sich an [OpenStax, Types of Body Movements](https://openstax.org/books/anatomy-and-physiology-2e/pages/9-5-types-of-body-movements) und der [Terminologia Anatomica, Teil 2](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf). Es handelt sich um eine Auswahl für die Eingabe.

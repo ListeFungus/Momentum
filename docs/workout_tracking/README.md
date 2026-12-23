@@ -14,6 +14,7 @@ Für die Klassifizierung ist der **Entwurf 0.3** der fachliche Einstieg.
 - [Grundprinzip und Regeln](klassifizierung.md)
 - [Trainingsarten, Bewegungen, Körperauswahl und Messbezug](klassifikationskatalog.md)
 - [Übungsprofile, Doppelprüfung und Prüfbogen](klassifizierungsbeispiele.md)
+- [Bewegungsmuster aus dem Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md) mit Vier-Tage-Zyklus, Übungsstufen und Filterbeispielen
 - [Fachquellen und Vergleich mit anderen Produkten](fachliche_pruefung.md)
 
 Für die Bedienung [Kategorien und Filter](kategorien_und_filter.md)

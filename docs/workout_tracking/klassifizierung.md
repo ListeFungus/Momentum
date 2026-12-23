@@ -21,6 +21,8 @@ Ein Beispiel aus einem fiktiven Tagebuch. Am 2. Juni wurde die linke Wade 30 Sek
 
 Der schnellste Weg zu einer besseren Antwort ist hier eine einzige freiwillige Ergänzung am 8. Juni. Die App fragt dort nach der Seite, wenn die Person ihre linke oder rechte Wade auswertet. Eine fehlende Übungsbezeichnung, Last oder Zeit wird dabei nicht nachgefordert.
 
+**Vertiefung 0.6.** Das [Übungsprofil](uebungsprofil.md) und die [Variantenregeln](uebungen_und_varianten.md) führen die folgenden Beziehungen fort. Für die [Muskelbeteiligung](muskelbeteiligung.md) unterscheidet die Auswahl ausdrücklich „beteiligt“ mit offenem Schwerpunkt und „nur mitbeteiligt“ mit bekannter Nebenrolle. Der [Beispielfall Bankdrücken](bankdruecken_profil.md) zeigt den Unterschied zwischen einer allgemein bekannten Beteiligung und der belegten Aufgabe in einer bestimmten Phase.
+
 ## 2. Die wesentliche Änderung gegenüber 0.2
 
 In der bisherigen Fassung dienten „Ziel“, „unterstützend“ und „stabilisierend“ nebeneinander als Rollen. Das scheitert an einer einfachen Frage. **Was passiert, wenn gerade die Stabilisierung mein Trainingsziel ist?** Beim gezielten Halten gegen Rotation kann der Rumpf Zielbereich sein und zugleich stabilisieren. Eine einzige Auswahlliste würde eine der beiden Aussagen verlieren.
@@ -29,7 +31,7 @@ Daher erhält eine Körperzuordnung zwei voneinander unabhängige Angaben. Für 
 
 | Frage | Auswahl | Beispiel |
 |---|---|---|
-| Welchen Bereich wollte ich hier ansprechen? | gezielt, mitbeteiligt, Schwerpunkt offen | Rumpf gezielt |
+| Welchen Bereich wollte ich hier ansprechen? | gezielt, nur mitbeteiligt, Schwerpunkt offen | Rumpf gezielt |
 | Welche Aufgabe hatte der Bereich laut Beschreibung? | bewegend, bremsend, haltend oder stabilisierend, unterstützend ohne genauere Funktion, Funktion offen | Rumpf stabilisiert gegen Rotation |
 | Bei welcher Tätigkeit und gegebenenfalls welcher Bewegung? | Bezug auf genau diese Handlung oder ihren Abschnitt | Kraftarbeit gegen Rotation |
 

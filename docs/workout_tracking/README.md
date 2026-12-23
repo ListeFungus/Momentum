@@ -9,7 +9,13 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-Für die Klassifizierung bilden der **Entwurf 0.4** und die **anatomische Ergänzung 0.5** den fachlichen Einstieg.
+Der **Fachentwurf 0.6** vertieft die ersten drei Schritte der Übungsklassifizierung. Für einen konkreten Einstieg eignet sich [Bankdrücken mit sieben Änderungen und sechs Gegenproben](bankdruecken_profil.md). Der [wissenschaftliche Anhang](bankdruecken_fachquellen.md) trennt Studienbefunde von Produktentscheidungen.
+
+1. Das [Übungsprofil](uebungsprofil.md) erklärt, welche Angaben schon mit einem Namen möglich sind und wie eine präzise Zuordnung entsteht.
+2. Der Abschnitt [Muskelbeteiligung](muskelbeteiligung.md) unterscheidet persönlichen Schwerpunkt, mechanische Aufgabe, Arbeitsform und Herkunft.
+3. Der Abschnitt [Übungen und Varianten](uebungen_und_varianten.md) trennt die Identität einer Übung, das Wiederverwenden einer Form und die Vergleichbarkeit konkreter Ausführungen.
+
+Die Grenzen zwischen einzelnen Übungen sind Vorschläge zur Abstimmung. Grundlage bleiben **Entwurf 0.4** und die **anatomische Ergänzung 0.5**.
 
 - [Wirbelsäule mit 24 Kombinationen](anatomie_rumpf_und_hals.md#wirbelsäule-im-training) und [weitere anatomische Unterscheidungen](bewegungsdifferenzierung.md) für Schulter, Hand, Becken, Knie und Fuß
 

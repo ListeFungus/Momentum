@@ -83,11 +83,23 @@ Zeitraums bereits verarbeitet oder abgeschlossen ist.
 
 ## Training
 
+**Übungsfamilie**
+Mehrere fachlich verwandte Übungen unter einem gemeinsamen Suchbegriff, etwa Bankdrücken und Bodendrücken unter „Liegendes Drücken mit äußerer Last“.
+
 **Übung**
-Eine beschriebene körperliche Aktivität, die mehrfach ausgeführt werden kann.
+Eine beschriebene körperliche Aktivität, die mehrfach ausgeführt werden kann. Unverzichtbare Merkmale beschreiben, woran die Aufgabe zu erkennen ist und wann eine andere Übung vorliegt.
 
 **Übungsvariante**
-Eine wiedererkennbare Abwandlung einer Übung, etwa durch eine andere Position oder ein anderes Gerät.
+Eine wiedererkennbare Abwandlung einer Übung, etwa durch eine andere Position oder ein anderes Gerät. Die unverzichtbaren Merkmale der Aufgabe bleiben erhalten.
+
+**Übungsprofil**
+Die wiederverwendbare Beschreibung einer Übung oder Variante. Eine Profilfassung hält ihren Stand zu einem bestimmten Zeitpunkt fest.
+
+**Übungsausführung**
+Was die Person tatsächlich ausgeführt und bestätigt hat. Eigene Abweichungen gelten für diese Ausführung. Änderungen am Profil schreiben frühere Ausführungen nicht um.
+
+**Vergleichbarkeit von Ausführungen**
+Übereinstimmung der für eine konkrete Frage benötigten Bedingungen und Messbezüge. Zwei Ausführungen derselben Übung können für eine Frage zusammenpassen und für eine andere getrennt bleiben.
 
 **Workout**
 Eine tatsächliche Trainingseinheit mit den ausgeführten Aktivitäten und ihren dokumentierten Ergebnissen. Eine Vorgabe allein belegt keine Durchführung.
@@ -105,7 +117,10 @@ Der inhaltlich bestimmbare Teil einer Ausführung, zum Beispiel das Umsetzen ode
 Ein zeitlicher Abschnitt einer Handlung, etwa das Anheben, Halten oder Absenken.
 
 **Trainingsschwerpunkt eines Körperbereichs**
-Die Angabe, ob eine Struktur bei einer konkreten Handlung gezielt angesprochen oder lediglich mitbeteiligt ist. Ihre Aufgabe, etwa Stabilisierung, lässt sich unabhängig davon beschreiben.
+Die Angabe, ob eine Struktur bei einer konkreten Handlung gezielt angesprochen oder nur mitbeteiligt ist. Eine allgemeine Beteiligung lässt den Schwerpunkt offen.
+
+**Muskelaufgabe**
+Der beschriebene Beitrag einer Struktur zu einer Handlung oder Phase, etwa Antreiben, Bremsen, Halten oder Stabilisieren. Er ist unabhängig vom persönlichen Schwerpunkt.
 
 **Bewegungsfamilie**
 Eine für die Auswahl und Auswertung gebündelte Trainingsaufgabe. Beispielsweise umfasst die Zugfamilie im Kraftkurs auch ausdrücklich zugeordnete Halteübungen. Die Auswertung dynamischer Züge betrachtet nur die passenden ausgeführten Bewegungen.

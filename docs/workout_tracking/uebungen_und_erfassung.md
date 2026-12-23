@@ -2,6 +2,8 @@
 
 [Gesamtkonzept](produktkonzept.md) · Entwurf · Bereiche 2, 3 und 6
 
+Die Vertiefung 0.6 beschreibt das [Übungsprofil](uebungsprofil.md), die [Muskelbeteiligung](muskelbeteiligung.md) und die [Grenze zwischen Übung und Variante](uebungen_und_varianten.md). Das [Beispiel Bankdrücken](bankdruecken_profil.md) zeigt, welche Angaben nach einer lokalen Änderung weiterhin passen.
+
 ## Was gehört wohin?
 
 Ein Training besteht aus tatsächlich ausgeführten Aktivitäten. Die Bibliothek spart Eingaben. Was an einem bestimmten Tag passiert ist, lässt sich auch später unabhängig von der aktuellen Bibliothek lesen.
@@ -10,7 +12,7 @@ Ein Training besteht aus tatsächlich ausgeführten Aktivitäten. Die Bibliothek
 |---|---|---|
 | Übungsfamilie | Fasst verwandte Formen für die Suche und die gemeinsame Historie zusammen. | Wadenheben |
 | Übung | Wiedererkennbarer Ablauf mit Namen, Beschreibung, Material, typischen Merkmalen und Eingabefeldern. Kann auch eine Aktivität wie Wandern sein. | Wadenheben im Stehen |
-| Variante | Eigene, dauerhaft wiederverwendbare Ausführung mit relevanten Unterschieden. Behält den Bezug zur Ausgangsübung. | Einbeinig an einer bestimmten Maschine |
+| Variante | Wiederverwendbare Abwandlung mit relevanten Unterschieden und derselben charakteristischen Aufgabe. Behält den Bezug zur Ausgangsübung. | Einbeinig an einer bestimmten Maschine |
 | Vorgabe | Das für einen Termin oder Block Gewünschte. | Drei Sätze zu 8–12 Wiederholungen je Seite |
 | Ausführung | Der konkrete Übungsabschnitt im Tagebuch. Übernimmt passende Angaben und lässt Abweichungen für diesen Anlass zu. | Heute nur links, mit kürzerem Bewegungsweg |
 | Einzelner Versuch oder Abschnitt | Kleinste selbständig bestätigte Leistung. Je nach Übung ein Satz, eine Haltephase, ein Lauf, ein Sprungversuch, ein Intervall oder eine bloße Durchführung. | 10 Wiederholungen mit 25 kg, 9 mit 25 kg |

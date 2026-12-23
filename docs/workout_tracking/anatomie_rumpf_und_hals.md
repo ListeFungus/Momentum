@@ -1,5 +1,7 @@
 # Rumpf, Hals und Nacken
 
+[Muskelverzeichnis für Kopf und Hals](muskeln_kopf_hals.md) · [Rücken, Brustkorb, Bauch und Beckenboden](muskeln_rumpf.md)
+
 [Übersicht](anatomie_und_bewegung.md) · [Klassifikationskatalog](klassifikationskatalog.md) · [Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md)
 
 **Vorschlag für Momentum.** Wer „Rumpf gegen Drehung stabilisiert“ einträgt, kann diese Aufgabe später wiederfinden, auch ohne einen Muskel auszuwählen. Ein eigenständiges Beispiel für eine detaillierte Auswahl bei der HWS-Beugung ist **Hals und Nacken → tiefe vordere Halsmuskulatur → Longus colli → oberer schräger Anteil**. Die Tabellen erklären, welche Strukturen zu einer Aufgabe beitragen können. Welche davon in einer Ausführung gezielt trainiert wurden, ergibt sich aus dem bestätigten Profil oder der einzelnen Ausführung.
@@ -146,7 +148,7 @@ Treppenmuskeln und Bauchwand sind auch über die [Atemfunktion](https://pmc.ncbi
 
 Für die [tiefe Schicht des Beckenbodens](https://www.kenhub.com/de/library/anatomie/diaphragma-pelvis) bietet der Entwurf zwei Zugänge. Die [Aufgaben der einzelnen Muskeln](https://teachmeanatomy.info/pelvis/muscles/pelvic-floor/) lassen sich ohne Angabe eines Hüftwinkels beschreiben.
 
-- Beim **Levator ani** stützt der Pubococcygeus die Beckenorgane. Der Iliococcygeus hebt den Beckenboden. Der Puborectalis bildet eine Schlinge am Übergang vom Mastdarm zum Analkanal und trägt zum Halten des dortigen Winkels bei.
+- Beim **Levator ani** stützt der Pubococcygeus die Beckenorgane. Der Iliococcygeus hebt den Beckenboden. Mit **Puborectalis** ist hier die Schlinge am Übergang vom Mastdarm zum Analkanal gemeint, die zum Halten des dortigen Winkels beiträgt. Bei der Übernahme aus anderen Quellen gilt die [Abgrenzung der Benennungen im Muskelverzeichnis](muskeln_rumpf.md#beckendiaphragma).
 - Der **Coccygeus** (Ischiococcygeus) liegt dahinter, stützt Beckenorgane und kann das Steißbein nach vorn ziehen.
 
 Beispielsweise lässt sich „Beckenboden im Sitzen anspannen, halten und lösen“ mit Wiederholungen und Haltezeit je Versuch dokumentieren. „Becken anheben“ (B07) bezeichnet eine andere Aufgabe. Auch bei schwerem Heben bleibt gezielte Beckenbodenarbeit ohne eigene Angabe offen.

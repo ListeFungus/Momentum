@@ -9,7 +9,9 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.9.** Die [anatomischen Kategorien von Kopf bis Fuß](koerperregionen.md) ordnen Körperregionen, Unterregionen und überlappende Suchwege. Festgelegt ist die unabhängige Auswahl der Merkmale. Die vorgeschlagene Gliederung in fünf Bereiche und 21 Regionen bleibt zur fachlichen Abstimmung.
+**Aktueller Einstieg · Entwurf 0.10.** Das [Muskelverzeichnis für 21 Körperregionen](muskeln.md) führt von alltagstauglichen Gruppen zu einzelnen Muskeln und benannten Anteilen. Der [Quellenabgleich](muskeln_pruefung.md) erklärt den Umfang, anatomische Varianten und Grenzen der Zuordnung.
+
+**Körperregionen · Entwurf 0.9.** Die [anatomischen Kategorien von Kopf bis Fuß](koerperregionen.md) ordnen Körperregionen, Unterregionen und überlappende Suchwege. Festgelegt ist die unabhängige Auswahl der Merkmale. Die vorgeschlagene Gliederung in fünf Bereiche und 21 Regionen bleibt zur fachlichen Abstimmung.
 
 **Grundlagen · Entwurf 0.8.** [Alle Klassifikationstiefen im Überblick](klassifikationstiefen.md) verbindet Anatomie, Bewegung, Gelenkaktionen, Muskelarbeit, Ausführung und Methode. Für die [beiden Formen der Isometrie](klassifikationstiefen.md#isometrische-kraftaufgabe) gibt es getrennte Definitionen und Gegenbeispiele.
 

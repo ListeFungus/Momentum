@@ -2,6 +2,8 @@
 
 **Fachentwurf 0.9 · Körperregionen für Momentum**
 
+**Weiter zu den Muskeln.** Für alle 21 Regionen führt das [Muskelverzeichnis 0.10](muskeln.md#2-alle-21-körperregionen) zu Gruppen, Einzelmuskeln und benannten Anteilen.
+
 [Detailstufen](klassifikationstiefen.md) · [Bestehende Körperzugänge K01–K16](klassifikationskatalog.md#4-körperauswahl) · [Kopf und Rumpf](anatomie_rumpf_und_hals.md) · [Schulter bis Hand](anatomie_obere_extremitaet.md) · [Hüfte bis Fuß](anatomie_untere_extremitaet.md)
 
 **Festgelegt.** Jede Angabe darf grob bleiben. Die Reihenfolge der Auswahl ist frei. Beim Ziehen ist die Richtung eine Verfeinerung des Bewegungsmusters. Einarmig oder beidarmig beschreibt die Ausführung. Die Körperregion ist wieder eine eigene Angabe. Dieselbe Trennung gilt in der Anatomie. „Unterarm links“ bezeichnet dieselbe Region wie „Unterarm“, ergänzt um die Seite.
@@ -204,4 +206,4 @@ Eigene regionale Einstiege wie Kopf, Ellenbogen, Leiste, Knie und Sprunggelenk s
 | Armübung, Teilbereich offen | Arm als grober Eintrag | Alle Armteile oder ein bestimmter Arm als trainiert markiert |
 | Vertikales Ziehen mit dem rechten Arm oder mit beiden Armen | Dasselbe Bewegungsmuster für beide Ausführungen | Einarmigkeit als eigener Untertyp des vertikalen Ziehens |
 
-**Stand.** Die regionale Auswahl ist als Trainingskonzept von Kopf bis Fuß ausgearbeitet. Die Anzahl der Gruppen, die Sammelbegriffe „Arm“ und „Bein“ sowie die Zuordnung von Übergängen sind Vorschläge für Momentum. Ein vollständiger Atlas sämtlicher Muskeln, Sehnen, Nerven, Gefäße oder klinischer Teilregionen wäre eine eigene fachliche Aufgabe.
+**Stand.** Die regionale Auswahl ist als Trainingskonzept von Kopf bis Fuß ausgearbeitet. Die Anzahl der Gruppen, die Sammelbegriffe „Arm“ und „Bein“ sowie die Zuordnung von Übergängen sind Vorschläge für Momentum. Der [geprüfte Umfang des Muskelkatalogs](muskeln_pruefung.md) ist gesondert dokumentiert. Sehnen, Nerven, Gefäße und klinische Teilregionen sind hier nur als ergänzende Bezüge erfasst.

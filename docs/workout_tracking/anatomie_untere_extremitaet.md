@@ -1,5 +1,7 @@
 # Hüfte, Bein und Fuß
 
+[Muskelverzeichnis von der Hüfte bis zu den Zehen](muskeln_huefte_bein_fuss.md) · [Beckenboden](muskeln_rumpf.md#5-beckenboden-und-dammregion)
+
 [Übersicht](anatomie_und_bewegung.md) · [Körperauswahl K09 bis K16](klassifikationskatalog.md#4-körperauswahl) · [Heben und Beugen im Kraftkurs](bewegungsmuster_kraftkurs.md#heben-und-beugen)
 
 **Beim Step-down beugt sich das rechte Knie. Habe ich rechts die Kniebeuger trainiert?** Die Bewegung allein lässt das offen. Wer auf dem rechten Bein langsam von einer Stufe absinkt, kann gerade das Abbremsen durch die Kniestrecker üben. Im Tagebuch stehen dann „Kniebeugung rechts“ als Bewegung und „Quadrizeps rechts“ als ausdrücklich gewähltes Ziel mit der Aufgabe „bremsend“. Ob das linke Bein den Rückweg übernimmt, gehört zur nächsten Phase.

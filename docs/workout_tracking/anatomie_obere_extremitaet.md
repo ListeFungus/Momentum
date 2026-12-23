@@ -1,5 +1,7 @@
 # Schultergürtel, Brust, Rücken, Arm und Hand
 
+[Muskelverzeichnis für Schulter, Arm und Hand](muskeln_schulter_arm_hand.md) · [Brust und Rücken](muskeln_rumpf.md)
+
 [Übersicht](anatomie_und_bewegung.md) · [Klassifikationskatalog](klassifikationskatalog.md) · [Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md)
 
 **Vorschlag für die Auswahl.** Wer „Rudern rechts“ bestätigt, kann bei dieser Angabe bleiben. Wer den Trainingsschwerpunkt kennt, wählt zum Beispiel **Schultergürtel und oberer Rücken → Schulterblattmuskulatur → Kapuzenmuskel → mittlerer Anteil**. An derselben Handlung lässt sich festhalten, ob das rechte Schulterblatt zurückgezogen wurde oder bereits zurückgezogen blieb. Die linke Hand kann dabei stützen.

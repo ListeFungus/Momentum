@@ -143,6 +143,9 @@ Die Richtung kann ein Bewegungsmuster präzisieren, etwa Ziehen zu vertikalem Zi
 **Körperregion**
 Ein anatomischer Ort wie Oberschenkel oder Schulter. Eine Unterregion grenzt den Ort ein, etwa die Außenseite des Oberschenkels. Eine örtliche Angabe allein belegt weder eine bestimmte Muskelbeteiligung noch eine Bewegung des benachbarten Gelenks.
 
+**Muskelgruppe, Einzelmuskel und Muskelanteil**
+Eine Gruppe fasst mehrere Muskeln zusammen. Ein einzelner Muskel kann benannte Anteile wie Köpfe haben. Beispielhaft führt die [Muskelauswahl](docs/workout_tracking/muskeln.md) über die Wadenmuskulatur und den Triceps surae zum Gastrocnemius und weiter zu seinem inneren Kopf. Die Wahl der Gruppe lässt offen, welche ihrer Bestandteile beteiligt waren.
+
 **Anatomische Funktion**
 Eine Aufgabe, zu der eine Struktur unter passenden Bedingungen beitragen kann. Die konkrete Beteiligung bei einer Ausführung und der persönliche Schwerpunkt benötigen jeweils eine eigene Zuordnung.
 

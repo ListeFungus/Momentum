@@ -1,6 +1,6 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.9**
+**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.10**
 
 Die [Übersicht der Klassifikationstiefen](klassifikationstiefen.md) zeigt alle unabhängig wählbaren Bereiche, die Verknüpfungen und die zwei Formen der Isometrie. Die folgenden Kürzel bleiben bestehen.
 
@@ -141,6 +141,8 @@ Zu jeder Aktion kann „ausgeführt“, „gegen diese Richtung gehalten“ oder
 
 ## 4. Körperauswahl
 
+Das [Muskelverzeichnis 0.10](muskeln.md) bietet weitere Suchwege und fachliche Details. Die ausdrücklichen Beziehungen für zusammengefasste Treffer stehen unter der Tabelle.
+
 Die [anatomische Gliederung 0.9](koerperregionen.md) unterscheidet Körperregionen, Unterregionen, Strukturen und Muskeln. Für die Ortssuche gelten die dort festgehaltenen Zusammenhänge. Die bisherigen K01–K16 verweisen weiter auf die fachlichen Profile und die unten beschriebenen Muskelbeziehungen. Ein K-Eintrag wie „Unterarm, Hand und Finger“ kann mehrere Regionen erschließen.
 
 Die Einzelauswahl ist in [Schulter, Arm und Hand](anatomie_obere_extremitaet.md), [Rumpf, Hals und Kopf](anatomie_rumpf_und_hals.md) sowie [Bein und Fuß](anatomie_untere_extremitaet.md) ausgeführt. Atem- und Kieferaufgaben haben eigene lokale Zugänge.
@@ -162,7 +164,7 @@ Die folgenden Zeilen sind Navigationsbereiche. **Angezeigt unter** ist keine aut
 | K11 · Oberschenkel vorn | Quadrizeps, weitere vordere Oberschenkelmuskulatur | Rectus femoris, drei Vasti, Sartorius gesondert |
 | K12 · Oberschenkel hinten | Hintere Oberschenkelmuskulatur, Hamstrings | Biceps femoris, Semitendinosus, Semimembranosus |
 | K13 · Oberschenkel innen | Hüftadduktoren | Adductor longus, brevis und magnus, Gracilis |
-| K14 · Wade | Wadenmuskulatur, Triceps surae | Gastrocnemius, Soleus |
+| K14 · Wade | Wadenmuskulatur mit Triceps surae und Plantaris | Gastrocnemius und Soleus im Triceps surae, daneben Plantaris |
 | K15 · Übriger Unterschenkel | Vorderer und seitlicher Unterschenkel, tiefe hintere Gruppe | Tibialis anterior und posterior, Fibularis longus und brevis |
 | K16 · Fuß und Zehen | Fußmuskulatur, Zehenmuskulatur | Eigene Fußmuskulatur und konkret benannte Einzelmuskeln |
 
@@ -176,6 +178,7 @@ Für diesen Entwurf gilt eine explizite Positivliste. Die Beispielbegriffe der N
 |---|---|
 | Medialer oder lateraler Gastrocnemiuskopf | Gastrocnemius → Triceps surae → Wadenmuskulatur → Unterschenkel |
 | Soleus oder Gastrocnemius | Triceps surae → Wadenmuskulatur → Unterschenkel |
+| Plantaris | Wadenmuskulatur → Unterschenkel |
 | Wadenmuskulatur (K14) oder übriger Unterschenkel (K15) | Unterschenkel als gemeinsamer breiter Zugang |
 | Rectus femoris, Vastus lateralis, Vastus medialis oder Vastus intermedius | Quadrizeps → Oberschenkel vorn → Oberschenkel |
 | Biceps femoris, Semitendinosus oder Semimembranosus | Hintere Oberschenkelmuskulatur → Oberschenkel |

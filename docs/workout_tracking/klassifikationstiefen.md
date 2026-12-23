@@ -55,6 +55,7 @@ Eine engere Gruppe und ein Unterabschnitt sind optional. Je nach Struktur endet 
       - **Gastrocnemius** oder zweiköpfiger Wadenmuskel.
         - Innerer Kopf, Caput mediale
         - Äußerer Kopf, Caput laterale
+    - **Plantaris** gehört ebenfalls zur [oberflächlichen hinteren Gruppe](muskeln_huefte_bein_fuss.md#rückseite--k14-und-k15), außerhalb des Triceps surae.
   - **Übriger Unterschenkel** K15 umfasst weitere Zugänge wie vordere und seitliche Unterschenkelmuskulatur sowie die tiefe hintere Gruppe.
 
 Die Benutzeroberfläche darf „Wade → Soleus“ direkt anbieten. Die Person muss „Triceps surae“ nicht kennen. Die beiden üblichen Wadenmuskelköpfe gehören zum [Gastrocnemius](https://www.ncbi.nlm.nih.gov/sites/books/NBK560869/). Beim Soleus wurden [vier architektonische Kompartimente untersucht](https://pubmed.ncbi.nlm.nih.gov/29682414/). Solche Abschnitte wären mögliche Fachangaben mit eigener Bezeichnung und Quelle. Für den Standardkatalog schlage ich vor, beim Soleus zu enden. Eine Knieposition belegt keine gezielte Beanspruchung eines bestimmten Kompartiments.

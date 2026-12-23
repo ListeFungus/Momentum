@@ -155,6 +155,9 @@ Die Richtung, in der der Zug eines Muskels oder eines bestimmten Anteils unter b
 **Dokumentierte Muskelbeteiligung**
 Die bei einer konkreten Handlung selbst eingetragene, aus einem passenden Übungsprofil übernommene oder anderweitig belegte Mitwirkung. Ihre Herkunft und der persönliche Schwerpunkt bleiben unterscheidbar.
 
+**Lage und Wirkungsort eines Muskels**
+Die Lage beschreibt, wo der Muskel im Körper liegt. Sein Wirkungsort bezeichnet das Gelenk oder den Abschnitt, an dem er eine bestimmte Aufgabe unterstützen kann. Der lange Großzehenbeuger liegt am Unterschenkel und kann am Großzehenendgelenk wirken. Über beide Angaben ist er zum Nachschlagen auffindbar. Die [Suche im Verlauf](docs/workout_tracking/knie_bis_fuss.md) berücksichtigt die jeweils dokumentierte Aufgabe.
+
 **Bewegungsbezug**
 Die Angabe, welcher Abschnitt gegenüber welchem anderen Abschnitt oder äußeren Bezug betrachtet wird. Der Oberarm gegenüber dem Rumpf und der Oberarm gegenüber dem Schulterblatt beschreiben unterschiedliche Beziehungen.
 

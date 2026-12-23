@@ -60,6 +60,8 @@ Der äußere Hüftlochmuskel steht nach der [TA2, Hüfte und Oberschenkel](https
 
 ## 2. Oberschenkel und Knie
 
+[Zu den Funktionen am Knie](knie_muskeln.md) · [Prüfung der Muskelzuordnungen](knie_bis_fuss_pruefung.md)
+
 ### Vorderseite · K11
 
 | Bezeichnung | Fachbegriff | Zugehörigkeit oder Suchname | TA2 |
@@ -116,6 +118,8 @@ Die Suche nach **Hamstrings** oder **ischiocruraler Muskulatur** erschließt hie
 
 ## 3. Unterschenkel, Wade und Sprunggelenk
 
+[Wadenmuskeln und Kniestellung](wade_muskeln.md) · [Weitere Muskeln mit Wirkung an Fuß und Zehen](unterschenkel_muskeln.md)
+
 Die [TA2 für den Unterschenkel](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf#page=75) unterscheidet eine vordere, eine seitliche und eine hintere Loge. Die hintere hat einen oberflächlichen und einen tiefen Teil. So ergeben sich die [vier gebräuchlichen Muskelgruppen des Unterschenkels](https://www.kenhub.com/en/library/anatomy/leg-muscles).
 
 ### Vorderseite und Außenseite · K15
@@ -158,6 +162,8 @@ Die [TA2 für den Unterschenkel](https://cdn.dal.ca/content/dam/dalhousie/pdf/li
 Über den Eintrag **Sprunggelenk** lassen sich Muskeln anhand des [Sehnenverlaufs an den Knöcheln](https://www.kenhub.com/en/library/anatomy/tendon-sheaths-in-the-foot) finden. Vorn sind unter anderem der Tibialis anterior und die langen Zehenstrecker zu finden, hinter dem Innenknöchel der Tibialis posterior und die langen Zehenbeuger, hinter dem Außenknöchel die beiden seitlichen Wadenbeinmuskeln. Die Muskelbäuche gehören zum Unterschenkel. Die Achillessehne bleibt eine eigene Sehnenstruktur.
 
 ## 4. Fuß und Zehen
+
+[Eigene Fußmuskeln nach Aufgabe und Zehe](fuss_muskeln.md) · [Auswertung im Trainingsverlauf](knie_bis_fuss.md)
 
 **K16** erschließt die eigenen Fußmuskeln sowie die langen Zehenmuskeln aus K15. Die Großzehe ist Zehe I (Hallux), daneben folgen die Zehen II, III, IV und die Kleinzehe V. Bei den Zehen bedeutet „innen“ zur Großzehenseite, „außen“ zur Kleinzehenseite. Die Körperseite links oder rechts wird unabhängig davon angegeben.
 

@@ -90,7 +90,7 @@ Die Suche „aktive linke Hüftinnenrotation bei gebeugter Hüfte und gebeugtem 
 
 **Was die Person wählen kann.** „Wade rechts · gezielt gekräftigt · Knie dabei gebeugt“ genügt. Die Stellung des Knies ist eine Bedingung. Die Bewegung kann bei bekannter Ausführung am rechten oberen Sprunggelenk beschrieben werden. Das Knie erhält durch die Angabe keine zusätzliche dynamische Beugung. Die Auswahl „Soleus als Ziel“ bleibt freiwillig.
 
-**Was als nächstes hilfreich wäre.** Nur wenn die Person Varianten vergleichen möchte, kann sie die Stellung des Sprunggelenks am Umkehrpunkt ergänzen. Ein Abstand der Ferse zum Boden, die Höhe einer Stufe und ein Winkel am Sprunggelenk bleiben verschiedene Angaben. Das [anatomische Wadenbeispiel](anatomie_fachpruefung.md) erklärt, weshalb der Kniebezug relevant sein kann und die Stellung allein keinen selektiven Muskelreiz beweist.
+**Was als nächstes hilfreich wäre.** Nur wenn die Person Varianten vergleichen möchte, kann sie die Stellung des Sprunggelenks am Umkehrpunkt ergänzen. Ein Abstand der Ferse zum Boden, die Höhe einer Stufe und ein Winkel am Sprunggelenk bleiben verschiedene Angaben. Der [Vergleich der Wadenmuskeln](wade_muskeln.md) erweitert das [anatomische Wadenbeispiel](anatomie_fachpruefung.md). Er erklärt, weshalb der Kniebezug relevant sein kann und die Stellung allein keinen selektiven Muskelreiz beweist.
 
 ### Weitere häufige Kombinationen
 

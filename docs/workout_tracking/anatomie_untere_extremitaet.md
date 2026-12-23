@@ -1,5 +1,7 @@
 # Hüfte, Bein und Fuß
 
+[Muskelfunktionen von Knie bis Fuß](knie_bis_fuss.md) · [Nach Bewegungsrichtung suchen](knie_bis_fuss_pruefung.md)
+
 [Hüftmuskeln nach ihrer Funktion](hueftfunktionen.md) · [Vergleich der sechs Richtungen](hueftfunktionen_pruefung.md)
 
 [Muskelverzeichnis von der Hüfte bis zu den Zehen](muskeln_huefte_bein_fuss.md) · [Beckenboden](muskeln_rumpf.md#5-beckenboden-und-dammregion)
@@ -70,12 +72,12 @@ Auch Beckenheben (B07) und eine lokale Hüftstreckung am Kabel (B20) können die
 
 | Region und Gruppe | Muskel und Anteil | Mögliche Aufgabe |
 |---|---|---|
-| Wade · Triceps surae | **Gastrocnemius** mit innerem Kopf (Caput mediale) und äußerem Kopf (Caput laterale) | Beide Köpfe unterstützen die Plantarflexion und die Kniebeugung. |
+| Wade · Triceps surae | **Gastrocnemius** mit innerem Kopf (Caput mediale) und äußerem Kopf (Caput laterale) | Beide Köpfe unterstützen die Plantarflexion und die Kniebeugung. Die [seitlichen Hebel](wade_muskeln.md) können sich je nach Fußstellung unterscheiden. |
 | Wade · Triceps surae | **Soleus**, Schollenmuskel | Plantarflexion. Der Muskel verläuft unterhalb des Knies und übt dort keine direkte Beugewirkung aus. |
 | Wade · weiterer oberflächlicher Muskel | **Plantaris** | Unterstützt Plantarflexion und Kniebeugung. |
-| Vorn · Fußheber | **Tibialis anterior** und **Fibularis tertius** | Beide unterstützen die Dorsalextension. Der erste unterstützt zusätzlich die Inversion, der zweite die Eversion. |
+| Vorn · Fußheber | **Tibialis anterior** und **Fibularis tertius** | Beide unterstützen die Dorsalextension. Der erste kann je nach [Stellung](unterschenkel_muskeln.md) zur Inversion oder Eversion beitragen, der zweite zur Eversion. |
 | Vorn · lange Zehenstrecker | **Extensor hallucis longus** und **Extensor digitorum longus** | Der erste streckt die Großzehe im Grund- und Endgelenk, der zweite die Zehen II bis V. Beide unterstützen die Dorsalextension. |
-| Seitlich · Wadenbeinmuskeln | **Fibularis longus** und **Fibularis brevis** | Beide unterstützen Eversion und Plantarflexion. Der lange Muskel unterstützt auch das Quergewölbe. „Peroneus“ ist ein weiterer Suchname für „Fibularis“. |
+| Seitlich · Wadenbeinmuskeln | **Fibularis longus** und **Fibularis brevis** | Beide unterstützen Eversion und Plantarflexion. Der lange Muskel kann über seinen Verlauf unter der Fußsohle zur [Kontrolle der inneren Fußsäule](unterschenkel_muskeln.md) beitragen. Auch das Quergewölbe ist ein möglicher Bezug. „Peroneus“ ist ein weiterer Suchname für „Fibularis“. |
 | Hinten tief · Fußmuskeln mit Ursprung am Bein | **Tibialis posterior** | Inversion und Plantarflexion, Unterstützung des [inneren Längsgewölbes](https://www.kenhub.com/en/library/anatomy/tibialis-posterior-muscle). |
 | Hinten tief · lange Zehenbeuger | **Flexor hallucis longus** und **Flexor digitorum longus** | Der erste beugt die Großzehe, der zweite die Zehen II bis V, jeweils bis ins Endgelenk. Beide können die Plantarflexion unterstützen. |
 | Hinten tief · knienah | **Popliteus**, Kniekehlenmuskel | Hilft, die Kniebeugung aus der Streckstellung einzuleiten. Er dreht den freien Unterschenkel nach innen oder bei fixiertem Unterschenkel den Oberschenkel nach außen. |
@@ -97,7 +99,7 @@ Die **intrinsischen Fußmuskeln** liegen mit Ursprung und Ansatz im Fuß. Für d
 | Mittlere Fußsohle | **Quadratus plantae** mit [medialem und lateralem Kopf](https://www.kenhub.com/en/library/anatomy/quadratus-plantae-muscle) | Unterstützt die Beugung der Zehen II bis V über die Sehne des langen Zehenbeugers. |
 | Mittlere Fußsohle | **Lumbricales I bis IV** | Je einer pro Zehe II bis V. Grundgelenk beugen und die weiter vorn liegenden Zehengelenke strecken. |
 | Zwischenknochenmuskeln | **Interossei dorsales I bis IV**, jeweils zweiköpfig | I und II bewegen die zweite Zehe zu je einer Seite, III und IV spreizen die dritte und vierte Zehe ab. |
-| Zwischenknochenmuskeln | **Interossei plantares I bis III** | Führen die Zehen III, IV und V jeweils zur zweiten Zehe hin. Wie die dorsalen Zwischenknochenmuskeln können sie die Grundgelenke beugen und die Mittel- und Endgelenke strecken. |
+| Zwischenknochenmuskeln | **Interossei plantares I bis III** | Führen die Zehen III, IV und V jeweils zur zweiten Zehe hin. Wie die dorsalen Zwischenknochenmuskeln können sie die Grundgelenke beugen. Die [Verbindungen zum Streckapparat](fuss_muskeln.md) für eine Unterstützung der Streckung weiter vorn variieren. |
 
 Die [Benennung der Großzehenmuskeln und ihrer Köpfe](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf#page=76) und der [Verlauf der Muskeln in der Fußsohle](https://www.kenhub.com/de/library/anatomie/mittlere-loge-der-fusssohle) erlauben eine feinere Auswahl als „Zehen“. Für die Eingabe genügt die beobachtete Aufgabe.
 

@@ -14,6 +14,8 @@ Der [ACSM-Positionsstand von 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) fa
 
 ## 2. Die Wade als Prüfstein
 
+Die [spätere Vertiefung zur Wade](wade_muskeln.md) ergänzt einen zweiten Trainingsvergleich, die Unterschiede zwischen Fußausrichtung und Eversion sowie passive Dehnung. Die [Gegenproben für Knie bis Fuß](knie_bis_fuss_pruefung.md) führen die Ergebnisse mit den übrigen Gelenken zusammen.
+
 ### Welche Struktur ist gemeint?
 
 - **Unterschenkel → Wadenmuskulatur → Triceps surae → Gastrocnemius → medialer oder lateraler Kopf.** Der [Gastrocnemius hat zwei Köpfe](https://www.ncbi.nlm.nih.gov/books/NBK534766/) und überquert Knie und Sprunggelenk. Die Knieposition ist deshalb für die Beschreibung des Wadenhebens relevant.

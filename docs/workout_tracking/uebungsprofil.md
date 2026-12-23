@@ -90,7 +90,9 @@ Die folgende Tabelle ist ein Arbeitsblatt für die Redaktion. Der Nutzer sieht n
 | Bewegungsrichtung | Bewegung relativ zum Rumpf, Gelenkbewegung relativ zum Nachbarsegment oder Weg im Raum | Bezug immer mitführen. Im Raum aufwärts bewegte Hantel und horizontales Druckmuster sind vereinbar. |
 | Position und Umfang | Anfang, Ende, markanter Kontakt, freier Weg, Teilweg, Winkelbereich und Bezug | „Ganz“ benötigt einen definierten Bezug, wenn damit eine präzise Frage beantwortet werden soll. |
 | Verlauf | Handlung, Teilhandlung, Phase, Reihenfolge, gleichzeitige Aufgaben, Übergang | Nur unterscheiden, wenn sich die Aussage ändert. Eine unveränderte Eigenschaft wird einmal am gemeinsamen Bezug erfasst. |
-| Arbeitsweise | Aktive Bewegung, unterstützte oder passive Bewegung, Halteaufgabe, bewusstes Gegenhalten, gezielte Bremsarbeit | „Unbeweglich“ reicht allein nicht für eine aktive Aufgabe. |
+| Kraftaufgabe | Dynamisch oder isometrisch, bei Bedarf [Position halten oder gegen festen Widerstand arbeiten](klassifikationstiefen.md#isometrische-kraftaufgabe) | „Unbeweglich“ reicht allein nicht für eine aktive Aufgabe. |
+| Eigenaktivität und Hilfe | Aktiv, unterstützt, passiv, je Körperseite und Phase | Eine fremd bewegte Extremität belegt keinen eigenen Antrieb. |
+| Kontrolle | Eine Bewegung bremsen, eine Position halten oder gegen eine Richtung stabilisieren | Eine beabsichtigte Stabilisierung kann eine gleichzeitig stattfindende Bewegung begleiten. |
 | Körper und Muskel | Bereich, Gruppe, Muskel oder Anteil mit Schwerpunkt, Funktion und optionaler Muskelarbeitsform | Für eine konkrete Muskelbehauptung gelten die [Regeln zur Beteiligung](muskelbeteiligung.md). |
 | Abgrenzung | Einzelgelenk oder mehrere bewegte Gelenkbereiche, Isolation oder Verbund, unterstützte Körperteile | Ein einzelner Zielmuskel sagt nichts über die Zahl der bewegten Gelenke aus. |
 | Herkunft und Fassung | Original, persönliches Profil, übernommene Fassung, bestätigte Abweichung, Beobachtung, Quelle | Die App muss erklären können, warum sie eine Verbindung anzeigt oder offenlässt. |

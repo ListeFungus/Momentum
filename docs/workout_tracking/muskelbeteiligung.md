@@ -58,6 +58,8 @@ Eine Person kann den Trizeps beim Bankdrücken bewusst ansprechen. Eine andere P
 
 ### Arbeitsform, sichtbare Bewegung und Methode
 
+Die [Detailstufen der Isometrie](klassifikationstiefen.md#isometrische-kraftaufgabe) beziehen sich auf die Kraftaufgabe. „Overcoming“ und „Holding“ gehören damit zur Beschreibung der Ausführung. Die Muskelarbeitsform erhält einen eigenen Bezug. Ein hinterlegter Muskel kann etwa allgemein bei einer isometrischen Zugaufgabe beteiligt sein, während seine eigene Arbeitsform offenbleibt.
+
 Beim Bankdrücken kann die Beugung des Ellenbogens im Rückweg mit einer bremsenden Trizepsaufgabe verbunden sein. Die Person kann die Arbeitsform zusätzlich als exzentrisch beschreiben, sofern dies für das Profil begründet ist. „Exzentrisch betont“ bedeutet wiederum eine ausdrücklich gewählte Methode. Sichtbarer Rückweg, zugeordnete Funktion, Muskelarbeitsform und persönlicher Schwerpunkt bleiben getrennt.
 
 Die [Ultraschalluntersuchung des Tibialis anterior](https://pubmed.ncbi.nlm.nih.gov/9760310/) zeigt, dass sich bei festgehaltener Gelenkstellung Muskelfaszikel verkürzen können. Deshalb ist die alltagstaugliche Angabe „isometrische Halteaufgabe“ an der Übung möglich, ohne eine unveränderte Länge jeder Faser zu behaupten. Eine Suchfrage nach einer dokumentierten isometrischen Muskelaktion ist enger. Elektrische Signale, subjektiv empfundene Anstrengung und langfristige Anpassung erhalten keine gegenseitige automatische Umrechnung. Siehe [Grenzen der Oberflächen-EMG](https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2017.00985/full).

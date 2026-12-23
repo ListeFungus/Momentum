@@ -125,6 +125,12 @@ Die Hauptaufgabe beschreibt das beabsichtigte körperliche Ergebnis, etwa Drück
 **Persönlicher Fokus**
 Ein ausdrücklich gewählter Trainingsschwerpunkt einer Person. Er kann auch auf einer Begleitaufgabe liegen. Eine typische Muskelbeteiligung legt ihn nicht fest.
 
+**Isometrische Kraftaufgabe**
+Eine aktive Kraftaufgabe ohne beabsichtigte Bewegung am betrachteten Bezug. Die Person hält eine Position gegen eine Last (Holding oder Yielding) oder arbeitet gegen einen in Kraftrichtung festen Widerstand (Overcoming). Die Unterform kann offenbleiben.
+
+**Muskelarbeitsform**
+Die beschriebene Arbeitsweise eines aktiven Muskels in einem bestimmten Abschnitt. Konzentrisch bedeutet verkürzend, exzentrisch verlängernd, isometrisch bei annähernd gleichbleibender Länge im betrachteten Bezug. Die Form einer Übung allein belegt keine bestimmte Arbeitsform jedes beteiligten Muskels.
+
 **Muskelaufgabe**
 Der beschriebene Beitrag einer Struktur zu einer Handlung oder Phase, etwa Antreiben, Bremsen, Halten oder Stabilisieren. Er ist unabhängig vom persönlichen Schwerpunkt.
 

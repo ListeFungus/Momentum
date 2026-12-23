@@ -1,6 +1,8 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit den Ergänzungen 0.4 und 0.5**
+**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.8**
+
+Die [Übersicht der Klassifikationstiefen](klassifikationstiefen.md) zeigt alle unabhängig wählbaren Bereiche, die Verknüpfungen und die zwei Formen der Isometrie. Die folgenden Kürzel bleiben bestehen.
 
 Die [Verknüpfung von Anatomie und Bewegung](anatomie_und_bewegung.md) erweitert den Katalog um spezifische Suchbeziehungen und die [Auswahl je Übungsgruppe](bewegung_zu_muskulatur.md). Anatomische Funktion, bestätigte Beteiligung, individueller Schwerpunkt und Messbefund sind getrennt zu behandeln.
 
@@ -9,6 +11,8 @@ Die [Verknüpfung von Anatomie und Bewegung](anatomie_und_bewegung.md) erweitert
 Dieser Katalog legt fest, was die Begriffe im Tagebuch bedeuten. Die Kürzel dienen zum Verweisen und Prüfen im Konzept. In der App stehen alltagstaugliche Namen. Die Listen sind erweiterbar. Insbesondere die Anatomieauswahl ist ein kuratierbarer Anfang und keine vollständige anatomische Nomenklatur.
 
 ## 1. Die Reihenfolge beim Klassifizieren
+
+Die Aufzählung ist eine Prüfhilfe für die Beschreibung. Beim Anlegen genügt ein Name. Jede weitere Angabe ist einzeln optional, auch Muskeln und Ausführungsmerkmale ohne Bewegungsmuster.
 
 1. **Die Tätigkeit benennen.** Eine bekannte Variante wählen oder den eigenen Namen verwenden. Nur eine bestätigte Durchführung geht in die Historie ein.
 2. **Den passenden Messbezug wählen.** Einmal für die ganze Aktivität, je Satz, je Versuch, je Zeitabschnitt oder je Seite. Eine Alltagsaktivität kann ohne Zahlen stehen bleiben.
@@ -56,7 +60,7 @@ Eine Sportart wie Fußball, Klettern oder Schwimmen ist der Kontext. Eine Traini
 ### Methoden und Fähigkeiten
 
 - **Dehnen.** Statisch, dynamisch, propriozeptive neuromuskuläre Fazilitation (PNF) mit benannten Phasen, andere oder offen. Statisch bezeichnet eine gehaltene Dehnposition. Für die engere Kategorie „dynamisches Dehnen“ wird eine wiederkehrende, unbelastete Bewegung mit Dehnbezug ohne Haltephase verlangt. Eine belastete Bewegung bleibt mit eigenem Methodenhinweis dokumentierbar. Ein unspezifischer Kurzeintrag T03 verlangt keine Methode. Wer die Position herstellt und wer sie hält, wird bei Bedarf getrennt erfasst. [Delphi-Konsens zum Dehnen, Abschnitt 3.1](https://pmc.ncbi.nlm.nih.gov/articles/PMC12305623/)
-- **Kraft.** Dynamisch, isometrische Aufgabe, gemischt oder offen. Bei Kraft-Halten kann man „gegen unbeweglichen Widerstand drücken/ziehen“ und „Position gegen Last halten“ unterscheiden. Eine gestoppte Wiederholung kann eine Haltephase haben, ohne dass der ganze Satz isometrisch wird.
+- **Kraft.** Dynamisch, isometrische Aufgabe, gemischt oder offen. Bei einer [isometrischen Kraftaufgabe](klassifikationstiefen.md#isometrische-kraftaufgabe) kann man „Position gegen Last halten“ (Holding oder Yielding) und „gegen festen Widerstand arbeiten“ (Overcoming, etwa drücken oder ziehen) unterscheiden. Die Unterform darf offenbleiben. Eine aktive Haltephase kann Teil einer dynamischen Übung sein. Ein Stillstand allein genügt nicht.
 - **Plyometrie.** Als Methode nur bei dokumentierter rascher Kopplung von Vordehnung und anschließender Verkürzung im Aufgabenprofil. Beim reaktiven Wiederabsprung sind Landung und direktes Abdrücken zusammengehörig. Eine Landung mit Pause genügt dafür nicht. Auch eine Wurfaufgabe kann entsprechend beschrieben sein. [UK Strength and Conditioning Association](https://uksca.org.uk/blog/55/understanding-plyometrics-a-coachs-guide)
 - **Reizentscheidung.** Vorher festgelegt, Auswahl durch externen Reiz, gemischt oder offen. Der engere Filter „Agilität auf Reiz“ verlangt eine schnelle Ganzkörperaktion mit Geschwindigkeits- oder Richtungsänderung, bei der ein Reiz die Entscheidung über die Aktion bestimmt. „Los“ für eine bekannte Strecke ist ein Startsignal. Eine Reaktion auf ein Signal allein belegt keine mechanische Reaktivkraft. [Sheppard und Young](https://pubmed.ncbi.nlm.nih.gov/16882626/)
 - **Zeitpunkt der Entscheidung.** Bei Reizaufgaben getrennt festhalten, was bereits bekannt war und wann die entscheidende Information kam. Auswahl je entscheidender Vorgabe, etwa Richtung oder Tempo, „vor dem Start bekannt“, „beim Startsignal“, „erst in Bewegung“ oder „offen“. Optional Messzeit. Ein vor dem Start genannter Weg und ein späterer reiner Startpfiff ergeben eine vorher bekannte Route. Ein Zuruf nach dem Loslaufen kann die Richtung erst in Bewegung bestimmen. Wird der Zeitpunkt nicht genannt, bleibt er offen.
@@ -99,7 +103,7 @@ Die folgende Einteilung ist eine Momentum-Konvention für eine sportartübergrei
 
 Der [Abgleich mit dem Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md) ergänzt B01 bis B11 um konkrete Auswahlbeispiele. Der Kurszweig erklärt, wo die Übung im Plan steht. Für die Bewegungssuche zählt die ausgeführte Aufgabe.
 
-- **Ziehen und Drücken.** Richtung relativ zum Rumpf, Anzahl gleichzeitig ziehender oder drückender Arme, Seite und Abstützung getrennt wählen. Ein Halten in einer Zug- oder Druckposition bleibt separat auffindbar. Es erzeugt keine dynamische Wiederholung.
+- **Ziehen und Drücken.** Richtung relativ zum Rumpf, Anzahl gleichzeitig ziehender oder drückender Arme, Seite und Abstützung getrennt wählen. Eine isometrische Aufgabe bleibt separat auffindbar. Das gilt sowohl beim Halten einer Position als auch bei einem Zug oder Druck gegen festen Widerstand. Keines davon belegt eine dynamische Wiederholung.
 - **Heben und Beugen.** Freie und stabilisierte Varianten sind eigene Auswahlmöglichkeiten. Einbeiniger Schwerpunkt, tatsächliche Stützpunkte und Lastseite lassen sich unabhängig angeben.
 - **Core.** Bewegungsrichtung und Stabilisierung gegen diese Richtung unterscheiden. Die Bewegungen der Gliedmaßen dürfen gleichzeitig dynamisch sein. Gleichseitig oder gegengleich beschreibt zwei benannte Körperteile, unabhängig von der Bewegungsebene.
 
@@ -168,7 +172,9 @@ Für diesen Entwurf gilt eine explizite Positivliste. Die Beispielbegriffe der N
 
 | Spezifischer Eintrag | Darf mitgefunden werden unter |
 |---|---|
+| Medialer oder lateraler Gastrocnemiuskopf | Gastrocnemius → Triceps surae → Wadenmuskulatur → Unterschenkel |
 | Soleus oder Gastrocnemius | Triceps surae → Wadenmuskulatur → Unterschenkel |
+| Wadenmuskulatur (K14) oder übriger Unterschenkel (K15) | Unterschenkel als gemeinsamer breiter Zugang |
 | Rectus femoris, Vastus lateralis, Vastus medialis oder Vastus intermedius | Quadrizeps → Oberschenkel vorn → Oberschenkel |
 | Biceps femoris, Semitendinosus oder Semimembranosus | Hintere Oberschenkelmuskulatur → Oberschenkel |
 | Gluteus maximus, medius oder minimus | Gesäßmuskulatur → Gesäß |

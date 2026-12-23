@@ -1,12 +1,14 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Fachentwurf 0.7 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Fachentwurf 0.8 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
 Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?“** Sie soll auch dann noch beantwortbar sein, wenn sich Übungen, Trainingspläne und die eigenen Interessen im Laufe der Jahre ändern.
 
 **Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
+
+**Klassifikationstiefen 0.8.** Die [gemeinsame Übersicht](klassifikationstiefen.md) hält fest, was sich unabhängig angeben lässt und welche genauen Fragen die Angaben beantworten können. Das gilt auch für [Position halten und Kraft gegen festen Widerstand](klassifikationstiefen.md#isometrische-kraftaufgabe).
 
 **Übungsbaukasten 0.7.** Eine eigene Übung kann direkt mit Namen, beteiligten Muskeln und einzelnen Merkmalen wie „beidarmig“ gespeichert werden. Alternativ kann die Person eine passende Form wählen oder beschreiben, was sie bewegt, hält oder stabilisiert. Der [Baukasten](uebungsbaukasten.md) zeigt die typischen [Muskelaufgaben](muskelaufgaben.md) und lässt den eigenen Fokus offen. [Bankdrücken und Kreuzheben im Vergleich](baukasten_pruefung.md) zeigen, wie sich die Zuordnung ohne Slider und Belastungsanteile begründen lässt.
 

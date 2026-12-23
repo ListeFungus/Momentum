@@ -6,6 +6,7 @@
 
 | Einstieg | Hier weiterlesen |
 |---|---|
+| Wie halte ich eine Stellung an einem oder mehreren Gelenken fest? | [Gelenkpositionen und Winkel](gelenkpositionen.md) · [Regionale Auswahl](gelenkpositionen_katalog.md) |
 | Welche Gelenke und Bewegungsrichtungen kann ich nachschlagen? | [Gelenkkatalog und Sportansicht](gelenke.md) · [Fachansicht](gelenke_fachansicht.md) |
 | Welche Körperregionen kann ich angeben? | [Regionen und Unterregionen von Kopf bis Fuß](koerperregionen.md) |
 | Welche Muskeln kommen bei meinen Übungen infrage? | [20 Kursgruppen, weitere Bewegungen und konkrete Zuordnungen](bewegung_zu_muskulatur.md) |

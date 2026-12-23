@@ -9,7 +9,9 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.11.** Die [Gelenke und anatomischen Bewegungsrichtungen](gelenke.md) ergänzen die Schritte 3 und 4. Für den Breitensport genügt eine kurze Angabe wie „Hüfte strecken“. Die [spätere Fachansicht](gelenke_fachansicht.md) beginnt beim Zielmuskel. Beide Zugänge teilen sich den Katalog und die [fachlichen Gegenproben](gelenke_pruefung.md). Als Nächstes folgen die Gelenkstellungen und anschließend die bedingten Muskelfunktionen.
+**Aktueller Einstieg · Entwurf 0.12.** [Schritt 5 zu Gelenkpositionen](gelenkpositionen.md) zeigt den Weg von „Knie gebeugt“ bis zu kombinierten Stellungen. Der [Stellungskatalog](gelenkpositionen_katalog.md) knüpft an alle bisherigen Gelenkbezüge an. [Winkel, Tests und Gegenproben](gelenkpositionen_pruefung.md) beschreiben die Grenzen von Vergleichen. Schritt 6 zu positionsabhängigen Muskelfunktionen ist noch offen.
+
+**Gelenke und Bewegungsrichtungen · Entwurf 0.11.** Die [Gelenke und anatomischen Bewegungsrichtungen](gelenke.md) ergänzen die Schritte 3 und 4. Für den Breitensport genügt eine kurze Angabe wie „Hüfte strecken“. Die [spätere Fachansicht](gelenke_fachansicht.md) beginnt beim Zielmuskel. Beide Zugänge teilen sich den Katalog und die [fachlichen Gegenproben](gelenke_pruefung.md).
 
 **Muskelkatalog · Entwurf 0.10.** Das [Muskelverzeichnis für 21 Körperregionen](muskeln.md) führt von alltagstauglichen Gruppen zu einzelnen Muskeln und benannten Anteilen. Der [Quellenabgleich](muskeln_pruefung.md) erklärt den Umfang, anatomische Varianten und Grenzen der Zuordnung.
 

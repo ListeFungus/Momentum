@@ -15,6 +15,7 @@ Ordner in einer sinnvollen Reihenfolge.
 ## Workout-Tracking
 
 - [Momentum – Workout Tracker. Produktkonzept zur Abstimmung](workout_tracking/produktkonzept.md)
+- [Gelenkpositionen und Trainingsweg](workout_tracking/gelenkpositionen.md) · [Regionaler Katalog](workout_tracking/gelenkpositionen_katalog.md) · [Winkel und Tests](workout_tracking/gelenkpositionen_pruefung.md)
 - [Gelenke, Bewegungsrichtungen und Breitensport](workout_tracking/gelenke.md) · [Spätere Therapieansicht](workout_tracking/gelenke_fachansicht.md) · [Quellen und Prüfung](workout_tracking/gelenke_pruefung.md)
 - [Muskelgruppen, einzelne Muskeln und Anteile in 21 Regionen](workout_tracking/muskeln.md) · [Quellen und Abgleich](workout_tracking/muskeln_pruefung.md)
 - [Anatomische Kategorien und Unterregionen von Kopf bis Fuß](workout_tracking/koerperregionen.md)

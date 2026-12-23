@@ -68,6 +68,8 @@ Die Vermutung zum häufig betroffenen „Soleus-Kopf“ bei Jumper’s Knee blei
 | Hypothese oder Ziel | „Kraft der Plantarflexoren unter diesen Bedingungen verfolgen“ | Ein medizinischer Wirksamkeitsnachweis |
 | Training | Bestätigtes Fersenheben mit Position, Umfang, eigener Belastungseinschätzung und optionaler Reaktion danach | Ein neuer Befund oder eine automatische Behandlungsempfehlung |
 
+[Gelenkpositionen und Neutral-Null-Methode](gelenkpositionen_pruefung.md#getestete-beweglichkeit-nach-neutral-null) zeigen am Knie, wie sich eine einzelne Haltestellung von einem geprüften Bewegungsumfang unterscheidet.
+
 **Testvergleich.** Zum Protokoll gehören Testname und Fassung, Seite, Ausgangslage, Fixierung, Gerät, Hebelarm soweit erforderlich, Aufwärmen, Versuche, Pausen, gültige Versuche, Auswertung und Einheit. Ein Drehmoment darf ohne passenden Hebelarm nicht aus einer Kraftangabe rekonstruiert werden. Höchster Versuch und Mittelwert bleiben getrennt. Bei veränderter Ausgangslage werden die Werte nebeneinander gezeigt, bis die Vergleichbarkeit begründet ist. Kein automatischer Prozentvergleich mit einem fehlenden oder nullwertigen Bezugswert.
 
 **Ein Vorgang, zwei Zwecke.** Ein Test erscheint standardmäßig in „Tests“. Ist derselbe Versuch ausdrücklich auch Trainingsarbeit, kann er für beides markiert werden. In gemeinsamen Summen bleibt er ein Versuch. Für Diagnose- und Beschwerdeangaben sieht der Entwurf eine private, freiwillige Erfassung vor. Geteilte Übungsvorlagen, Kursauswertungen und Habit-Meldungen enthalten sie standardmäßig nicht. Eine spätere fachliche Freigabe braucht einen konkreten Empfänger und Umfang.

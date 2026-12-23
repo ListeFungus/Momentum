@@ -2,6 +2,8 @@
 
 **Fachentwurf 0.11 · Schritte 3 und 4**
 
+[Schritt 5 · Gelenkpositionen](gelenkpositionen.md) · [Passende Stellungen für die regionalen Kennungen](gelenkpositionen_katalog.md)
+
 [Kopf und Rumpf](gelenke_kopf_rumpf.md) · [Schulter bis Hand](gelenke_arm_hand.md) · [Becken bis Fuß](gelenke_bein_fuss.md) · [Weitere bewegliche Strukturen](gelenke_zusatz.md) · [Fachlicher Abgleich](gelenke_pruefung.md)
 
 **„Wann habe ich zuletzt meine Hüfte gestreckt?“** Wer nur diese Frage verfolgen möchte, wählt **Hüfte strecken**. Bei einer vorbereiteten Übung genügt die Bestätigung der passenden Ausführung. Winkel, Muskelkenntnisse und eine Beschreibung der Ausgangsstellung sind dafür entbehrlich.

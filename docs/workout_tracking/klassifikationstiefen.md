@@ -174,7 +174,7 @@ Die folgenden Angaben sind kombinierbar. Jede Zeile beantwortet eine eigene Frag
 | Stand | Ein Fuß oder beide am Boden | Nebeneinander oder versetzt, rechter oder linker Fuß vorn, Standbreite, Fußrichtung |
 | Lastverteilung | Gleichmäßig, Schwerpunkt auf einer Seite oder offen | Vorderes oder hinteres Bein, nur unterstützende Fußspitze, tatsächliche Kraftverteilung nur bei entsprechendem Beleg |
 | Arbeitsseite | Einarmig, beidarmig, einbeinig, beidbeinig | Links, rechts, gleichzeitig, nacheinander, abwechselnd, andere Seite hält oder stützt |
-| Gelenkstellung | Beugung, Streckstellung oder andere Stellung | Ausgangsposition, Endposition, Winkel mit Bezug, Position zwischendurch |
+| [Gelenkstellung](gelenkpositionen.md) | Beugestellung, Streckstellung oder andere Stellung | Anfang, Ende, bestimmter Moment oder ganzer Abschnitt, Winkel mit Bezug, weitere Gelenke |
 | Bewegungsweg | Voller eigener Weg, Teilweg, Position gehalten | Umkehrpunkte, oberer oder unterer Teil, Bezug am Gerät oder Gelenk |
 | Phasen | Hinbewegung, Halten, Rückbewegung | Reihenfolge, Phasen gleichzeitig oder getrennt, Zuordnung zur jeweiligen Seite |
 | Last und Gerät | Eigengewicht, freie Last, Kabel, Band, Maschine, Partner oder feste Vorrichtung | Zahl der Lasten, geführt oder unabhängig, Angriffspunkt, Richtung des Widerstands |

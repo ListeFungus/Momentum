@@ -1,6 +1,6 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.11**
+**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.12**
 
 Die [Übersicht der Klassifikationstiefen](klassifikationstiefen.md) zeigt alle unabhängig wählbaren Bereiche, die Verknüpfungen und die zwei Formen der Isometrie. Die folgenden Kürzel bleiben bestehen.
 
@@ -231,6 +231,8 @@ Eine Folge hat eine **Reihenfolge** und bei Bedarf einen **Übergang**. „Je Wi
 Bei einem bestätigten Einbeinstand mit genau einem freien Fuß ist das Standbein die Gegenseite. Wird nur die Hand mit der Hantel genannt, bleibt das Standbein unbekannt. Partnerhandlungen tragen die Rolle der jeweils handelnden Person in der betreffenden Phase. Für die eigene Historie reicht „Partner“ aus.
 
 ## 5. Ausführung und Messwerte
+
+Der [Entwurf zu Gelenkpositionen](gelenkpositionen.md) unterscheidet Einzelstellung, genutzten Weg und getestete Beweglichkeit. Für die Kombination mehrerer Gelenke und den Vergleich von Winkeln gelten die [Regeln zum Messbezug](gelenkpositionen_pruefung.md).
 
 | Bereich | Auswahl im Detail | Vergleichsgrenze |
 |---|---|---|

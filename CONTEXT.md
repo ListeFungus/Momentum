@@ -161,5 +161,14 @@ Eine zugeordnete Handlung an einem Gelenk oder funktionellen Gelenkverbund. Bei 
 **Gelenkposition**
 Die Stellung eines Gelenks zu einem bestimmten Zeitpunkt oder während eines Abschnitts. Ein Winkel braucht einen Bezug. Eine Position allein belegt keine Bewegung.
 
+**Winkelbezug**
+Die Festlegung, zwischen welchen Abschnitten, in welcher Richtung und ab welcher Bezugsstellung ein Winkel angegeben ist. Die Einstellung eines Geräts hat einen eigenen Bezug.
+
+**Trainingsweg**
+Der tatsächlich genutzte Teil einer Bewegung in einer konkreten Ausführung. Anfang und Ende eines Abschnitts können bekannt sein, auch wenn der Verlauf dazwischen offenbleibt.
+
+**Getestete Beweglichkeit**
+Der in einer Untersuchung unter festgehaltenen Bedingungen erreichte Bewegungsumfang. Ein freiwillig verkürzter Trainingsweg beschreibt keine Beweglichkeitsgrenze.
+
 **Messbezug**
 Die Angabe, wofür ein Wert gilt, etwa für eine einzelne Seite, einen Versuch, eine Strecke oder eine ganze Einheit.

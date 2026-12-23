@@ -1,12 +1,14 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Entwurf 0.4 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Entwurf 0.4 mit anatomischer Ergänzung 0.5 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
 Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?“** Sie soll auch dann noch beantwortbar sein, wenn sich Übungen, Trainingspläne und die eigenen Interessen im Laufe der Jahre ändern.
 
 **Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
+
+**Anatomische Ergänzung 0.5.** Die [Unterteilung der Wirbelsäule](anatomie_rumpf_und_hals.md#wirbelsäule-im-training) ist übernommen. [Weitere Unterscheidungen](bewegungsdifferenzierung.md) präzisieren die Beziehungen zwischen Körperabschnitt, Stellung, Bewegungsrichtung und Muskelaufgabe.
 
 **Vertiefung 0.4.** [Bewegung und Anatomie](anatomie_und_bewegung.md) verbindet die fünf Kursgruppen mit lokaler Arbeit vom Hals bis zu den Zehen. [Übungszuordnungen](bewegung_zu_muskulatur.md) und [Fallstudien](anatomie_fachpruefung.md) zeigen, wie Gelenkstellungen, Einzelmuskeln und Forschungsbefunde ohne zusätzliche Pflichtangaben in der Analyse nutzbar werden.
 

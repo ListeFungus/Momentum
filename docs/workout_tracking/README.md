@@ -9,7 +9,9 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-Für die Klassifizierung ist der **Entwurf 0.4** der fachliche Einstieg.
+Für die Klassifizierung bilden der **Entwurf 0.4** und die **anatomische Ergänzung 0.5** den fachlichen Einstieg.
+
+- [Wirbelsäule mit 24 Kombinationen](anatomie_rumpf_und_hals.md#wirbelsäule-im-training) und [weitere anatomische Unterscheidungen](bewegungsdifferenzierung.md) für Schulter, Hand, Becken, Knie und Fuß
 
 - [Von fünf Kursgruppen bis zum Muskelanteil](anatomie_und_bewegung.md) mit Prioritäten und durchgerechnetem Beispiel über 28 Tage
 - [Alle 20 Kursgruppen, weitere Bewegungen und Muskelzuordnungen](bewegung_zu_muskulatur.md)

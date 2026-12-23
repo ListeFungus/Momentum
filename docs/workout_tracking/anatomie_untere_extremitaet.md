@@ -6,6 +6,8 @@
 
 Die Tabellen zeigen, was ein Muskel anatomisch leisten **kann**. Für die Suche im Training zählt, was die Person für ihre Variante und Phase tatsächlich angegeben oder bestätigt hat. Ein Eintrag „Oberschenkel vorn“ bleibt auch ohne Muskelwahl auswertbar.
 
+[Bewegungen genauer unterscheiden](bewegungsdifferenzierung.md) ergänzt Beckenbewegung, Standseite, Kniebewegung, Fußgewölbe und Zehengelenke.
+
 ## Hüfte und Gesäß · K09 und K10
 
 Am freien Bein bewegt sich der Oberschenkel gegenüber dem Becken. Am Standbein kann sich das Becken über dem Oberschenkel bewegen. Eine dritte Aufgabe ist, das Becken möglichst waagerecht zu halten. Beim Einbeinstand rechts können die rechten Hüftabduktoren dem Absinken der linken Beckenseite entgegenwirken. Das ergibt bei bestätigter Aufgabe einen Treffer für Stabilisierung rechts. Das linke Bein muss dazu keine Abspreizbewegung ausführen.

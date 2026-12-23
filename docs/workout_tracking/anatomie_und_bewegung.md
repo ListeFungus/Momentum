@@ -11,6 +11,8 @@
 | Was lässt sich aus einem Kniewinkel, einem Test oder einer Studie schließen? | [Fallstudien, Grenzen und Prüfprotokoll](anatomie_fachpruefung.md) |
 | Was wurde früher festgelegt? | [Kurs mit 58 Positionen](bewegungsmuster_kraftkurs.md) · [Klassifizierung](klassifizierung.md) · [Filter](kategorien_und_filter.md) · [Zeitregeln](trainingsanalyse.md) |
 
+**Ergänzung 0.5.** [HWS, BWS und LWS](anatomie_rumpf_und_hals.md#wirbelsäule-im-training) sind einzeln nach Bewegungsrichtung und Gegenhalten auswählbar. [Bewegungen genauer unterscheiden](bewegungsdifferenzierung.md) ergänzt die angrenzenden Körperabschnitte.
+
 ## 1. Was der Nutzer sieht
 
 **Die fünf vertrauten Gruppen bleiben die Voreinstellung „Ganzkörper-Kraftkurs“.** Jede öffnet zuerst die für diese Familie nützlichste Unterteilung. Eine Lupe, „Körper auswählen“ und „Weitere Bewegungen“ sind jederzeit erreichbar. Häufig genutzte Einträge lassen sich anheften. Wer Wadenheben täglich braucht, kann es neben Ziehen legen. Dadurch ändert sich kein vergangenes Training.

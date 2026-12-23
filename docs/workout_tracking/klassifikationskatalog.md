@@ -1,6 +1,6 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit Ergänzungen in 0.4**
+**Grundkatalog 0.3 mit den Ergänzungen 0.4 und 0.5**
 
 Die [Verknüpfung von Anatomie und Bewegung](anatomie_und_bewegung.md) erweitert den Katalog um spezifische Suchbeziehungen und die [Auswahl je Übungsgruppe](bewegung_zu_muskulatur.md). Anatomische Funktion, bestätigte Beteiligung, individueller Schwerpunkt und Messbefund sind getrennt zu behandeln.
 
@@ -111,18 +111,23 @@ Dieser Zugang bleibt separat von den großen Mustern. Die Beispiele orientieren 
 
 | Bezug | Auswahlbeispiele |
 |---|---|
-| Hals und Rumpf | Beugung, Streckung, Seitneigung, Rotation. Abschnitt bei Bedarf präzisieren. |
-| Schultergürtel und Schulterblatt | Heben, Senken, Vorführen, Zurückführen, Aufwärts- und Abwärtsrotation |
-| Schultergelenk | Beugung, Streckung, Abspreizen, Heranführen, horizontale Ab- und Adduktion, Innen- und Außenrotation |
+| Wirbelsäule | [HWS, BWS und LWS jeweils einzeln](anatomie_rumpf_und_hals.md#wirbelsäule-im-training). Je Abschnitt Beugung, Streckung, Seitneigung, Rotation sowie das Stabilisieren gegen jede dieser Richtungen. Unspezifische Rumpfangaben bleiben möglich. |
+| Kopf relativ zum oberen Hals | Nicken oder Drehen, optional Kopfgelenk präzisieren. Blickrichtung allein genügt nicht. |
+| Schulterblatt gegenüber Brustkorb | Heben, Senken, Vorführen, Zurückführen, Aufwärts- und Abwärtsrotation, Kippen nach vorn oder hinten, Innen- und Außenrotation |
+| Schlüsselbein gegenüber Brustbein | Heben, Senken, Vorführen, Zurückführen, Rotation um die Längsachse |
+| Schultergelenk, Oberarm gegenüber Schulterblatt | Beugung, Streckung, Abspreizen, Heranführen, horizontale Ab- und Adduktion, Innen- und Außenrotation |
 | Ellenbogen | Beugung, Streckung |
 | Unterarm | Pronation, Supination |
 | Handgelenk | Beugung, Streckung, Abwinkeln zur Daumen- oder Kleinfingerseite |
-| Finger und Daumen | Beugung, Streckung, Abspreizen, Heranführen, Opposition des Daumens |
+| Finger und Daumen | Finger und Gelenk auswählen. Je nach Gelenk Beugung, Streckung, Abspreizen, Heranführen, Opposition oder Rückführung des Daumens. Griff separat. |
+| Becken | Vor- und Rückkippung, seitliches Heben oder Senken, Rotation. Bezug zum Rumpf oder zum Oberschenkel sowie Standseite angeben, soweit bekannt. |
 | Hüfte | Beugung, Streckung, Abspreizen, Heranführen, Innen- und Außenrotation |
 | Knie | Beugung, Streckung, bei ausdrücklich benanntem Bezug Innen- oder Außenrotation des Unterschenkels |
 | Oberes Sprunggelenk | Dorsalextension, Plantarflexion |
-| Fuß und Rückfuß | Inversion und Eversion mit eigenem Fußbezug |
-| Zehen | Beugung, Streckung, Abspreizen und Heranführen |
+| Rückfuß, Mittelfuß und Vorfuß | Inversion und Eversion mit Fußbezug, kombinierte Pronation und Supination gesondert. Aufrichten oder Nachgeben des Fußgewölbes als eigene Aufgabe. |
+| Großzehe und übrige Zehen | Beugung, Streckung, Abspreizen und Heranführen je nach Gelenk. Grund- und Endgelenk der Großzehe getrennt. |
+
+[Abgrenzungen und Gegenbeispiele](bewegungsdifferenzierung.md) unterscheiden Körperteil im Raum, Stellung, ausgeführte Bewegung und Muskelaufgabe. Das Wort „Rotation“ braucht einen Bezug. Eine Unterarmdrehung, eine Schulterrotation und eine Drehung des ganzen Rumpfs sind verschiedene Bewegungen.
 
 Zu jeder Aktion kann „ausgeführt“, „gegen diese Richtung gehalten“ oder „Position beschrieben“ gehören. Eine gebeugte Knieposition während eines Halteversuchs ist keine ausgeführte Kniebeugung. Eine beobachtete Kniebeugung und eine bremsende Aufgabe der Kniestrecker können in derselben Phase stehen.
 

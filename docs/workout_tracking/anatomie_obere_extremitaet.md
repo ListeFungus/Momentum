@@ -6,6 +6,8 @@
 
 Die Tabellen zeigen anatomisch mögliche Beiträge. Der tatsächliche Schwerpunkt, die Aufgabe in einer Bewegungsphase und die Seite kommen aus dem bestätigten Profil oder der einzelnen Ausführung. Ein Kopf ist ein Teil eines Muskels. Zwei Muskeln mit ähnlicher Funktion bleiben einzeln wählbar. Die Gliederung orientiert sich an der [Terminologia Anatomica, Teil 2, Nr. 2226–2234, 2301–2307 und 2451–2535](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf#page=61).
 
+[Bewegungen genauer unterscheiden](bewegungsdifferenzierung.md) ergänzt die getrennten Bezüge für Schlüsselbein, Schulterblatt, Oberarm, Unterarm, Hand und Finger.
+
 ## Schultergürtel und oberer Rücken · K02
 
 **Was bewegt sich gegenüber wem?** Das Schulterblatt gleitet auf dem Brustkorb. Es kann sich heben, senken, nach vorn oder zurück bewegen und kippen. Bei der Aufwärtsrotation richtet sich die Gelenkpfanne stärker nach oben. Am Schultergelenk beschreibt man dagegen den Oberarm gegenüber dem Schulterblatt. „Arm über Kopf“ beschreibt zunächst die Gesamtstellung. Der Winkel im Schultergelenk bleibt offen. Siehe [Aufbau und Beweglichkeit des Schulterblatts](https://www.kenhub.com/de/library/anatomie/scapula-de).

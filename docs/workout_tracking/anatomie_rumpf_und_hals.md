@@ -4,6 +4,69 @@
 
 **Vorschlag für Momentum.** Wer „Rumpf gegen Drehung stabilisiert“ einträgt, kann diese Aufgabe später wiederfinden, auch ohne einen Muskel auszuwählen. Ein eigenständiges Beispiel für eine detaillierte Auswahl bei der HWS-Beugung ist **Hals und Nacken → tiefe vordere Halsmuskulatur → Longus colli → oberer schräger Anteil**. Die Tabellen erklären, welche Strukturen zu einer Aufgabe beitragen können. Welche davon in einer Ausführung gezielt trainiert wurden, ergibt sich aus dem bestätigten Profil oder der einzelnen Ausführung.
 
+## Wirbelsäule im Training
+
+**Für 0.5 übernommen.** Halswirbelsäule (HWS), Brustwirbelsäule (BWS) und Lendenwirbelsäule (LWS) sind jeweils einzeln auswählbar. Jede der acht folgenden Aufgaben gilt für alle drei Abschnitte. Das sind 24 mögliche Kombinationen für die Bewegungssuche. Im Alltag reicht die Auswahl derjenigen Bewegung, die beschrieben werden soll.
+
+| Aufgabe | HWS · Hals | BWS · Brustwirbelsäule | LWS · Lendenwirbelsäule |
+|---|---|---|---|
+| Beugen · Flexion | HWS beugen | BWS beugen | LWS beugen |
+| Strecken · Extension | HWS strecken | BWS strecken | LWS strecken |
+| Seitneigung · Lateralflexion | HWS seitneigen | BWS seitneigen | LWS seitneigen |
+| Drehen · Rotation | HWS drehen | BWS drehen | LWS drehen |
+| Gegen Beugung · Antiflexion | HWS gegen Beugung halten | BWS gegen Beugung halten | LWS gegen Beugung halten |
+| Gegen Streckung · Antiextension | HWS gegen Streckung halten | BWS gegen Streckung halten | LWS gegen Streckung halten |
+| Gegen Seitneigung · Antilateralflexion | HWS gegen Seitneigung halten | BWS gegen Seitneigung halten | LWS gegen Seitneigung halten |
+| Gegen Drehung · Antirotation | HWS gegen Drehung halten | BWS gegen Drehung halten | LWS gegen Drehung halten |
+
+### Was man eingibt
+
+**Einfach.** „BWS strecken“ suchen, Übung wählen, Durchführung bestätigen. Wer über den Körper einsteigt, wählt „Wirbelsäule → BWS → Strecken“. Über Bewegungen führt „Rumpf → Bewegen → Strecken → BWS“ zum gleichen Filter. „Brustwirbel aufrichten“ kann als Suchname dienen. Die Eingabe „Brust“ allein ist für diese Zuordnung zu ungenau.
+
+**Bei Bedarf genauer.** Je Abschnitt sind Tätigkeit, aktive oder unterstützte Ausführung, Bewegung oder Gegenhalten, Richtung, Anfangs- und Endstellung sowie Umfang optional. Seitneigung und Rotation erlauben rechts, links, beide oder offen. Die Richtung bei Gegenhalten benennt, wohin die äußere Einwirkung den Abschnitt bewegen würde. Die Hand am Kabel und die Seite eines Muskels sind eigene Angaben. Bei gekoppelten Bewegungen können mehrere Richtungen am selben Abschnitt vorliegen.
+
+**Präzision der Aussage.** „BWS-Streckung geübt“ dokumentiert die Aufgabe. „Im Video BWS-Streckung beobachtet“ ist eine zusätzliche Beobachtung mit eigener Herkunft. Ein gemessener Winkel benötigt Methode und Bezug. Ein bestätigtes Übungsprofil allein sagt nichts über den exakten Bewegungsanteil einzelner Wirbel aus.
+
+| Eintrag im Training | Unter welchem Filter auffindbar? | Was offen bleibt |
+|---|---|---|
+| BWS aktiv aus einer gebeugten Stellung bis neutral aufrichten | BWS dynamisch gestreckt | Eine Endstellung jenseits der Neutralstellung ist nicht erforderlich. Last und genaue Winkel bleiben offen. |
+| BWS über einer Rolle in gestreckter Stellung gelagert | BWS-Mobility, gestreckte Position | Ohne eigene Angabe weder aktive Streckwiederholung noch Haltearbeit gegen Beugung |
+| BWS aktiv gegen einen nach vorn beugenden Widerstand aufrecht gehalten | BWS gegen Beugung | Keine dynamische BWS-Streckung. Bei Angabe „aufrecht“ allein bleibt die Gegenrichtung offen. |
+| Bei einer Wiederholung BWS strecken und LWS bewusst gegen Streckung stabilisieren | BWS-Extension **und gleichzeitig** LWS-Antiextension | Die HWS bleibt offen. |
+| Gleiche Aufgaben in aufeinanderfolgenden Bewegungsphasen | Beide Aufgaben einzeln auffindbar | Kein Treffer für „gleichzeitig“ |
+| BWS nach rechts drehen, Blick bleibt nach vorn | BWS-Rotation rechts, Blickvorgabe | HWS-Gegenrotation erst bei gesonderter Angabe. Ebenso beweist ein Blick nach rechts keine BWS-Rotation. |
+| Oberkörper aus einer Hüftbeugung aufrichten, Rückenform bleibt gleich | Hüftstreckung, bei bestätigtem Hüftknick B04 | Keine dynamische Wirbelsäulenstreckung, keine automatisch bestimmbare Gegenrichtung |
+| „Rücken mobilisiert“ | Mobilität, Rücken unspezifisch | Abschnitt, Richtung und aktive Arbeit offen |
+
+### Wie das in die Auswertung eingeht
+
+- „Wirbelsäule“ kann alle drei Abschnitte zusammenfassen. „Rumpf“ umfasst bei diesen Suchen BWS und LWS sowie ausdrücklich als Rumpfarbeit eingetragene Aufgaben. Reine HWS-Arbeit steht unter „Hals und Nacken“. Eine BWS-Mobilisation und eine gezielte Kräftigung der BWS-Strecker bleiben getrennt auffindbar.
+- „Rumpf aktiv aus der Beugung gestreckt“ ohne Abschnitt aktualisiert den allgemeinen Bewegungsverlauf. „Rumpf gestreckt“ allein kann auch eine Stellung meinen und bleibt bis zur Präzisierung offen. Es entsteht weder ein sicherer BWS- noch ein sicherer LWS-Treffer. „BWS und LWS aktiv aus der Beugung gestreckt“ ist unter beiden Abschnitten auffindbar und bleibt eine zusammenhängende Bewegung.
+- Für „zuletzt aktiv BWS gestreckt“ muss eine aktive dynamische Streckaufgabe belegt sein. Ein explizit passiv bewegter Abschnitt erscheint in seiner eigenen Ansicht. „Streckung unterstützt“ kann aktive Mithilfe enthalten. Ist die Eigenaktivität unbekannt, bleibt die aktive Suche ungeklärt.
+- Die dynamischen Rumpfaufgaben verwenden B10, eine lokale HWS-Aktion B20, ein bestätigtes Gegenhalten B11 jeweils mit Abschnitt. BWS-Extension, LWS-Antiextension und eine unveränderte HWS-Position können zur selben Bewegungsphase gehören. Für „gleichzeitig“ braucht es eine gemeinsame Phase mit belegter Gleichzeitigkeit oder zeitlich überlappende Angaben. Zwei getrennte Bewegungen belegen diese Kombination nicht.
+- Muskelzuordnungen bleiben separat. Beim gezielten Strecken kann eine Person Rückenstrecker als Ziel angeben. Daraus entsteht kein gesonderter Kontakt zu jedem thorakalen Muskelanteil. Eine Halteaufgabe des Abschnitts ist ebenfalls keine Messung der Arbeitsform jedes Muskels.
+
+### Welche Rolle spielt die Muskulatur bei der Streckung?
+
+| Beschreibung | Bewegungsrichtung | Aufgabe der beschriebenen Muskulatur |
+|---|---|---|
+| Aus vorgebeugter BWS aktiv aufrichten, Strecker als Antrieb | Streckung | Streckend |
+| Kopf und Oberkörper aus dem Crunch kontrolliert zurückführen, Bauchmuskeln bremsen | Bei entsprechendem Verlauf Streckung des zuvor gebeugten Abschnitts | Bremsend, kein automatisch gezieltes Rückenstreckertraining |
+| Unter einer nach vorn beugenden Last aufrecht bleiben | Keine gewollte Winkeländerung | Gegen Beugung stabilisieren |
+| Unter derselben Last kontrolliert nach vorn nachgeben | Beugung, sofern im benannten Abschnitt beobachtet | Die Rückenstrecker können bremsen. Für „Position gehalten“ fehlt der Beleg. |
+
+**Mögliche Muskelbezüge für die Auswahl.** Maßgeblich sind der benannte Abschnitt und die Aufgabe, auch wenn ein Muskel mehrere Abschnitte überbrückt. Die Muskelbeispiele sind anatomische Möglichkeiten. Ein automatisches Abhaken aller genannten Muskeln wäre falsch.
+
+| Abschnitt | Streckung bzw. streckendes Gegenmoment | Weitere Unterscheidung |
+|---|---|---|
+| HWS | Splenius cervicis, Semispinalis cervicis, Longissimus cervicis | Kopf relativ zum oberen Hals gesondert. Ein Nicken und eine Beugung des gesamten Halses können getrennt vorkommen. |
+| BWS | Iliocostalis thoracis, Longissimus thoracis, Spinalis thoracis und Semispinalis thoracis | BWS-Anteile des Multifidus sind separat auswählbar. Rückführen der Schulterblätter allein ist keine BWS-Streckung. |
+| LWS | Iliocostalis lumborum, lumbale Anteile des Longissimus thoracis, lumbaler Multifidus | Bei einseitiger Seitneigung kann der Quadratus lumborum mitwirken. Ein aus der Hüfte bewegter Rumpf lässt die LWS-Bewegung offen. |
+
+Bei Bedarf kann die Angabe „BWS“ durch „oberer“ oder „unterer Bereich“ mit eigener Beschreibung präzisiert werden. Der Entwurf setzt dafür keine festen Wirbelgrenzen. Die [systematische Übersicht zur BWS-Beweglichkeit](https://pubmed.ncbi.nlm.nih.gov/30100219/) und die [Untersuchung zur regionalen BWS-Streckung](https://pubmed.ncbi.nlm.nih.gov/21335925/) zeigen, warum Ausgangsstellung und Messbezug wichtig sind. Die [Übersicht zur HWS-Kinematik](https://pmc.ncbi.nlm.nih.gov/articles/PMC9794546/) begründet die Trennung von Kopf- und Halsbewegung. Die Zuordnung zu den einzelnen Muskeln wird unten im Abschnitt zu den Rücken- und Halsmuskeln erläutert.
+
+Dasselbe Prinzip gilt [für Schulter, Becken, Hand und Fuß](bewegungsdifferenzierung.md).
+
 ## Core im Kraftkurs
 
 Bei jeder Variante interessiert zuerst, **was sich gegenüber welchem Körperteil bewegt**. Für den Rumpf dient hier der Brustkorb relativ zum Becken als Bezug. Bei Bedarf lassen sich Brustwirbelsäule (BWS) und Lendenwirbelsäule (LWS) einzeln beschreiben. Eine Position wie „leicht gebeugt“ kann über die ganze Wiederholung gleich bleiben.

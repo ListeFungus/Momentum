@@ -6,6 +6,8 @@ In [Anatomie und Bewegung](anatomie_und_bewegung.md) ist die vorgeschlagene Reih
 
 ## 1. Was ich auf einen Blick wissen will
 
+[Beispiel für Hüftbewegungen](gelenke.md#5-was-liegt-lange-zurück-im-alltag) mit aktiven und passiven Ausführungen, fehlender Seitenangabe, Halteaufgabe und einer lediglich entworfenen Übung.
+
 **„Zuletzt“** zeigt vergangene Zeit. **„Abdeckung“** vergleicht eine Auswahl mit dem tatsächlichen Verlauf. **„Entwicklung“** vergleicht Leistungen unter passenden Bedingungen. **„Ziele“** bewertet nur einen selbst gesetzten Anspruch. Diese vier Fragen dürfen aus denselben Einträgen unterschiedliche Antworten liefern.
 
 Beispiel mit fiktiven Daten vom 14. Juni. Die Auswahl „Wade“ wurde geöffnet.

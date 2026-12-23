@@ -54,6 +54,8 @@ Das System bietet eine Nachbarposition an, wenn sie die Nutzerfrage konkret unte
 
 ## 4. Jumper’s Knee, Tests und spätere Therapienutzung
 
+Der Entwurf [vom Zielmuskel zum eigenen Übungsentwurf](gelenke_fachansicht.md) ergänzt diese Trennung um die Auswahl passender Bedingungen. Die Messung an einem Gelenk bleibt vom Nachweis einer isolierten Muskelwirkung getrennt.
+
 Die Vermutung zum häufig betroffenen „Soleus-Kopf“ bei Jumper’s Knee bleibt **unbestätigt**. Der [klinische Überblick zur Patellatendinopathie](https://pubmed.ncbi.nlm.nih.gov/26390269/) und eine [aktuelle Übersichtsarbeit](https://pubmed.ncbi.nlm.nih.gov/42881687/) behandeln einen belastungsbezogenen Beschwerdekomplex im Bereich der Patellasehne. Die [systematische Übersichtsarbeit zur maximalen Kraft der unteren Extremität](https://pubmed.ncbi.nlm.nih.gov/37071550/) schloss 23 Studien ein, davon nur eine zur Kraft am Sprunggelenk. Die gezielte ergänzende Suche nach Soleus, Kompartiment, Kraft der Plantarflexoren und Patellatendinopathie lieferte keinen belastbaren Nachweis für die behauptete Zuordnung. Das ist keine abschließende systematische Evidenzprüfung.
 
 **Eine nutzbare spätere Fachansicht trennt fünf Einträge.**

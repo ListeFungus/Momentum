@@ -2,6 +2,8 @@
 
 **Fachentwurf 0.9 · Körperregionen für Momentum**
 
+**Weiter zu den Bewegungen.** Der [Katalog der Gelenke und beweglichen Abschnitte](gelenke.md#3-gelenke-und-bewegliche-abschnitte-nach-körperregion) erschließt die anatomischen Bewegungsrichtungen von allen 21 Regionen aus.
+
 **Weiter zu den Muskeln.** Für alle 21 Regionen führt das [Muskelverzeichnis 0.10](muskeln.md#2-alle-21-körperregionen) zu Gruppen, Einzelmuskeln und benannten Anteilen.
 
 [Detailstufen](klassifikationstiefen.md) · [Bestehende Körperzugänge K01–K16](klassifikationskatalog.md#4-körperauswahl) · [Kopf und Rumpf](anatomie_rumpf_und_hals.md) · [Schulter bis Hand](anatomie_obere_extremitaet.md) · [Hüfte bis Fuß](anatomie_untere_extremitaet.md)

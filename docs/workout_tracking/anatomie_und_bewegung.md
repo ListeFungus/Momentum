@@ -6,6 +6,7 @@
 
 | Einstieg | Hier weiterlesen |
 |---|---|
+| Welche Gelenke und Bewegungsrichtungen kann ich nachschlagen? | [Gelenkkatalog und Sportansicht](gelenke.md) · [Fachansicht](gelenke_fachansicht.md) |
 | Welche Körperregionen kann ich angeben? | [Regionen und Unterregionen von Kopf bis Fuß](koerperregionen.md) |
 | Welche Muskeln kommen bei meinen Übungen infrage? | [20 Kursgruppen, weitere Bewegungen und konkrete Zuordnungen](bewegung_zu_muskulatur.md) |
 | Welche Einzelmuskeln und Bewegungsrichtungen sind auswählbar? | [Schulter bis Finger](anatomie_obere_extremitaet.md) · [Rumpf, Hals und Kopf](anatomie_rumpf_und_hals.md) · [Hüfte bis Zehen](anatomie_untere_extremitaet.md) |

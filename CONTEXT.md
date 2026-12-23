@@ -149,6 +149,15 @@ Eine Gruppe fasst mehrere Muskeln zusammen. Ein einzelner Muskel kann benannte A
 **Anatomische Funktion**
 Eine Aufgabe, zu der eine Struktur unter passenden Bedingungen beitragen kann. Die konkrete Beteiligung bei einer Ausführung und der persönliche Schwerpunkt benötigen jeweils eine eigene Zuordnung.
 
+**Bewegungsbezug**
+Die Angabe, welcher Abschnitt gegenüber welchem anderen Abschnitt oder äußeren Bezug betrachtet wird. Der Oberarm gegenüber dem Rumpf und der Oberarm gegenüber dem Schulterblatt beschreiben unterschiedliche Beziehungen.
+
+**Anatomische Bewegungsrichtung**
+Die Richtung einer Änderung am benannten Bewegungsbezug, etwa Streckung an der Hüfte. Die Richtung lässt offen, ob die Bewegung ausgeführt, beabsichtigt oder verhindert wurde.
+
+**Gelenkaktion**
+Eine zugeordnete Handlung an einem Gelenk oder funktionellen Gelenkverbund. Bei der Auswertung bleiben ausgeführte Bewegung und Widerstand gegen eine Bewegungsrichtung unterscheidbar.
+
 **Gelenkposition**
 Die Stellung eines Gelenks zu einem bestimmten Zeitpunkt oder während eines Abschnitts. Ein Winkel braucht einen Bezug. Eine Position allein belegt keine Bewegung.
 

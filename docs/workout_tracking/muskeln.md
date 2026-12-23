@@ -4,6 +4,8 @@
 
 [Produktkonzept](produktkonzept.md) · [Körperregionen](koerperregionen.md) · [Detailstufen](klassifikationstiefen.md) · [Quellen, Abdeckung und Grenzen](muskeln_pruefung.md)
 
+[Gelenke und Bewegungsrichtungen nach Körperregion](gelenke.md#3-gelenke-und-bewegliche-abschnitte-nach-körperregion) · [Vom Zielmuskel zur eigenen Übung](gelenke_fachansicht.md)
+
 **Vorgabe aus der Produktplanung.** Eine Person darf „Brust, Trizeps, Schulter“ angeben und aufhören. Eine andere darf direkt den inneren Kopf des linken Gastrocnemius auswählen. Beide können später genauer werden. Nur die tatsächlich hinterlegte Genauigkeit steht für Detailauswertungen zur Verfügung.
 
 **Vorschlag für Momentum.** Durchsuchen und Eintragen bleiben zwei getrennte Schritte. Die Auswahl zeigt den Begriff, seine Bedeutung und bei Bedarf den übergeordneten Zusammenhang. Der vollständige Weg muss nie ausgefüllt werden. Der Fachkatalog enthält auch Strukturen, die im üblichen Training selten gesucht werden. Diese kommen bei einer passenden Suche oder beim Öffnen der Details zum Vorschein.

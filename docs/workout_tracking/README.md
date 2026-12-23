@@ -9,7 +9,9 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.10.** Das [Muskelverzeichnis für 21 Körperregionen](muskeln.md) führt von alltagstauglichen Gruppen zu einzelnen Muskeln und benannten Anteilen. Der [Quellenabgleich](muskeln_pruefung.md) erklärt den Umfang, anatomische Varianten und Grenzen der Zuordnung.
+**Aktueller Einstieg · Entwurf 0.11.** Die [Gelenke und anatomischen Bewegungsrichtungen](gelenke.md) ergänzen die Schritte 3 und 4. Für den Breitensport genügt eine kurze Angabe wie „Hüfte strecken“. Die [spätere Fachansicht](gelenke_fachansicht.md) beginnt beim Zielmuskel. Beide Zugänge teilen sich den Katalog und die [fachlichen Gegenproben](gelenke_pruefung.md). Als Nächstes folgen die Gelenkstellungen und anschließend die bedingten Muskelfunktionen.
+
+**Muskelkatalog · Entwurf 0.10.** Das [Muskelverzeichnis für 21 Körperregionen](muskeln.md) führt von alltagstauglichen Gruppen zu einzelnen Muskeln und benannten Anteilen. Der [Quellenabgleich](muskeln_pruefung.md) erklärt den Umfang, anatomische Varianten und Grenzen der Zuordnung.
 
 **Körperregionen · Entwurf 0.9.** Die [anatomischen Kategorien von Kopf bis Fuß](koerperregionen.md) ordnen Körperregionen, Unterregionen und überlappende Suchwege. Festgelegt ist die unabhängige Auswahl der Merkmale. Die vorgeschlagene Gliederung in fünf Bereiche und 21 Regionen bleibt zur fachlichen Abstimmung.
 

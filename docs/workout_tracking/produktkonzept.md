@@ -1,12 +1,14 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Fachentwurf 0.10 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Fachentwurf 0.11 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
 Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?“** Sie soll auch dann noch beantwortbar sein, wenn sich Übungen, Trainingspläne und die eigenen Interessen im Laufe der Jahre ändern.
 
 **Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
+
+**Breitensport und spätere Therapienutzung 0.11.** Gewünscht sind ein schneller Überblick über länger zurückliegende Inhalte mit freiwilliger anatomischer Tiefe sowie ein Weg vom Zielmuskel zur eigenen Übung. Vorgeschlagen sind [zwei Ansichten mit gemeinsamen Gelenken und Bewegungsrichtungen](gelenke.md). Die [Fachansicht](gelenke_fachansicht.md) soll die untersuchten Bedingungen und die Aussagekraft möglicher Übungsvergleiche offenlegen. Eine spätere separate Therapie-App bleibt möglich.
 
 **Muskelverzeichnis 0.10.** „Wadenmuskulatur“ reicht aus. Wer den Soleus oder den inneren Kopf des Gastrocnemius meint, kann ihn direkt benennen. Das [Verzeichnis nach Körperregionen](muskeln.md) unterscheidet Suchwege, dokumentierte Angaben und die [Aussagekraft der Quellen](muskeln_pruefung.md).
 

@@ -1,6 +1,6 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.10**
+**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.11**
 
 Die [Übersicht der Klassifikationstiefen](klassifikationstiefen.md) zeigt alle unabhängig wählbaren Bereiche, die Verknüpfungen und die zwei Formen der Isometrie. Die folgenden Kürzel bleiben bestehen.
 
@@ -110,6 +110,8 @@ Der [Abgleich mit dem Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md) ergä
 Diese Merkmale sind für bekannte Varianten vorbelegbar. Eine grobe Eingabe bleibt gültig. Kursstufen und Vorgaben ändern die Trainingshistorie erst durch eine bestätigte Ausführung.
 
 ### Gelenkaktionen im Detail
+
+Die [regionalen Kapitel 0.11](gelenke.md#3-gelenke-und-bewegliche-abschnitte-nach-körperregion) vertiefen die folgende Schnellauswahl. Der [Abgleich der Bewegungsbegriffe](gelenke_pruefung.md) unterscheidet Gesamtbewegungen, einzelne Gelenkpartner und benachbarte Strukturen. Die Kennungen in den regionalen Tabellen sind Lesehilfen für den Katalog.
 
 Dieser Zugang bleibt separat von den großen Mustern. Die Beispiele orientieren sich an [OpenStax, Types of Body Movements](https://openstax.org/books/anatomy-and-physiology-2e/pages/9-5-types-of-body-movements) und der [Terminologia Anatomica, Teil 2](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf). Es handelt sich um eine Auswahl für die Eingabe.
 

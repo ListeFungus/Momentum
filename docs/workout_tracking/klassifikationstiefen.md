@@ -93,6 +93,8 @@ Die fünf Zugänge stammen aus der [Kursgliederung](bewegungsmuster_kraftkurs.md
 
 ### Vom Bewegungsmuster zur Gelenkaktion
 
+Die [Bewegungsauswahl 0.11](gelenke.md) beschreibt Gelenke, Richtungen und die Trennung von Bewegung und Stellung. In der Sportansicht kann man ebenso direkt bis zum einzelnen Gelenk oder Muskel gehen.
+
 Eine Übung kann mehrere Gelenkaktionen enthalten. Man kann auch direkt mit einer einzelnen Aktion beginnen.
 
 | Ort | Was sich bewegt | Was alternativ festgehalten werden kann |

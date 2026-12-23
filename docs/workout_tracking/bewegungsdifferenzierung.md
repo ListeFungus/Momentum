@@ -2,6 +2,8 @@
 
 **Fachentwurf 0.5 · Bewegung, Anatomie und Muskulatur**
 
+**Ergänzung 0.11.** Der [Katalog der Gelenke und Bewegungsrichtungen](gelenke.md) baut auf den folgenden Unterscheidungen auf. Die [Quellen und Prüffälle](gelenke_pruefung.md) erläutern die fachlichen Grenzen.
+
 [Wirbelsäulenmatrix](anatomie_rumpf_und_hals.md#wirbelsäule-im-training) · [Oberkörper und Hand](anatomie_obere_extremitaet.md) · [Bein und Fuß](anatomie_untere_extremitaet.md) · [Grundprinzip](anatomie_und_bewegung.md)
 
 ## 1. Was die erneute Prüfung ergeben hat

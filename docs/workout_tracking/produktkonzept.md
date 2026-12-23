@@ -1,6 +1,6 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Entwurf 0.3 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Entwurf 0.4 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
@@ -8,7 +8,9 @@ Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?�
 
 **Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
 
-**Vertiefung 0.3.** Die [Klassifizierung](klassifizierung.md) und ihr [Begriffskatalog](klassifikationskatalog.md) beschreiben die konkreten Zuordnungsregeln. Insbesondere sind „gezielt“ und „stabilisierend“ miteinander vereinbar. [Beispielprofile und Gegenproben](klassifizierungsbeispiele.md) zeigen die Folgen. [Fachliteratur und Produktvergleich](fachliche_pruefung.md) begründen die Auswahl.
+**Vertiefung 0.4.** [Bewegung und Anatomie](anatomie_und_bewegung.md) verbindet die fünf Kursgruppen mit lokaler Arbeit vom Hals bis zu den Zehen. [Übungszuordnungen](bewegung_zu_muskulatur.md) und [Fallstudien](anatomie_fachpruefung.md) zeigen, wie Gelenkstellungen, Einzelmuskeln und Forschungsbefunde ohne zusätzliche Pflichtangaben in der Analyse nutzbar werden.
+
+**Grundlage 0.3.** Die [Klassifizierung](klassifizierung.md) und ihr [Begriffskatalog](klassifikationskatalog.md) beschreiben die konkreten Zuordnungsregeln. Insbesondere sind „gezielt“ und „stabilisierend“ miteinander vereinbar. [Beispielprofile und Gegenproben](klassifizierungsbeispiele.md) zeigen die Folgen. [Fachliteratur und Produktvergleich](fachliche_pruefung.md) begründen die Auswahl.
 
 **Bedienung.** [Was wird getrackt und wie finde ich es wieder?](kategorien_und_filter.md) beantwortet die Grundsatzfragen zur Tiefe der Muskelauswahl, zu Bewegungen und zu kombinierten Filtern. [Was liegt länger zurück?](trainingsanalyse.md) zeigt die daraus entstehenden Auswertungen.
 

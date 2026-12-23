@@ -9,7 +9,14 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-Für die Klassifizierung ist der **Entwurf 0.3** der fachliche Einstieg.
+Für die Klassifizierung ist der **Entwurf 0.4** der fachliche Einstieg.
+
+- [Von fünf Kursgruppen bis zum Muskelanteil](anatomie_und_bewegung.md) mit Prioritäten und durchgerechnetem Beispiel über 28 Tage
+- [Alle 20 Kursgruppen, weitere Bewegungen und Muskelzuordnungen](bewegung_zu_muskulatur.md)
+- [Schulter bis Finger](anatomie_obere_extremitaet.md) · [Rumpf, Hals und Kiefer](anatomie_rumpf_und_hals.md) · [Hüfte bis Zehen](anatomie_untere_extremitaet.md)
+- [Studien, Fallbeispiele und Grenzen einer späteren Fachansicht](anatomie_fachpruefung.md)
+
+Die folgenden Bestandteile aus 0.3 bleiben die Grundlage.
 
 - [Grundprinzip und Regeln](klassifizierung.md)
 - [Trainingsarten, Bewegungen, Körperauswahl und Messbezug](klassifikationskatalog.md)

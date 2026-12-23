@@ -107,5 +107,14 @@ Ein zeitlicher Abschnitt einer Handlung, etwa das Anheben, Halten oder Absenken.
 **Trainingsschwerpunkt eines Körperbereichs**
 Die Angabe, ob eine Struktur bei einer konkreten Handlung gezielt angesprochen oder lediglich mitbeteiligt ist. Ihre Aufgabe, etwa Stabilisierung, lässt sich unabhängig davon beschreiben.
 
+**Bewegungsfamilie**
+Eine für die Auswahl und Auswertung gebündelte Trainingsaufgabe. Beispielsweise umfasst die Zugfamilie im Kraftkurs auch ausdrücklich zugeordnete Halteübungen. Die Auswertung dynamischer Züge betrachtet nur die passenden ausgeführten Bewegungen.
+
+**Anatomische Funktion**
+Eine Aufgabe, zu der eine Struktur unter passenden Bedingungen beitragen kann. Die konkrete Beteiligung bei einer Ausführung und der persönliche Schwerpunkt benötigen jeweils eine eigene Zuordnung.
+
+**Gelenkposition**
+Die Stellung eines Gelenks zu einem bestimmten Zeitpunkt oder während eines Abschnitts. Ein Winkel braucht einen Bezug. Eine Position allein belegt keine Bewegung.
+
 **Messbezug**
 Die Angabe, wofür ein Wert gilt, etwa für eine einzelne Seite, einen Versuch, eine Strecke oder eine ganze Einheit.

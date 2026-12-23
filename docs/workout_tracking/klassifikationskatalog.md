@@ -1,6 +1,9 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Entwurf 0.3 · Startbestand mit Auswahlregeln**
+**Grundkatalog 0.3 mit Ergänzungen in 0.4**
+
+Die [Verknüpfung von Anatomie und Bewegung](anatomie_und_bewegung.md) erweitert den Katalog um spezifische Suchbeziehungen und die [Auswahl je Übungsgruppe](bewegung_zu_muskulatur.md). Anatomische Funktion, bestätigte Beteiligung, individueller Schwerpunkt und Messbefund sind getrennt zu behandeln.
+
 [Grundprinzip](klassifizierung.md) · [Anwendungsfälle](klassifizierungsbeispiele.md) · [Fachliche Begründung](fachliche_pruefung.md)
 
 Dieser Katalog legt fest, was die Begriffe im Tagebuch bedeuten. Die Kürzel dienen zum Verweisen und Prüfen im Konzept. In der App stehen alltagstaugliche Namen. Die Listen sind erweiterbar. Insbesondere die Anatomieauswahl ist ein kuratierbarer Anfang und keine vollständige anatomische Nomenklatur.
@@ -128,6 +131,8 @@ Zu jeder Aktion kann „ausgeführt“, „gegen diese Richtung gehalten“ oder
 **Übungscharakter.** Für eine ausdrücklich beschriebene dynamische Kraftübung zählen wir die unterschiedlichen beabsichtigten bewegten Gelenkbereiche. Ein beidseitiger Curl mit fixierten Oberarmen zählt als eine Region. Beim Drücken mit Schulter- und Ellenbogenbewegung sind es zwei. Links und rechts vervielfachen diese Zahl nicht. Stabilisierung bleibt separat. Ein vollständiges Profil mit einem Bereich kann „eingelenkig“, mit mehreren „mehrgelenkig“ tragen. Bei unvollständiger Beschreibung gilt „offen“, bei reinem Halten „für dynamische Gelenkzahl nicht anwendbar“. „Isolation“ und „Verbund“ sind gesonderte bestätigte Übungsmerkmale. Weder ein einziger eingetragener Muskel noch ein einziges bekanntes Gelenk beweist Isolation.
 
 ## 4. Körperauswahl
+
+Die Einzelauswahl ist in [Schulter, Arm und Hand](anatomie_obere_extremitaet.md), [Rumpf, Hals und Kopf](anatomie_rumpf_und_hals.md) sowie [Bein und Fuß](anatomie_untere_extremitaet.md) ausgeführt. Atem- und Kieferaufgaben haben eigene lokale Zugänge.
 
 Die folgenden Zeilen sind Navigationsbereiche. **Angezeigt unter** ist keine automatische anatomische Zugehörigkeit. Zum Beispiel darf ein Suchbegriff wie „Schulter“ sowohl das Gelenk als auch die umgebende Region anbieten, ohne beides zu einem Treffer zusammenzufassen. In der Auswahl steht die Bedeutung neben dem Begriff.
 

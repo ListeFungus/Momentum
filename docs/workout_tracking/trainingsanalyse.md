@@ -2,6 +2,8 @@
 
 [Gesamtkonzept](produktkonzept.md) · Entwurf · Bereich 4 · [Filterregeln](kategorien_und_filter.md) · [Prüfverlauf](konzeptpruefung.md)
 
+In [Anatomie und Bewegung](anatomie_und_bewegung.md) ist die vorgeschlagene Reihenfolge der Analysen an einem 28-Tage-Beispiel durchgerechnet. Die Grundeinstellung zeigt Tage je Bewegungsfamilie. Für „zuletzt dynamisch gezogen“ und „zuletzt in Zugposition gehalten“ gelten eigene Filter.
+
 ## 1. Was ich auf einen Blick wissen will
 
 **„Zuletzt“** zeigt vergangene Zeit. **„Abdeckung“** vergleicht eine Auswahl mit dem tatsächlichen Verlauf. **„Entwicklung“** vergleicht Leistungen unter passenden Bedingungen. **„Ziele“** bewertet nur einen selbst gesetzten Anspruch. Diese vier Fragen dürfen aus denselben Einträgen unterschiedliche Antworten liefern.

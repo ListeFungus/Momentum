@@ -1,60 +1,92 @@
 # Was wird getrackt und wie finde ich es wieder?
 
-[Gesamtkonzept](produktkonzept.md) · Kern des Entwurfs · [Messgrößen](uebungen_und_erfassung.md) · [Analyse](trainingsanalyse.md)
+[Gesamtkonzept](produktkonzept.md) · Entwurf 0.2 · [Messgrößen](uebungen_und_erfassung.md) · [Analyse](trainingsanalyse.md)
 
-## Sieben Entscheidungen als Vorschlag
+## Die Grundentscheidung
 
-| Frage | Empfehlung | Warum? |
+**Einmal festhalten, was man getan hat. Später wahlweise nach Übung, Tätigkeit, Bewegung oder Körperbereich darauf schauen.** Das Tagebuch ist nach der tatsächlichen Durchführung geordnet. Die Übungsbibliothek ist eine Hilfe bei der Eingabe. Ein Training braucht keinen Platz in einem starren Kategorienbaum.
+
+Beispiel mit einer persönlich eingerichteten Übung. Du wählst **„Rudern am Kabel“**, trägst **10 Wiederholungen mit 40 kg** ein und bestätigst **einen Arbeitssatz**. An der Übung ist „Kraft · horizontal ziehen“ hinterlegt. In deiner Zuordnung ist die obere Rückenmuskulatur das Ziel und der Bizeps unterstützt diese Zugbewegung.
+
+| Spätere Frage | Antwort aus derselben Eingabe |
+|---|---|
+| Welche Übung habe ich gemacht? | Rudern am Kabel, 1 Arbeitssatz |
+| Welche Bewegung? | 1 Satz horizontales Ziehen, auch unter „Ziehen“ auffindbar |
+| Was habe ich gezielt gekräftigt? | Obere Rückenmuskulatur laut Übungszuordnung |
+| Wann war der Bizeps beteiligt? | Bei diesem Satz als Unterstützer |
+| Habe ich den Bizeps gezielt oder isoliert trainiert? | Dafür liefert der Satz keinen Beleg. |
+| Wie viele Sätze waren es insgesamt? | 1, auch wenn ich ihn über mehrere Filter finde |
+
+**Die Zuordnungen werden einmal an der Übung gepflegt.** Beim nächsten Training fragst du dich nur, was du heute anders gemacht hast. Wenn du das Gerät, die Ausführung oder die Rolle eines Körperbereichs änderst, kannst du das für diesen Satz, ab jetzt in dieser Einheit oder als eigene Variante festhalten. Die Beispiele beschreiben gewählte Klassifizierungen und keine Messung der tatsächlichen Muskelaktivierung.
+
+### Warum diese Ordnung?
+
+| Grundordnung | Was sie gut kann | Wo sie als alleinige Ordnung scheitert |
 |---|---|---|
-| Muss ich Muskeln erfassen? | Nein. Eine Aktivität, eine Bewegung oder ein Körperbereich kann allein der Einstieg sein. | Ein Sprint bleibt erfassbar, auch wenn keine Muskelrollen bekannt sind. |
-| Brauchen wir alle Muskeln? | Die Auswahl beginnt grob. Einzelmuskeln sind optional und erweiterbar. Kein Vollständigkeitsanspruch zum Start. | „Wade gedehnt“ ist eine sinnvolle, eigenständige Aussage. |
-| Muss ich zwischen Muskel und Bewegung wählen? | Nein. Jeder Blickwinkel ist für sich verwendbar. Bei Bedarf werden beide miteinander verbunden. | „Was habe ich gezogen?“ und „Was habe ich für den Bizeps gemacht?“ sind unterschiedliche Fragen. |
-| Wird eine Bewegung automatisch einem Muskel zugeordnet? | Nur ausdrücklich hinterlegte Zusammenhänge der konkreten Übung oder Ausführung gelten. | Eine Übung kann mehrere Bewegungen und mehrere Rollen enthalten. |
-| Kann ich alles filtern? | Jede strukturierte Angabe ist im passenden Zusammenhang abfragbar. Auch eigene Felder, Tags, fehlende Werte und Herkunft. | Niemand muss alle Filter sehen oder beim Erfassen ausfüllen. |
-| Wie kombiniere ich Filter? | Eine Auswahl genügt. Weitere Angaben verfeinern die Suche. Alternativen, gemeinsame Bedingungen und Ausschlüsse sind optional. | „Wade oder Oberschenkel“ und „beide in derselben Einheit“ brauchen unterschiedliche Regeln. |
-| Was zählt als Training? | Die konkrete Frage legt fest, was zählt. Die Übersicht trennt Beteiligung, gezielte Arbeit, Dehnen und weitere Tätigkeiten. | Eine einzige Uhr pro Muskel würde wesentliche Unterschiede verdecken. |
+| Nach Muskeln | Ein bestimmtes Körperziel verfolgen | Für einen Sprint oder eine Boulderroute müsste man eine künstliche Muskelauswahl treffen. Eine Mehrgelenksübung hätte viele Ablageorte. |
+| Nach Bewegung | Varianten mit ähnlichem Ablauf finden | Dehnen, Halten und Stabilisieren lassen sich nur unzureichend über ausgeführte Bewegungen ausdrücken. |
+| Nach Übungsnamen | Schnell erfassen und persönliche Bestwerte vergleichen | Andere Varianten oder ganz andere Übungen mit derselben Funktion bleiben leicht verborgen. |
+| **Durchführung mit mehreren Ansichten** | Alle drei Fragen aus einem Eintrag beantworten | Die App muss zeigen, welche Zuordnungen sie übernommen hat und wo Daten fehlen. Dafür gibt es „So wird gezählt“. |
 
-## 1. Was ein Eintrag behaupten darf
+## 1. Was gebe ich während des Trainings an?
 
-Die kleinste belastbare Aussage lautet **„Ich habe diese Aktivität an diesem Tag durchgeführt.“** Sie darf ohne Plan, Stoppuhr, Muskelwissen, Konto oder Trainingsziel gespeichert werden. Mit jeder weiteren Angabe entstehen zusätzliche, präzisere Antworten.
+Der Einstieg ist immer derselbe. **„Was hast du gemacht?“** zeigt Suche, Favoriten, zuletzt Verwendetes und „Eigene Aktivität“. Aus einem Plan ist die Auswahl bereits getroffen. Eine Bestätigung speichert die tatsächliche Durchführung mit dem vorgewählten, änderbaren Datum. Das bloße Öffnen, Auswählen oder Planen zählt nie.
 
-| Angabe | Neu beantwortbar | Weiterhin offen |
+| Was ich schon weiß | So gebe ich es an | Was nach dem Speichern sichtbar ist |
 |---|---|---|
-| „Heute gedehnt“ | Letzte Dehnung allgemein | Welcher Bereich, welche Seite und wie lange? |
-| „Wade“ ergänzt | Letzte dokumentierte Wadendehnung | Welcher Einzelmuskel und welche Seite? |
-| „Links“ ergänzt | Letzte bestätigte Dehnung der linken Wade | Was ist rechts passiert? |
-| „2 × 30 s nacheinander“ | Zwei Haltephasen, 60 s dokumentierte Dauer | Ob Beweglichkeit zugenommen hat |
-| „An der Wand“ als persönlicher Tag | Letzte derart markierte Ausführung | Ob andere unmarkierte Einträge genauso ausgeführt wurden |
+| Bekannte Übung | „Rudern am Kabel“ wählen, aktuelle Werte bestätigen | Die Übung und ihre gültigen Zuordnungen. Der Übungsname allein erzeugt keine Wiederholungen. |
+| Nur die Tätigkeit | „Dehnen“ → „Durchgeführt“ | „Heute gedehnt · Körperbereich offen“ |
+| Nur die Bewegung | „Ziehen“ → „Durchgeführt“ | „Heute Ziehen · Übung und Muskeln offen“ |
+| Nur der Körperbereich | „Wade“ → „Gedehnt“, „Gezielt gekräftigt“, „Andere“ oder „Art offen“ → „Durchgeführt“ | Bei „Art offen“ steht „Heute · Wade beteiligt · Tätigkeit offen“. Es zählt ein Tag mit dokumentierter Beteiligung. Die letzte Dehnung und Kräftigung bleiben unverändert. |
+| Etwas Neues | „Eigene Aktivität“ → „Bouldern“ → auf Wunsch „45 min“ | Unter dem eigenen Namen auffindbar. Eine Einordnung lässt sich später ergänzen. |
 
-Wer alle Angaben kennt, kann sie direkt in einem Schritt über eine passende Übung eintragen. Der Nutzer arbeitet nicht bei jedem Training diese Tabelle ab.
+Ein **Kurzeintrag** bleibt auch ohne Sätze, Zeit oder exakten Übungsnamen gültig. Er beantwortet nur die Fragen, für die er Angaben enthält. Die Bestätigung „Durchgeführt“ zählt als Durchführung und bei passender Frage auch für die Zahl der Tage. Sie erzeugt keine fiktiven Sätze und gilt nicht automatisch als vollständiges Workout. Wer „Wade“ nur in einer Notiz erwähnt oder als Suchfilter auswählt, bestätigt keine Beteiligung.
 
-**Fünf Formen von Information** lösen verschiedene Aufgaben.
+**Vom groben zum genauen Eintrag.** Du kannst die protokollierte Beteiligung „Wade“ später öffnen und „Gedehnt · links · 30 s“ ergänzen. Das präzisiert denselben Vorgang. Auch wenn du den Kurzeintrag nachträglich einem Workout zuordnest, gibt es weiterhin nur eine Dehnung. Eine zweite, tatsächlich getrennte Dehnung wird über „Weitere Durchführung“ erfasst.
 
-1. **Ereignis.** Tatsächlich durchgeführt, wann, in welchem Zusammenhang und mit welchem Status.
-2. **Zuordnung.** Was wurde getan, womit, an welcher Seite, in welcher Rolle und gegebenenfalls in welcher Phase?
-3. **Messung.** Zahl, Einheit, Bezug, Skala oder einzelne Beobachtung. „10 kg“ ohne Bezug kann für eine spätere Lastsumme zu wenig sein.
-4. **Persönliche Ordnung.** Tags, Favoriten, Notizen und eigene Sammlungen. Sie helfen beim Wiederfinden.
-5. **Auswertung.** Aus den anderen Angaben abgeleitete Aussagen wie „vor 12 Tagen“ oder „häufiger als im Vormonat“. Sie werden bei einer Korrektur neu bestimmt.
+### Drei Dinge genügen auf der Eingabeseite
 
-Eine Vorgabe, eine Vermutung und eine tatsächliche Ausführung sind in allen fünf Bereichen unterscheidbar. **Das Tagebuch belegt eine protokollierte Handlung.** Ob ein Muskel in welcher Stärke tatsächlich aktiviert wurde, lässt sich aus einem ausgewählten Übungsnamen allein nicht ablesen.
+1. **Was?** Gewählte Aktivität oder Übung. Eine bekannte Übung bringt ihre Beschreibung mit.
+2. **Wie viel?** Nur passende Felder wie Last und Wiederholungen, Dauer und Seite, Strecke und Zeit oder Versuche und Treffer. „Nur durchgeführt“ ist möglich.
+3. **So wird gezählt.** Eine kurze, aufklappbare Zeile zeigt die wichtigsten übernommenen Angaben. Fehlende Angaben, die ein angeheftetes Ziel betreffen, können hier ergänzt werden. „Seite offen“ darf stehen bleiben.
 
-## 2. Die Kategorien aus Nutzersicht
+Beispiel für einen gespeicherten Favoriten. Die Person gibt beim Wiederholen nur die veränderlichen Angaben an.
 
-Die App zeigt beim Stöbern zuerst vertraute Fragen. Die folgende Auswahl ist ein Vorschlag für die Informationsstruktur, keine vollständige anatomische oder sportwissenschaftliche Systematik.
+> **Wade dehnen** · Heute
+>
+> Links · 1 Haltephase · 30 Sekunden
+>
+> **So wird gezählt** · Dehnen → Wade links · 1 Haltephase
+>
+> Ändern · Speichern
 
-| Ich suche nach … | Erste Auswahl | Genauere Auswahl bei Bedarf |
+Wirklich fest vorgegebene Eigenschaften einer Variante dürfen übernommen werden. Eine beim letzten Mal gewählte Seite oder Last ist ein Vorschlag. Bei „wie zuletzt“ werden die sichtbaren Werte bewusst bestätigt. Wer die Seite unverändert offenlässt, erzeugt keinen erneuten Beleg für die zufällig zuletzt verwendete Seite.
+
+## 2. Welche Kategorien gibt es?
+
+**Die Kategorien beantworten verschiedene Fragen.** Die ersten vier dienen auch als direkte Einstiege in die Bibliothek und die Analyse. Die übrigen erscheinen dort, wo sie gebraucht werden. Keine Zeile ist eine Pflichtauswahl pro Satz.
+
+| Frage | Kategorie und Beispiele | Wo wird das angegeben? |
 |---|---|---|
-| Aktivität | Kraft, Ausdauer, Dehnen, Mobility, Sprint, Sprung, Richtungswechsel, Balance, Koordination, Sport, Alltag, eigene Aktivität | Eigene Sportart, Disziplin, Technik, Wiederholung, Variante |
-| Körper | Körperregion, Muskelgruppe, Muskel, Gelenk | Seite, Beteiligung, eigener Schwerpunkt |
-| Bewegung | Drücken, Ziehen, Kniebeuge, Hüftknick, Schritt, Tragen, Drehen, Fortbewegung, Absprung, Landung, Abbremsen | Richtung, Gelenkaktion, Bewegung oder Widerstand dagegen, Phase |
-| Art der Arbeit | Dynamisch, haltend, reaktiv, stabilisierend, gezielte Dehnung | Konzentrischer oder exzentrischer Anteil, Fokus, Position, Bewegungsumfang |
-| Fähigkeit oder Ziel | Kraft, Schnellkraft, Kraftausdauer, Ausdauer, Beweglichkeit, Koordination, Gleichgewicht, Technik | Selbst gewählte Absicht, etwa Hypertrophie, oder eigener Test zur Leistung |
-| Gestaltung | Isolation, Verbund, Einzelübung, Supersatz, Zirkel, Intervall | Arbeits- oder Aufwärmsatz, Block, Reihenfolge, Dauer und Pausen |
-| Bedingungen | Material, Gerät, Griff, Stand, Untergrund, Ort, Hilfsmittel | Messverfahren und Protokoll |
-| Werte und Verlauf | Zeit, Gewicht, Wiederholungen, Strecke, Treffer, subjektive Angaben | Bereich, Einheiten, je Seite, Datum, letzte Durchführung, Veränderung |
-| Eigene Ordnung | Eigene Tags, Felder, gespeicherte Suchen | Quelle, bekannte oder fehlende Angaben, persönliche Gruppen |
+| Was genau? | Aktivität, Übung, Familie, Variante. Etwa Rudern am Kabel, enger Griff | Über die Suche oder die eigene Bezeichnung |
+| Was für ein Training? | Kraft, Ausdauer, Dehnen, Mobility, Sprint, Sprung, Agilität, Koordination, Balance oder eigene Art | Im Kurzeintrag oder als Eigenschaft einer Handlung |
+| Wie bewegt oder stabilisiert? | Ziehen, Drücken, Kniebeuge, Hüftknick, Tragen, Landen, Abbremsen, Rotation oder Antirotation | An der Übung, bei Bedarf pro Teilbewegung mit Richtung, Gelenkaktion oder Phase |
+| Welcher Bereich und wofür? | Region, Muskelgruppe, Einzelmuskel oder Gelenk mit Seite. Etwa „Wade links gedehnt“ oder „Bizeps unterstützt beim Ziehen“ | Über „Körperbereich hinzufügen“ direkt an der gemeinten Handlung. Die Rolle kann offenbleiben. |
+| Wie ausgeführt? | Arbeitsform, Bewegungsumfang, Tempo, Position, Griff, Gerät, Hilfsmittel, Untergrund | An der Variante, bei Abweichung nur für die gewählte Durchführung |
+| Wie aufgebaut? | Isolation oder Verbund an der Übung, Aufwärmen oder Arbeit am Satz, Supersatz oder Zirkel am Block | Dort, wo die Angabe gilt. Ein Zirkel macht aus einer Isolationsübung keine Verbundübung. |
+| Was wollte ich verbessern? | Fähigkeit oder Trainingszweck wie Schnellkraft, Beweglichkeit, Technik oder Hypertrophie | Optional am Plan, an der Einheit oder an der einzelnen Übung. Eine Absicht ist kein gemessener Erfolg. |
+| Wie viel und wie erlebt? | Wiederholungen, Zeit, Last, eigene Felder, Anstrengung, Notiz | Direkt am betreffenden Satz, Versuch, Abschnitt oder der Einheit |
+| Wie möchte ich es wiederfinden? | Freie Tags wie „Hotel“, eigene Sammlungen und gespeicherte Fragen | Jederzeit freiwillig, ohne Änderung fachlicher Angaben |
 
-Diese Einstiege dürfen dieselben Inhalte aus verschiedenen Richtungen zeigen. „Dehnen“ ist über Aktivitäten und über „Was habe ich mit diesem Bereich gemacht?“ erreichbar. Beide Wege verwenden dieselbe Bedeutung. „Hypertrophie beabsichtigt“, „Belastungsprofil passt möglicherweise dazu“ und „Muskelwachstum gemessen“ sind grundverschiedene Aussagen.
+**Gleicher Begriff, klare Bedeutung.** „Dehnen“ wird als Tätigkeit einmal definiert. „Wade gedehnt“ bezeichnet die Wade als Ziel derselben Dehnung. Es gibt keinen zweiten unabhängig zu pflegenden Schalter „Wade gedehnt“. Entsprechend bedeutet „Kraft“ als Trainingsart, dass Kraftarbeit erfasst wurde. Als persönliches Ziel bezeichnet „Kraft verbessern“ eine Absicht. Das eine setzt das andere nicht voraus.
+
+### Was ist eine Kategorie, was ist ein Messwert, was ist ein Tag?
+
+- Möchte ich später **dieselbe fachliche Frage** über viele Übungen stellen, verwende ich eine gemeinsame Kategorie. Beispiel „horizontal ziehen“.
+- Möchte ich einen **Wert vergleichen**, lege ich ein Feld mit Bezug an. Beispiel „4 Versuche für Route A“. Die nächste Route bekommt ein leeres Feld. Vier Versuche für den ganzen Abend werden keiner einzelnen Route zugerechnet. Eine Gesamtsumme und ihre Einzelwerte dürfen nicht addiert werden.
+- Möchte ich **persönlich sortieren**, genügt ein Tag. „#Ziehen“ kann ein persönlicher Suchbegriff sein. Eine Auswahl aus der Liste „Bewegungen → Ziehen“ ist dagegen eine fachliche Zuordnung. Beides bleibt filterbar.
+
+**Eine neue Standardkategorie lohnt sich**, wenn sie eine wiederkehrende Auswertungsfrage beantwortet, einen eigenen Unterschied ausdrückt und beim Eintragen verständlich gewählt werden kann. Für „Ziehen im Hotel“ reichen Bewegung und Tag. Eine neue Bewegungsart braucht es dafür nicht. Die [ausführlichen Merkmale und Messprofile](uebungen_und_erfassung.md) sind die Detailansicht.
 
 ## 3. Wie viele Muskeln braucht der Tracker?
 
@@ -66,6 +98,17 @@ Diese Einstiege dürfen dieselben Inhalte aus verschiedenen Richtungen zeigen. �
 | Gruppe | Wade | Treffer für Wade und zugeordnete übergeordnete Ansicht, kein Beleg für jeden Einzelmuskel |
 | Einzelmuskel | Soleus | Treffer für den Einzelmuskel und ausdrücklich zugeordnete Gruppen, sofern die Beziehung hinterlegt ist |
 | Individuelle Präzisierung | Bestimmter Anteil oder eigene funktionelle Gruppe | Eigene Auswertung, fachliche Zuordnung nur soweit hinterlegt |
+
+### Welche Muskeln werden an einer Übung vorbelegt?
+
+**So präzise wie begründbar und für die Auswertung nützlich.** Ein Fachbegriff darf in der Suche verfügbar sein, ohne an jeder potenziell passenden Übung zu hängen. Für die Pflege der Bibliothek gilt folgender Vorschlag.
+
+1. Bei „Wade dehnen“ genügt die Gruppe als Ziel. Anatomische Einzelheiten bleiben offen. Bei einer genauer beschriebenen Variante kann ein ausdrücklich zugeordnetes Einzelziel hinzukommen.
+2. Bei einer Kraftübung stehen die für diese Variante charakteristischen Zielbereiche zuerst. Eine zusätzliche Beteiligung wird nur vorbelegt, wenn Rolle und Bezug beschrieben werden können. Wer selbst nur den beteiligten Bereich kennt, lässt die Rolle offen. Denkbare Stabilisatoren werden nicht pauschal markiert.
+3. Bei Sprint, Spielsport oder einer komplexen Routine kann das Profil nur Aktivität, Bewegungen und Messgrößen enthalten. Eine Liste aller möglicherweise beteiligten Muskeln würde die Frage „Wann habe ich gezielt trainiert?“ entwerten.
+4. Eine Suche nach einem fehlenden Einzelmuskel erlaubt, ihn bei Bedarf selbst anzulegen oder eine geprüfte Zuordnung vorzuschlagen. Eigene Ergänzungen bleiben persönlich. Niemand muss auf einen vollständigen anatomischen Katalog warten.
+
+Die Übersicht fasst vorhandene Zuordnungen zunächst auf Gruppenebene zusammen. Grobe Regionen ohne bekannte Gruppe bleiben in „Nur Region bekannt“ sichtbar. Ein Antippen zeigt nur die **tatsächlich hinterlegten** Details und ihre Herkunft. Weitere anatomische Begriffe sind über „Auswahl erweitern“ erreichbar. Die App bewertet keine Vollständigkeit des Körpers.
 
 ### Vorgeschlagene Navigation der Startbibliothek
 
@@ -94,7 +137,14 @@ Eine Ausführung kann mehrere Handlungen umfassen. Innerhalb einer Handlung kön
 | Nur Trizeps, ohne Bewegungsmuster | „Wann war der Trizeps beteiligt?“ bleibt beantwortbar. Das Muster ist offen. |
 | Nur Drücken, ohne benannten Muskel | „Wann habe ich gedrückt?“ bleibt beantwortbar. Es entsteht keine automatische Muskelhistorie. |
 
-Im Übungseditor kann man unter „Beteiligung“ eine konkrete Bewegung oder Phase wählen. Ist die Zuordnung unklar, gilt sie nur für die gesamte Ausführung. **Gemeinsames Vorkommen ist schwächer als ein expliziter Zusammenhang.** Die App darf eine allgemeine Beteiligung anzeigen und gleichzeitig eine phasenspezifische Frage offenlassen.
+### Wie gebe ich die Verbindung an, ohne eine Matrix auszufüllen?
+
+- **Einfach.** „Ziehen“ auswählen und direkt darunter „Beteiligung hinzufügen → Bizeps → unterstützend“. Der Bezug ist durch die Stelle der Eingabe klar. Umgekehrt geht „Bizeps → unterstützt bei → Ziehen“. Beide Wege erzeugen dieselbe Aussage.
+- **Noch offen.** Werden „Ziehen“ und „Bizeps“ an der gesamten Übung getrennt hinzugefügt, bleibt es bei zwei allgemeinen Angaben. Die Vorschau bietet „Dem Ziehen zuordnen“ an. Das ist freiwillig.
+- **Kombiniert.** Bei „Kniebeuge und Drücken“ ordnet man einen Bereich wahlweise der Kniebeuge, dem Drücken oder der ganzen Übung zu. Wer den Bereich an der ganzen Übung belässt, bekommt keinen Treffer für eine bestimmte Teilbewegung. Ein gemeinsamer Satz bleibt auch bei zwei Handlungen ein Satz.
+- **Explizite Abweichung.** Wählt man „heute nur Kniebeuge“, entfallen die ans Drücken gebundenen Rollen für diesen Abschnitt. Aus dem Gesamtprofil stammende, jetzt unklare Zuordnungen werden zur Prüfung angezeigt und bis zur Klärung nicht als Treffer verwendet. Der vorherige vollständige Satz und die gespeicherte Übung bleiben erhalten.
+
+Die Verknüpfung gilt für die beschriebene Ausführung. Sie ist keine allgemeine Regel „Ziehen trainiert immer Bizeps“. **Gemeinsames Vorkommen ist schwächer als ein expliziter Zusammenhang.** Die App darf eine allgemeine Beteiligung anzeigen und gleichzeitig eine phasenspezifische Frage offenlassen.
 
 Die beobachtete Gelenkbewegung, die zugeschriebene Muskelfunktion und die Arbeitsform sind separate Angaben. „Knie wird gebeugt“ darf weder automatisch „Beuger als Zielmuskel“ noch „Knie unbelastet“ erzeugen. Selbst eine fehlende sichtbare Bewegung belegt keine Belastungsfreiheit.
 
@@ -102,10 +152,10 @@ Ein bewusst exzentrischer Schwerpunkt, eine beschriebene exzentrische Phase und 
 
 ### Wie wenig muss ich bei einer neuen Übung eintragen?
 
-Eine eigene Übung kann nur aus einem Namen bestehen. Bei „Mehr angeben“ werden zuerst zwei voneinander unabhängige Entscheidungen angeboten.
+Eine eigene Übung kann nur aus einem Namen bestehen. Das Anlegen speichert eine Vorlage für spätere Eingaben. Erst „Durchgeführt“ oder die Satzbestätigung erzeugt ein Ereignis im Tagebuch. Bei „Mehr angeben“ werden zuerst zwei voneinander unabhängige Entscheidungen angeboten.
 
 - **Was will ich eingeben?** Zum Beispiel Wiederholungen und Last, Zeit und Seite, Versuche und Treffer oder nur die Durchführung. Mehrere Messformen können nebeneinander stehen.
-- **Wofür soll es zählen?** Eine erste Auswahl genügt, etwa „Dehnen“, „Ziehen“ oder „Wade“. Erst auf Wunsch erscheinen weitere Zuordnungen. Wer mehrere Bewegungen und Körperbereiche auswählt, sieht die Frage „Gehört das zusammen?“. Nur die bestätigten Verbindungen gelten als spezifischer Beleg.
+- **Wofür soll es zählen?** Eine erste Auswahl genügt, etwa „Dehnen“, „Ziehen“ oder „Wade“. Erst auf Wunsch erscheinen weitere Zuordnungen. Bei mehreren Bewegungen wird eine Beteiligung direkt an der passenden Bewegung ergänzt. Auf der Ebene der gesamten Übung bleibt der Bewegungsbezug offen.
 
 Drei Beispiele für dieselbe Bedienlogik, jeweils als persönliche Festlegung.
 
@@ -128,9 +178,26 @@ Ein Feld oder eine Zuordnung kann nachträglich ergänzt werden. „Wofür zähl
 
 Eine in der Übung angelegte Auswahlmöglichkeit ist keine tatsächliche Angabe. Bei „Seite frei wählbar“ ohne Auswahl bleibt die Seite unbekannt. Die Bestätigung einer Vorbelegung ist ein Beleg über die **dokumentierte Klassifizierung**. Ein Filter „nur selbst angegeben“ kann geerbte Angaben ausblenden.
 
-## 5. Filter, die ohne Schulung funktionieren
+## 5. Wie wird sortiert und gefiltert?
 
-Zuerst wählt man eine Frage, etwa „Zuletzt“, „Wie oft?“, „Wie viel?“, „Welche Übungen passen?“ oder „Was fehlt in meiner Auswahl?“. Danach genügt ein einziger Begriff. Ein sichtbarer Satz beschreibt jederzeit, welche Einträge berücksichtigt werden. Erweiterte Schalter erscheinen erst bei Bedarf.
+**Die Ansicht legt die Zeilen fest. Der Filter bestimmt, was hineingehört. Die Sortierung bestimmt die Reihenfolge.** Keine dieser Entscheidungen verändert frühere Einträge.
+
+| Wo bin ich? | Standard | Was kann ich umschalten? |
+|---|---|---|
+| Beim Eintragen | Favoriten und zuletzt verwendete Übungen | Suche nach Name, Trainingsart, Körper oder Bewegung. Nur passende Varianten anzeigen. |
+| In der Bibliothek | Übungsnamen und Varianten | Nach Körperbereich, Bewegung oder Trainingsart gruppieren. Innerhalb der Gruppe etwa alphabetisch oder nach persönlicher Nutzung sortieren. |
+| Im Tagebuch | Einheiten und Kurzeinträge chronologisch, neueste zuerst | Datum und Inhalte filtern. Für den Leistungsvergleich dieselbe Übung oder Variante auswählen. |
+| In „Zuletzt“ | Persönliche Auswahl, längste belegte Pause zuerst | Zeilen nach Übungen, Bewegungen, Körperbereichen oder Trainingsarten bilden. Optional Detailstufe und Tätigkeit wählen. |
+
+Ein Beispiel mit denselben Daten. „Dehnen“ als Filter und „Muskelgruppen“ als Ansicht ergibt eine Zeile pro erfasster gedehnter Gruppe. Wechselt man auf „Übungen“, stehen dort die einzelnen Dehnübungen. Wechselt man stattdessen nur die Sortierung auf „häufigste zuerst“, bleiben die Gruppen und ihre Treffer gleich. Unbekannte Zuordnungen erscheinen separat. Eine nie belegte Aktivität hat kein berechenbares Alter.
+
+Bei der Sortierung „häufigste zuerst“ ist die Zähleinheit sichtbar, anfangs unterschiedliche Tage im gewählten Zeitraum. Bei gleichem Wert entscheidet der Name. Bei „längste Pause“ werden nur vergleichbare Zeilen mit Datum sortiert. Die Gesamtansicht eines Körperbereichs ohne ausgewählte Tätigkeit zeigt getrennte Zeilen pro Tätigkeit.
+
+Eine Bewegung ohne Richtung kann unter „Ziehen“ auftauchen, auch wenn sie bei „horizontal ziehen“ fehlt. Eine Übung darf in mehreren Gruppen vorkommen. Die Gesamtzahl bezieht sich auf eindeutige Treffer. Wer nach „Wade“ gruppiert, sieht Dehnung und Kräftigung getrennt, bis er eine Tätigkeit auswählt.
+
+### Eine einfache Frage als Startpunkt
+
+In der Analyse wählt man eine Frage, etwa „Zuletzt“, „Wie oft?“, „Wie viel?“, „Welche Übungen passen?“ oder „Was fehlt in meiner Auswahl?“. Danach genügt ein einziger Begriff. Ein sichtbarer Satz beschreibt jederzeit, welche Einträge berücksichtigt werden. Erweiterte Schalter erscheinen erst bei Bedarf.
 
 > **Zuletzt** · Wade · gedehnt · links
 >
@@ -151,7 +218,7 @@ Zuerst wählt man eine Frage, etwa „Zuletzt“, „Wie oft?“, „Wie viel?�
 | „Eine Dehnung pro Seite, auch an verschiedenen Tagen“ | Für jede Seite die passende Handlung im Zeitraum suchen. Gemeinsamer Tag ist hier keine Bedingung. |
 | „Meine Hotelübungen ohne Gerät“ | Persönlicher Tag auf der Einheit plus ausdrücklich gerätefreie Ausführung. Fehlende Geräteangabe ist kein Nachweis. |
 
-**Standardeinstellung.** Verschiedene Merkmale werden gemeinsam verlangt. Mehrere Werte derselben Auswahl sind Alternativen. „Alle“, „Ausschließen“ und getrennte Gruppen für „Oder“ sind optional. „Links“ umfasst ausdrücklich links und gleichzeitig beidseits. „Nur einseitig links“ schließt beidseitige Ausführungen aus.
+**Standardeinstellung.** Verschiedene Merkmale werden gemeinsam verlangt. Mehrere Werte derselben Auswahl sind Alternativen. „Alle“, „Ausschließen“ und getrennte Gruppen für „Oder“ sind optional. „Links“ umfasst ausdrücklich links sowie bestätigte Arbeit beider Seiten, gleichzeitig oder nacheinander. „Abwechselnd“ ohne bestätigte Seitenverteilung liefert keine Mengen je Seite. „Nur einseitig links“ schließt beidseitige Ausführungen aus.
 
 **Worauf bezieht sich eine Kombination?** Bei inhaltlich verbundenen Merkmalen gilt zuerst dieselbe belegte Handlung oder Zuordnung. Wer weiter sucht, kann ausdrücklich auf dieselbe Übungsausführung, dieselbe Einheit, denselben Tag oder denselben Zeitraum wechseln. Das Ergebnis nennt die Reichweite. Einheiten mit zwei getrennten Übungen dürfen nie als Beleg für eine bestimmte gemeinsame Muskelaktion ausgegeben werden.
 

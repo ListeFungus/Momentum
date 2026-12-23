@@ -60,6 +60,22 @@ Eine zweite unabhängige Auswertung erhielt nur die Rohdaten und Fragen. Alle f�
 | Ein Datum oder eine Seite wird korrigiert, ein älterer Stand erneut importiert. | Zuletzt-Datum, Ziele und Belege stimmen mit der Korrektur überein. Kein Wiederaufleben des alten Stands ohne Konflikthinweis. |
 | Der Nutzer beginnt nach vier Wochen Pause erneut zu protokollieren. | Letzter dokumentierter Kontakt bleibt sichtbar. Aufzeichnungslücke und echte Trainingspause sind nicht automatisch gleich. |
 
+### Eingabe und Ansichten im Entwurf 0.2
+
+In dieser Probe wird jeder Schritt derselben fiktiven Woche hinzugefügt. Stichtag ist der 7. Juni. Es sind keine weiteren Einträge vorhanden.
+
+| Eingabe | Erwartung bei der Auswertung |
+|---|---|
+| 1. Juni · „Wade an der Wand“ als Dehnung links, 30 Sekunden | Eine Dehnung, Gruppe Wade, links. Kein Einzelmuskel belegt. |
+| 3. Juni · „Wade“ nur als Notiz | Kein weiterer Trainingstag und keine neue Beteiligung. |
+| 4. Juni · „Wade beteiligt · Tätigkeit offen“ bestätigt | Zweiter Tag mit Beteiligung. Die Dehnung links ist weiterhin vom 1. Juni. |
+| 4. Juni · denselben Eintrag zu „Wade im Sitzen · Dehnen · rechts · 20 s“ präzisieren | Weiterhin zwei Tage. Insgesamt zwei Dehnungen und 50 Sekunden. Keine dritte Aktivität durch das Bearbeiten. |
+| 6. Juni · „Wadenheben“ als gezielte Kraftarbeit, ohne Mengenangabe | Dritter Tag mit Beteiligung. Ein Tag mit gezielter Kraftarbeit. Die Zahl der Kraftsätze ist unbekannt. |
+
+**Abgleich der Ansichten am 7. Juni.** Der Filter „Dehnen“ ergibt zwei Durchführungen. Nach Muskelgruppe gibt es eine Zeile „Wade“ mit zwei Tagen. Nach Übung gibt es zwei Zeilen mit je einem Tag. Nach Seite liegt links sechs und rechts drei Tage zurück. Die Kraftarbeit vor einem Tag ändert diese beiden Daten nicht. Eine reine Umsortierung erhält die Treffer.
+
+**Gegenprobe mit Teilbewegungen.** Der erste Satz umfasst Kniebeuge und Drücken. Unter dem Drücken ist eine unterstützende Rolle für den Trizeps hinterlegt. Im zweiten Satz wird nur die Kniebeuge bestätigt. Das ergibt zwei Sätze insgesamt, zwei mit Kniebeuge, einen mit Drücken und einen mit der zugeordneten Trizepsbeteiligung. Die Summe der Bewegungstreffer ist keine Satzanzahl.
+
 ### Nachprüfung der vier offenen Punkte aus der unabhängigen Durchsicht
 
 | Unklarheit | Entscheidung im Entwurf und Prüfergebnis auf dem Papier |

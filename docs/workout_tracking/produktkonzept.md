@@ -1,10 +1,12 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Entwurf 0.1 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Entwurf 0.2 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
 Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?“** Sie soll auch dann noch beantwortbar sein, wenn sich Übungen, Trainingspläne und die eigenen Interessen im Laufe der Jahre ändern.
+
+**Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
 
 **Empfohlener Einstieg.** [Was wird getrackt und wie finde ich es wieder?](kategorien_und_filter.md) beantwortet die Grundsatzfragen zur Tiefe der Muskelauswahl, zu Bewegungen und zu kombinierten Filtern. [Was liegt länger zurück?](trainingsanalyse.md) zeigt die daraus entstehenden Auswertungen.
 
@@ -52,7 +54,7 @@ Das ist eine Gliederung für die Nutzung. Ob die vier Einstiege Tabs, Bereiche o
 
 ### Wie viel muss ich wissen?
 
-1. **Sofort.** Name oder vorhandene Aktivität, Tag und Bestätigung der Durchführung reichen. Zeit ist vorbelegt. Bei einem bloßen Vorkommen gibt es keinen automatischen Satz oder Messwert.
+1. **Sofort.** Name, bekannte Aktivität oder eine grobe Angabe und die ausdrückliche Bestätigung der Durchführung reichen. Das Datum ist vorbelegt. Bei einem bloßen Vorkommen gibt es keinen automatischen Satz oder Messwert.
 2. **Mit Vorlage.** Die Übung bringt typische Felder, Einheit, Rollen und sinnvolle Auswahlwerte mit. Häufige Angaben bleiben griffbereit. Wer nur Dauer braucht, sieht keine RPE-Felder.
 3. **Im Detail.** Persönliche Messgrößen, Bewegungsphasen, Zuordnungen je Seite, Messverfahren, Sollbereiche und eigene Vergleichsregeln sind bei Bedarf zugänglich. Eine individuelle Ansicht lässt sich wiederverwenden.
 

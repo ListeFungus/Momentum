@@ -31,13 +31,15 @@ Der Nutzer tippt auf „vor 11 Tagen“ und sieht die letzte linke Dehnung, ihre
 | Wann habe ich zuletzt gedehnt? | Jede bestätigte Handlung mit Dehnen, auch ohne Dauer oder Bereich | Allgemeine Mobility ohne Dehnzuordnung |
 | Wann habe ich diese Muskelgruppe gedehnt? | Dehnung mit dieser Gruppe oder zugehörigem spezifischerem Ziel | Kräftigung, bloße Beteiligung und freie Notiz |
 | Wann habe ich sie gezielt gekräftigt? | Bestätigte Kraftarbeit mit Zielrolle, ob isoliert oder im Verbund | Unterstützung, Stabilisierung und Aufwärmen separat |
-| Wann war sie insgesamt beteiligt? | Hinterlegte Kraftbeteiligung in den gewählten Rollen, aufgeschlüsselt | Dehnung und unspezifische Aktivität in eigenen Zeilen |
+| Wann war sie an Kraftarbeit beteiligt? | Hinterlegte Kraftbeteiligung in den gewählten Rollen, aufgeschlüsselt | Dehnung und unspezifische Aktivität in eigenen Zeilen |
 | Wann habe ich eine Bewegung gemacht? | Bestätigtes Muster oder passende Gelenkaktion | Die Bewegung nur verhindert, geplant oder erwähnt |
 | Wann habe ich so trainiert? | Passende Form, etwa reaktiv, oder ausdrücklich exzentrischer Schwerpunkt | Eine übliche Absenkphase reicht für „Schwerpunkt“ allein nicht aus |
 | Wann habe ich genau diese Übung gemacht? | Die gewählte Übung in der gewünschten Fassung oder Variante | Verwandte Varianten sind auf Wunsch über die Familie sichtbar |
 | Wann habe ich eine Fähigkeit trainiert? | Die hinterlegte Trainingsabsicht oder explizit gewählte Zuordnung | Ein gemessener Leistungsfortschritt ist eine eigene Frage |
 
-„Wade trainiert“ allein öffnet die Aufschlüsselung. Der Nutzer kann die bevorzugte Zeile speichern. Bei „Übung ausgeführt“ zählen auch bestätigte Aufwärmausführungen, bei „Arbeitssätze“ standardmäßig nur solche. Ein zusätzlicher Filter kann eine Mindestdauer, Satzart oder gültige Versuche verlangen. Ein kurzer Kontakt ist kein automatischer Nachweis einer erfüllten Dosis.
+„Wade“ allein öffnet die Aufschlüsselung nach Tätigkeit. Die bevorzugte Zeile lässt sich speichern. Ein bestätigter Eintrag „Wade beteiligt · Tätigkeit offen“ erscheint unter „Art offen“. Er beantwortet die allgemeine Frage nach einer Beteiligung, lässt aber Dehnen und Kraftarbeit unberührt. Die enger gefasste Frage nach Kraftbeteiligung berücksichtigt nur entsprechend gekennzeichnete Handlungen.
+
+**Kontakt und Umfang getrennt ausweisen.** „Wade gezielt gekräftigt“ ohne Mengenangabe belegt die Tätigkeit an einem Tag, aber keine bestimmte Anzahl an Sätzen. Für „Übung ausgeführt“ zählen auch bestätigte Aufwärmausführungen. Für „Arbeitssätze“ zählen nur ausdrücklich als Arbeit bestätigte Sätze. Eine unklare Satzart erscheint separat. Ein zusätzlicher Filter kann eine Mindestdauer, Satzart oder gültige Versuche verlangen. Ein kurzer Kontakt ist kein automatischer Nachweis einer erfüllten Dosis.
 
 ## 2. Wie das Datum entsteht
 
@@ -52,7 +54,7 @@ Bei einer Einheit über Mitternacht gilt als Vorschlag der lokale Starttag als T
 
 ### Seiten und unsichere Angaben
 
-„Beidseits gleichzeitig“ belegt jede Seite, bleibt insgesamt ein Vorgang. „Links und rechts nacheinander“ belegt ebenfalls beide Seiten. Nur ausdrücklich aufgeteilte Zeiten oder Wiederholungen sind je Seite summierbar. Ein unbekannter Wert bleibt offen. Bei „beide Seiten zuletzt“ zeigt die App zwei Daten und hebt die länger zurückliegende Seite hervor. „Beide im selben Termin“ sucht dagegen den letzten gemeinsamen Termin.
+„Beidseits gleichzeitig“ belegt jede Seite, bleibt insgesamt ein Vorgang. „Links und rechts nacheinander“ belegt ebenfalls beide Seiten. Bei durchgehend gleichzeitiger Arbeit gilt die angegebene gemeinsame Dauer für beide Seiten. Bei aufeinanderfolgenden oder abwechselnden Phasen sind nur ausdrücklich zugeordnete Zeiten oder Wiederholungen je Seite summierbar. Ein unbekannter Wert bleibt offen. Bei „beide Seiten zuletzt“ zeigt die App zwei Daten und hebt die länger zurückliegende Seite hervor. „Beide im selben Termin“ sucht dagegen den letzten gemeinsamen Termin.
 
 **Beispiel.** Drei beidseitige Sätze und ein weiterer Satz mit unbekannter Seite ergeben insgesamt vier. Für jede Seite sind drei sicher. Ein Ziel von vier Sätzen je Seite darf weder als sicher erreicht noch als sicher verfehlt dargestellt werden. „3 sicher · 1 ungeklärt“ führt zur fraglichen Eingabe. Wurde einseitig gearbeitet, aber die Seite vergessen, können die beiden möglichen Höchstwerte nicht gleichzeitig unterstellt werden.
 

@@ -54,7 +54,9 @@ Eine Suche nach „linke Wade gedehnt“ findet in diesem Block nichts. „Links
 
 Die Begriffe bilden einen erweiterbaren Startbestand. Synonyme wie „Kniebeuge“ und „Squat“ können beim Suchen zusammenfinden. Wird „Squat“ als Bewegungsmuster gesucht, erscheinen andere Treffer als bei der gleichnamigen Einzelübung. Die Auswahl zeigt den Unterschied.
 
-**Einsteiger sehen eine kurze Auswahl.** Wer „Wade“ angibt, muss keinen Einzelmuskel benennen. Details sind über „Wie zählt diese Übung?“ zugänglich. Die App kennzeichnet, ob eine Zuordnung aus der Momentum-Bibliothek stammt, selbst gewählt, importiert oder nur vorgeschlagen wurde. Unbestätigte automatische Vorschläge fließen nicht in gesicherte Aussagen ein. Ein Nutzer kann Vorbelegungen entfernen, auch ohne Ersatzwert.
+Die [Grundregeln für Kategorien und Filter](kategorien_und_filter.md) bestimmen, welche dieser Merkmale zu einer konkreten Ausführung gehören. Die Tabelle ist ein Katalog möglicher Angaben. Bei einem üblichen Satz muss niemand diese Liste durchgehen.
+
+**Einsteiger sehen eine kurze Auswahl.** Wer „Wade“ angibt, muss keinen Einzelmuskel benennen. Details sind über „So wird gezählt“ zugänglich. Die App kennzeichnet, ob eine Zuordnung aus der Momentum-Bibliothek stammt, selbst gewählt, importiert oder nur vorgeschlagen wurde. Unbestätigte automatische Vorschläge fließen nicht in gesicherte Aussagen ein. Ein Nutzer kann Vorbelegungen entfernen, auch ohne Ersatzwert.
 
 ### Eigene Tags und eigene Fachbegriffe
 
@@ -85,6 +87,8 @@ Beispiele für begrenzte Aussagen. Zehn Sprünge sind keine automatisch bekannte
 ### Eigene Messgrößen ohne Formularbau
 
 Viele Sonderfälle brauchen nur „Feld hinzufügen“ → Name → Typ → optional Einheit. Das Tagebuch unterscheidet Anzahl, Dezimalzahl, Dauer, Zeitpunkt, Ja/Nein, Auswahl, geordnete Skala, Text sowie wiederholte Messungen. Für Zahlen kommen etwa kg, N, m, s, W, Grad, Prozent und eigene Einheiten infrage. Angaben müssen zu ihrem Bezug passen, etwa je Versuch, je Seite, je Runde oder für die gesamte Einheit.
+
+**Beispiel Bouldern.** „4 Versuche für Route A“ steht an der Route. „Route B hinzufügen“ übernimmt das Eingabefeld, dessen Wert bleibt offen. Sind für B zwei weitere Versuche dokumentiert, ergibt das sechs. Ein zusätzlich eingetragener Gesamtwert von sechs für den Abend verdoppelt das Ergebnis nicht. Steht dort sieben, zeigt die App „7 insgesamt gemeldet · 6 den Routen zugeordnet“. Der siebte Versuch wird keiner Route zugeschlagen. Der Nutzer kann die Differenz klären oder nur die Gesamtzahl für den Abend verwenden.
 
 **Beispiel Wurftraining.** „Versuche“ und „Treffer“ als Anzahl, „Distanz“ in Metern und „Wurfhand“ als Seite speichern. 8 von 10 und 1 von 2 ergeben insgesamt 9 von 12, also 75 %. Für den Mittelwert je Serie wäre eine andere Frage nötig. Bei fehlender Versuchszahl steht die Quote für diese Serie nicht fest. Freie Formeln sind dafür im ersten Stand entbehrlich.
 

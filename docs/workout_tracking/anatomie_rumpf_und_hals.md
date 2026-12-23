@@ -1,5 +1,7 @@
 # Rumpf, Hals und Nacken
 
+[Bewegung, Halten und Trainingsverlauf](rumpf_funktionen.md) · [Richtungen und Gegenproben](rumpf_pruefung.md)
+
 [Muskelverzeichnis für Kopf und Hals](muskeln_kopf_hals.md) · [Rücken, Brustkorb, Bauch und Beckenboden](muskeln_rumpf.md)
 
 [Übersicht](anatomie_und_bewegung.md) · [Klassifikationskatalog](klassifikationskatalog.md) · [Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md)
@@ -82,6 +84,8 @@ Bei jeder Variante interessiert zuerst, **was sich gegenüber welchem Körpertei
 | Transversal · Pallof Press | Im Stand die Hände am Seilzug vorführen und zurücknehmen. Der Rumpf hält dem Drehmoment stand. | B11 Antirotation. Acht Armwiederholungen ergeben keine acht Rumpfdrehungen. |
 | Diagonal · Zweipunktstütz | Aus Bären- oder Liegestützposition einen Arm und das gegenüberliegende Bein abheben. | B09 Stütz, gegengleiche Koordination. „Ipsilateral“ bleibt als Kurstitel auffindbar. B11 setzt eine benannte Stabilisierungsaufgabe voraus. |
 
+Der [Vergleich der Bauchmuskeln](bauch_muskeln.md) unterscheidet den bewegten Abschnitt, den festen Bezug und die Störungsrichtung. Beim [Nachgeben unter Last](rumpf_pruefung.md) können Weg und bremsendes Moment entgegengesetzt gerichtet sein.
+
 **Beispiel für die Richtung.** Dreht sich der Brustkorb bei festem Becken nach rechts, können der linke äußere und der rechte innere schräge Bauchmuskel zusammenwirken. Würde dagegen der Seilzug den Brustkorb nach rechts drehen, lautet die Halteaufgabe „gegen Drehung nach rechts“. Eine entgegenwirkende Kraft kann dann unter anderem vom rechten äußeren und linken inneren schrägen Bauchmuskel kommen. Beide Beispiele lassen den tatsächlichen Muskeleinsatz offen. Die Richtung der drohenden Drehung, die Kabelseite und die als Ziel gewählte Körperseite werden getrennt geführt. Siehe die [Drehrichtungen der Bauchmuskeln](https://www.kenhub.com/de/library/anatomie/die-seitlichen-bauchmuskeln).
 
 Dreht sich der Brustkorb gezielt in der BWS, während der Lendenbereich gegen Mitdrehen stabilisiert wird, können B10 und B11 gleichzeitig gelten. Beide Angaben brauchen ihren jeweiligen Abschnitt. Dreht sich der ganze Körper auf den Füßen, bleibt eine Bewegung innerhalb der Wirbelsäule offen.
@@ -95,7 +99,7 @@ Dreht sich der Brustkorb gezielt in der BWS, während der Lendenbereich gegen Mi
 | [Seitliche Bauchwand](https://www.kenhub.com/de/library/anatomie/die-seitlichen-bauchmuskeln) | Äußerer schräger Bauchmuskel (Obliquus externus abdominis) | Einseitig zur gleichen Seite neigen und zur Gegenseite drehen. Beidseits die Rumpfbeugung unterstützen. |
 | Seitliche Bauchwand | Innerer schräger Bauchmuskel (Obliquus internus abdominis) | Einseitig zur gleichen Seite neigen und drehen. Beidseits die Rumpfbeugung unterstützen. |
 | Seitliche Bauchwand | Querer Bauchmuskel (Transversus abdominis) | Bauchwand anspannen, Bauchraum komprimieren und die aktive Ausatmung unterstützen. |
-| Hintere Bauchwand | [Quadratischer Lendenmuskel](https://www.kenhub.com/de/library/anatomie/musculus-quadratus-lumborum) (Quadratus lumborum) | Einseitig zur gleichen Seite neigen, beidseits die LWS strecken, die zwölfte Rippe fixieren. |
+| Hintere Bauchwand | [Quadratischer Lendenmuskel](https://www.kenhub.com/de/library/anatomie/musculus-quadratus-lumborum) (Quadratus lumborum) | Zur gleichen Seite neigen, die zwölfte Rippe fixieren und die Beckenhälfte anheben helfen. Ein Beitrag zur LWS-Streckung ist [mechanisch möglich](bauch_muskeln.md). |
 
 Beim Rectus abdominis unterteilen Zwischensehnen den Muskel in mehrere Bäuche. „Oberer Bauch“ und „unterer Bauch“ eignen sich als Ortsangaben. Sie belegen weder eigene Muskelköpfe noch isolierte Arbeit. Der Quadratus lumborum bleibt wie im Katalog einzeln auswählbar. Im Seitstütz kann „seitlicher Rumpf gezielt“ als Angabe genügen. Beim seitlichen Rumpfbeugen mit Kurzhantel ist die ausgeführte Neigung dagegen B10. Welche Seite beim Absenken bremst, hängt unter anderem von der Lastseite ab.
 
@@ -109,8 +113,8 @@ Beim Rectus abdominis unterteilen Zwischensehnen den Muskel in mehrere Bäuche. 
 | Rückenstrecker, mittig | Longissimus thoracis mit Brust- und Lendenanteil, Longissimus cervicis und capitis | Streckung und gleichseitige Neigung. Der Kopfabschnitt unterstützt auch die [gleichseitige Kopfdrehung](https://www.kenhub.com/en/library/anatomy/longissimus-muscle). |
 | Rückenstrecker, innen | Spinalis thoracis, cervicis und capitis | Vor allem Streckung. [Hals- und Kopfabschnitt](https://www.kenhub.com/en/library/anatomy/spinalis-muscle) sind unterschiedlich stark ausgeprägt. |
 | [Transversospinales System](https://teachmeanatomy.info/back/muscles/intrinsic/) | Halbdornmuskel (Semispinalis thoracis, cervicis und capitis) | Wirbelsäule oder Kopf strecken, zur Gegenseite drehen. |
-| Transversospinales System | [Multifidus](https://www.kenhub.com/en/library/anatomy/multifidus-muscle) im Lenden-, Brust- und Halsbereich | Wirbel gegeneinander stabilisieren, Streckung unterstützen. Einseitig sind gleichseitige Neigung und gegensinnige Drehung möglich. |
-| Transversospinales System | Kurze und lange Drehmuskeln (Rotatores breves und longi) | Zwischen benachbarten oder übernächsten Wirbeln stabilisieren, an Streckung und Drehung mitwirken. |
+| Transversospinales System | [Multifidus](https://www.kenhub.com/en/library/anatomy/multifidus-muscle) im Lenden-, Brust- und Halsbereich | Wirbel gegeneinander kontrollieren und Streckung unterstützen. Seitneigung und Drehung hängen vom Abschnitt ab. Die [Drehwirkung des lumbalen Multifidus](ruecken_muskeln.md) war in einer Modelluntersuchung gering. |
+| Transversospinales System | Kurze und lange Drehmuskeln (Rotatores breves und longi) | Zwischen benachbarten oder übernächsten Wirbeln an Kontrolle, Streckung und Drehung mitwirken. Die [regionale Ausprägung](ruecken_muskeln.md) variiert. |
 | Kurze Verbindungen | Interspinales zwischen Dornfortsätzen und [Intertransversarii](https://teachmeanatomy.info/encyclopaedia/i/intertransversarii/) zwischen Querfortsätzen | Benachbarte Wirbel stabilisieren. Die Intertransversarii unterstützen die Seitneigung. |
 
 **Vergleich am Rückenstreckergerät.** Aufrichten aus der Hüfte bei gleichbleibender Rückenform passt zum Hüftknick B04. Bewusstes Strecken der zuvor gebeugten Wirbelsäule passt zu B10. Eine ausdrücklich gehaltene Rumpfposition gegen eine nach vorn beugende Last passt zu B11 gegen Beugung. Der Gerätename allein lässt diese drei Fragen offen.
@@ -134,7 +138,7 @@ Die [Kopfgelenke](https://teachmeanatomy.info/neck/bones/cervical-spine/) erlaub
 
 ## Atemmuskeln · Brustkorb und Bauchraum
 
-Beim Atemtraining sind Körperlage, Atemphase, ein möglicher Widerstand und die tatsächlich erfassten Atemzüge oder Zeiten aussagekräftig. Die Atembewegung lässt sich auch ohne Wirbelsäulenaktion beschreiben.
+Im [Kapitel zur Atmung](atem_muskeln.md) sind Rippen, Zwerchfell und Atemhilfen einzeln aufgeschlüsselt. Beim Atemtraining sind Körperlage, Atemphase, ein möglicher Widerstand und die tatsächlich erfassten Atemzüge oder Zeiten aussagekräftig. Die Atembewegung lässt sich auch ohne Wirbelsäulenaktion beschreiben.
 
 | Struktur | Anteile und Funktion |
 |---|---|
@@ -151,7 +155,7 @@ Für die [tiefe Schicht des Beckenbodens](https://www.kenhub.com/de/library/anat
 - Beim **Levator ani** stützt der Pubococcygeus die Beckenorgane. Der Iliococcygeus hebt den Beckenboden. Mit **Puborectalis** ist hier die Schlinge am Übergang vom Mastdarm zum Analkanal gemeint, die zum Halten des dortigen Winkels beiträgt. Bei der Übernahme aus anderen Quellen gilt die [Abgrenzung der Benennungen im Muskelverzeichnis](muskeln_rumpf.md#beckendiaphragma).
 - Der **Coccygeus** (Ischiococcygeus) liegt dahinter, stützt Beckenorgane und kann das Steißbein nach vorn ziehen.
 
-Beispielsweise lässt sich „Beckenboden im Sitzen anspannen, halten und lösen“ mit Wiederholungen und Haltezeit je Versuch dokumentieren. „Becken anheben“ (B07) bezeichnet eine andere Aufgabe. Auch bei schwerem Heben bleibt gezielte Beckenbodenarbeit ohne eigene Angabe offen.
+Der [Vergleich am Beckenboden](beckenboden_muskeln.md) unterscheidet Absicht, wahrgenommene Anspannung, Lösen und gemessene Bewegung. Beispielsweise lässt sich „Beckenboden im Sitzen anspannen, halten und lösen“ mit Wiederholungen und Haltezeit je Versuch dokumentieren. „Becken anheben“ (B07) bezeichnet eine andere Aufgabe. Auch bei schwerem Heben bleibt gezielte Beckenbodenarbeit ohne eigene Angabe offen.
 
 ## Optionale lokale Auswahl · Kiefer
 

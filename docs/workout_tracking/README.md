@@ -9,7 +9,9 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.14.** [Knie, Unterschenkel und Fuß](knie_bis_fuss.md) führen Schritt 6 fort. Der [Vergleich nach Bewegung und Aufgabe](knie_bis_fuss_pruefung.md) erschließt 38 Profile, die Bezüge L05 bis L29 und 28 Prüffälle. Das Beispiel „Wade rechts“ trennt Kräftigung, Dehnung und Einzelziel. Der Entwurf bleibt ein fachlicher Vorschlag.
+**Aktueller Einstieg · Entwurf 0.15.** [Becken, Rumpf und Wirbelsäule](rumpf_funktionen.md) verbindet die 24 Grundaufgaben der Wirbelsäule mit Muskelprofilen, Atmung und Beckenboden. [Richtungen und Gegenproben](rumpf_pruefung.md) erschließen 66 Profile, 32 anatomische Bezüge und 32 Prüffälle. Das Beispiel „BWS aktiv gestreckt“ zeigt, wie sich gleichzeitige und aufeinanderfolgende Aufgaben unterscheiden.
+
+**Knie bis Fuß · Entwurf 0.14.** [Knie, Unterschenkel und Fuß](knie_bis_fuss.md) führen Schritt 6 fort. Der [Vergleich nach Bewegung und Aufgabe](knie_bis_fuss_pruefung.md) erschließt 38 Profile, die Bezüge L05 bis L29 und 28 Prüffälle. Das Beispiel „Wade rechts“ trennt Kräftigung, Dehnung und Einzelziel. Der Entwurf bleibt ein fachlicher Vorschlag.
 
 **Hüfte · Entwurf 0.13.** [Schritt 6 zu Muskelfunktionen an der Hüfte](hueftfunktionen.md) verbindet Muskelwahl, Stellung und Aufgabe für die Sportansicht und die spätere Fachansicht. Die [Übersicht nach sechs Richtungen](hueftfunktionen_pruefung.md) führt zu 23 Profilen und 18 Gegenproben. Die Hüfte war der Pilot für diese Darstellung.
 

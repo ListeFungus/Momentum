@@ -130,6 +130,8 @@ Die [Zungenmuskulatur](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPA
 
 ## Hals und Nacken
 
+[Zu den Funktionen am Hals und an den Kopfgelenken](hals_muskeln.md) · [Halsabschnitte der Rückenmuskeln](ruecken_muskeln.md)
+
 Die [Halsmuskulatur](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf#page=58) ist über **K01** erreichbar. Für die Suche bieten sich oberflächliche Muskeln, tiefe vordere und seitliche Muskeln, Treppenmuskeln, Zungenbeinmuskeln sowie die hintere Nackenmuskulatur an. „Nacken“ darf breit bleiben.
 
 | Auswahl | Anatomischer Name | Anteile und weitere Suchnamen | TA2 |

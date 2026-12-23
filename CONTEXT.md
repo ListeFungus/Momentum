@@ -150,7 +150,7 @@ Eine Gruppe fasst mehrere Muskeln zusammen. Ein einzelner Muskel kann benannte A
 Eine Aufgabe, zu der eine Struktur unter passenden Bedingungen beitragen kann. Die konkrete Beteiligung bei einer Ausführung und der persönliche Schwerpunkt benötigen jeweils eine eigene Zuordnung.
 
 **Mögliche Muskelwirkung**
-Die Richtung, in der der Zug eines Muskels oder eines bestimmten Anteils unter beschriebenen Bedingungen ein Gelenkmoment erzeugen könnte. Die tatsächliche Muskelaufgabe bei einer Ausführung bleibt eine eigene Angabe.
+Ein möglicher mechanischer Beitrag eines Muskels oder Anteils unter beschriebenen Bedingungen. Dazu zählen die Richtung eines Gelenkmoments, das Spannen eines Gewebes oder die Mitwirkung an einer Druckänderung. Die tatsächliche Muskelaufgabe bei einer Ausführung bleibt eine eigene Angabe.
 
 **Dokumentierte Muskelbeteiligung**
 Die bei einer konkreten Handlung selbst eingetragene, aus einem passenden Übungsprofil übernommene oder anderweitig belegte Mitwirkung. Ihre Herkunft und der persönliche Schwerpunkt bleiben unterscheidbar.
@@ -163,6 +163,12 @@ Die Angabe, welcher Abschnitt gegenüber welchem anderen Abschnitt oder äußere
 
 **Anatomische Bewegungsrichtung**
 Die Richtung einer Änderung am benannten Bewegungsbezug, etwa Streckung an der Hüfte. Die Richtung lässt offen, ob die Bewegung ausgeführt, beabsichtigt oder verhindert wurde.
+
+**Störungsrichtung**
+Die Richtung, in die eine äußere Einwirkung den betrachteten Abschnitt bewegen würde. „Gegen Rechtsdrehung“ bezeichnet eine drohende Rechtsdrehung. Die Seite eines Zielmuskels und der tatsächliche Weg bleiben eigene Angaben.
+
+**Gegenwirken und Halten**
+Eine Person kann einer äußeren Einwirkung entgegenwirken und dabei kontrolliert nachgeben. Die [Suche nach einer gehaltenen Position](docs/workout_tracking/rumpf_pruefung.md) erfordert eine Bestätigung für den betrachteten Abschnitt. Die Absicht allein lässt den tatsächlichen Weg offen.
 
 **Gelenkaktion**
 Eine zugeordnete Handlung an einem Gelenk oder funktionellen Gelenkverbund. Bei der Auswertung bleiben ausgeführte Bewegung und Widerstand gegen eine Bewegungsrichtung unterscheidbar.

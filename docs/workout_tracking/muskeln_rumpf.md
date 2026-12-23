@@ -6,6 +6,8 @@
 
 Die Nummern verweisen auf [FIPAT, Terminologia Anatomica, zweite Ausgabe, Teil 2, Kapitel 4](https://cdn.dal.ca/content/dam/dalhousie/pdf/library/FIPAT/TA2/FIPAT-TA2-Part-2.pdf#page=60). Die Einteilung nach Suchorten, Kurzbezeichnungen und Detailgrad ist ein Vorschlag für Momentum. Die Tabellen kürzen wiederholte Gattungsnamen wie Musculus ab. Die Nummern in einer Zeile folgen der Reihenfolge der dort genannten Begriffe.
 
+[Nach Funktion suchen](rumpf_funktionen.md) · [Hals](hals_muskeln.md) · [Rücken](ruecken_muskeln.md) · [Bauch](bauch_muskeln.md) · [Atmung](atem_muskeln.md) · [Beckenboden](beckenboden_muskeln.md) · [Abgleich der Nummern](rumpf_pruefung.md)
+
 ## 1. Nacken, Schulterblatt und großflächige Rückenmuskeln
 
 Die Nackenauswahl erschließt auch die [vordere und seitliche Halsmuskulatur](muskeln_kopf_hals.md). Schulterblattheber und Kapuzenmuskel haben hier ihren gemeinsamen Eintrag für die Zugänge Nacken, Schultergürtel und Rücken. Die Gruppe der hypaxialen Rückenmuskeln in TA2 ist ein fachlicher Ordnungsbegriff. Oberflächliche Lage und hypaxiale Zugehörigkeit sind keine austauschbaren Begriffe.

@@ -1,12 +1,14 @@
 # Momentum – Workout Tracker
 
-**Produktkonzept und bisherige Ideen · Fachentwurf 0.14 · zur fachlichen Abstimmung**
+**Produktkonzept und bisherige Ideen · Fachentwurf 0.15 · zur fachlichen Abstimmung**
 
 > Nach dem Training will ich so wenig wie möglich tippen. Vor dem nächsten Training will ich wissen, was ich gemacht habe, was länger zurückliegt und was zu meinen eigenen Zielen passt.
 
 Die Leitfrage des Trackers lautet **„Wann habe ich was zuletzt wie trainiert?“** Sie soll auch dann noch beantwortbar sein, wenn sich Übungen, Trainingspläne und die eigenen Interessen im Laufe der Jahre ändern.
 
 **Einmal eintragen, unterschiedlich auswerten.** Im Tagebuch steht die tatsächliche Durchführung. Eine bekannte Übung bringt ihre Zuordnungen mit. Bei eigenen Aktivitäten genügen Name und Bestätigung. In der Bibliothek und in „Zuletzt“ kannst du zwischen Übung, Trainingsart, Bewegung und Körperbereich wechseln. Beispielhaft zeigt „Dehnen“ als Filter in der Körperansicht, welche Gruppen gedehnt wurden, und in der Übungsansicht, womit.
+
+**Rumpf 0.15.** „Wann habe ich die BWS aktiv gestreckt und dabei die LWS gegen Streckung gehalten?“ Der [Vergleich von Becken, Rumpf und Wirbelsäule](rumpf_funktionen.md) führt von der schnellen Einzeleingabe zur kombinierten Suche. Bei [Rotation und Antirotation](rumpf_pruefung.md) bleiben Bewegungsweg, Störung, Gegenwirken und Zielseite unterscheidbar. Atemaufgaben und Arbeit am Beckenboden können gezielt oder als Begleitung beschrieben werden.
 
 **Knie bis Fuß 0.14.** [Derselbe Trainingsverlauf](knie_bis_fuss.md) gibt unterschiedliche Antworten auf „Wann habe ich die Wade gekräftigt?“, „Wann dabei durchgehend das Knie gebeugt gehalten?“ und „Wann habe ich gezielt den Soleus trainiert?“. Die [Gegenproben](knie_bis_fuss_pruefung.md) klären den Unterschied zwischen Wirkungsort, Muskellage, Aufgabe und bestätigtem Ziel.
 

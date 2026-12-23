@@ -1,6 +1,6 @@
 # Klassifikationskatalog für den Workout Tracker
 
-**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.8**
+**Grundkatalog 0.3 mit den fachlichen Ergänzungen bis 0.9**
 
 Die [Übersicht der Klassifikationstiefen](klassifikationstiefen.md) zeigt alle unabhängig wählbaren Bereiche, die Verknüpfungen und die zwei Formen der Isometrie. Die folgenden Kürzel bleiben bestehen.
 
@@ -103,7 +103,7 @@ Die folgende Einteilung ist eine Momentum-Konvention für eine sportartübergrei
 
 Der [Abgleich mit dem Ganzkörper-Kraftkurs](bewegungsmuster_kraftkurs.md) ergänzt B01 bis B11 um konkrete Auswahlbeispiele. Der Kurszweig erklärt, wo die Übung im Plan steht. Für die Bewegungssuche zählt die ausgeführte Aufgabe.
 
-- **Ziehen und Drücken.** Richtung relativ zum Rumpf, Anzahl gleichzeitig ziehender oder drückender Arme, Seite und Abstützung getrennt wählen. Eine isometrische Aufgabe bleibt separat auffindbar. Das gilt sowohl beim Halten einer Position als auch bei einem Zug oder Druck gegen festen Widerstand. Keines davon belegt eine dynamische Wiederholung.
+- **Ziehen und Drücken.** Die Richtung relativ zum Rumpf verfeinert das Bewegungsmuster. Anzahl gleichzeitig ziehender oder drückender Arme, Seite, Arbeitsweise und Abstützung sind eigenständige Merkmale. Die Reihenfolge der Auswahl ist frei. Eine isometrische Aufgabe bleibt separat auffindbar. Das gilt sowohl beim Halten einer Position als auch bei einem Zug oder Druck gegen festen Widerstand. Keines davon belegt eine dynamische Wiederholung.
 - **Heben und Beugen.** Freie und stabilisierte Varianten sind eigene Auswahlmöglichkeiten. Einbeiniger Schwerpunkt, tatsächliche Stützpunkte und Lastseite lassen sich unabhängig angeben.
 - **Core.** Bewegungsrichtung und Stabilisierung gegen diese Richtung unterscheiden. Die Bewegungen der Gliedmaßen dürfen gleichzeitig dynamisch sein. Gleichseitig oder gegengleich beschreibt zwei benannte Körperteile, unabhängig von der Bewegungsebene.
 
@@ -140,6 +140,8 @@ Zu jeder Aktion kann „ausgeführt“, „gegen diese Richtung gehalten“ oder
 **Übungscharakter.** Für eine ausdrücklich beschriebene dynamische Kraftübung zählen wir die unterschiedlichen beabsichtigten bewegten Gelenkbereiche. Ein beidseitiger Curl mit fixierten Oberarmen zählt als eine Region. Beim Drücken mit Schulter- und Ellenbogenbewegung sind es zwei. Links und rechts vervielfachen diese Zahl nicht. Stabilisierung bleibt separat. Ein vollständiges Profil mit einem Bereich kann „eingelenkig“, mit mehreren „mehrgelenkig“ tragen. Bei unvollständiger Beschreibung gilt „offen“, bei reinem Halten „für dynamische Gelenkzahl nicht anwendbar“. „Isolation“ und „Verbund“ sind gesonderte bestätigte Übungsmerkmale. Weder ein einziger eingetragener Muskel noch ein einziges bekanntes Gelenk beweist Isolation.
 
 ## 4. Körperauswahl
+
+Die [anatomische Gliederung 0.9](koerperregionen.md) unterscheidet Körperregionen, Unterregionen, Strukturen und Muskeln. Für die Ortssuche gelten die dort festgehaltenen Zusammenhänge. Die bisherigen K01–K16 verweisen weiter auf die fachlichen Profile und die unten beschriebenen Muskelbeziehungen. Ein K-Eintrag wie „Unterarm, Hand und Finger“ kann mehrere Regionen erschließen.
 
 Die Einzelauswahl ist in [Schulter, Arm und Hand](anatomie_obere_extremitaet.md), [Rumpf, Hals und Kopf](anatomie_rumpf_und_hals.md) sowie [Bein und Fuß](anatomie_untere_extremitaet.md) ausgeführt. Atem- und Kieferaufgaben haben eigene lokale Zugänge.
 
@@ -187,7 +189,7 @@ Für diesen Entwurf gilt eine explizite Positivliste. Die Beispielbegriffe der N
 | Triceps brachii | Ellenbogenstrecker, Oberarm |
 | Rectus abdominis, Obliquus externus, Obliquus internus oder Transversus abdominis | Bauchmuskulatur → Rumpf |
 
-**Eindeutige Suchnamen für den Einstieg.** Im Tagebuch stehen „Wade“ und „Wadenmuskulatur“ für die gleiche grobe Auswahl. „Oberarmbizeps“ bezeichnet Biceps brachii, „Oberarmtrizeps“ Triceps brachii. „Quads“ öffnet Quadrizeps. Bei „Schulter“ erscheinen Region und Gelenk getrennt. „Brust“ bietet Brustmuskulatur oder Körperregion. „Hüfte“ kann Gelenk oder Region bezeichnen. Die Vorschau zeigt die gewählte Bedeutung. Eine ausdrücklich als „Region“ erfasste Angabe wird keinem einzelnen Muskel zugeschrieben.
+**Eindeutige Suchnamen für den Einstieg.** In der Muskelauswahl stehen „Wade“ und „Wadenmuskulatur“ für dieselbe Gruppe. In der regionalen Auswahl kann „Wade“ auch ausschließlich den Ort bezeichnen. „Oberarmbizeps“ bezeichnet Biceps brachii, „Oberarmtrizeps“ Triceps brachii. „Quads“ öffnet Quadrizeps. Bei „Schulter“ erscheinen Region und Gelenk getrennt. „Brust“ bietet Brustmuskulatur oder Körperregion. „Hüfte“ kann Gelenk oder Region bezeichnen. Die Vorschau zeigt die gewählte Bedeutung. Eine ausdrücklich als „Region“ erfasste Angabe wird keinem einzelnen Muskel zugeschrieben.
 
 Diese Suchbeziehungen sind keine Aussage, dass ein einzelner Muskel alle Funktionen einer Gruppe in der konkreten Übung ausführt. „Ellenbogenbeuger beteiligt“ beweist keine tatsächlich ausgeführte Ellenbogenbeugung. „Trizeps“ als persönlicher Suchname im Armkontext darf nie auf den Triceps surae verweisen. „Bizeps“ am Arm ist vom Biceps femoris zu unterscheiden. „Core“, „hintere Kette“, „Sprintmuskeln“ und diagonale Verbindungen sind beschriftete Sammlungen oder ausdrücklich beschriebene Zusammenhänge. Ihre Mitglieder gelten nicht automatisch alle als trainiert.
 

@@ -6,6 +6,7 @@
 
 | Einstieg | Hier weiterlesen |
 |---|---|
+| Welche Körperregionen kann ich angeben? | [Regionen und Unterregionen von Kopf bis Fuß](koerperregionen.md) |
 | Welche Muskeln kommen bei meinen Übungen infrage? | [20 Kursgruppen, weitere Bewegungen und konkrete Zuordnungen](bewegung_zu_muskulatur.md) |
 | Welche Einzelmuskeln und Bewegungsrichtungen sind auswählbar? | [Schulter bis Finger](anatomie_obere_extremitaet.md) · [Rumpf, Hals und Kopf](anatomie_rumpf_und_hals.md) · [Hüfte bis Zehen](anatomie_untere_extremitaet.md) |
 | Was lässt sich aus einem Kniewinkel, einem Test oder einer Studie schließen? | [Fallstudien, Grenzen und Prüfprotokoll](anatomie_fachpruefung.md) |
@@ -17,15 +18,15 @@
 
 **Die fünf vertrauten Gruppen bleiben die Voreinstellung „Ganzkörper-Kraftkurs“.** Jede öffnet zuerst die für diese Familie nützlichste Unterteilung. Eine Lupe, „Körper auswählen“ und „Weitere Bewegungen“ sind jederzeit erreichbar. Häufig genutzte Einträge lassen sich anheften. Wer Wadenheben täglich braucht, kann es neben Ziehen legen. Dadurch ändert sich kein vergangenes Training.
 
-| Start | Erste Verfeinerung | Danach, je nach Frage | Beispiel am Ende des Weges |
+| Start | Bewegungsaufgabe im Kurs | Getrennt wählbare Angaben | Beispiel einer Kombination |
 |---|---|---|---|
-| Drücken | Horizontal, vertikal, schräg, offen | Ein- oder beidarmig, Seite, Halten oder Bewegen | Einarmiges Bankdrücken rechts |
-| Ziehen | Horizontal, vertikal, schräg, offen | Ein- oder beidarmig, Seite, Halten oder Bewegen | Vertikaler Zug links, Halten im Halbkniestand |
-| Heben | Zweibeinig oder Schwerpunkt auf einem Bein | Frei oder unterstützt, Lastseite, Gerät | Einbeiniges rumänisches Kreuzheben mit Gewicht gegenüber dem Standbein |
-| Beugen | Beidbeinig oder Schwerpunkt auf einem Bein | Kniebeuge, Stufe oder Ausfallschritt, Unterstützung, Richtung | Seitlicher Step-down, nur absenken |
+| Drücken | Horizontal oder vertikal | Ein- oder beidarmig, Seite, Halten oder Bewegen | Einarmiges Bankdrücken rechts |
+| Ziehen | Horizontal oder vertikal | Ein- oder beidarmig, Seite, Halten oder Bewegen | Vertikaler Zug links, Halten im Halbkniestand |
+| Heben | Hüftdominantes Vorbeugen und Aufrichten | Zweibeinig oder Schwerpunkt auf einem Bein, frei oder unterstützt, Lastseite, Gerät | Einbeiniges rumänisches Kreuzheben mit Gewicht gegenüber dem Standbein |
+| Beugen | Kniebeuge, Stufe oder Ausfallschritt | Beidbeinig oder Schwerpunkt auf einem Bein, Unterstützung, Richtung | Seitlicher Step-down, nur absenken |
 | Core | Bewegen oder gegen Bewegung stabilisieren | Beugen, strecken, seitneigen oder drehen, jeweils aktiv oder dagegen. Diagonale Aufgaben zusätzlich wählbar | Gegen Rotation halten, Kabel links |
 
-In jeder Zeile gibt es „alle“ und die Möglichkeit, eine Stufe auszulassen. „Offen“ sucht ausdrücklich fehlende Angaben. Bei Drücken und Ziehen meint die Richtung die Hauptaufgabe relativ zum Rumpf. Für vertikale Aufgaben können „über Kopf“ und „abwärts stützen“ beziehungsweise „von oben ziehen“ und „von unten hochziehen“ ergänzt werden. Ein Dip und ein Überkopfdrücken bleiben getrennt vergleichbar. Die Rückkehr einer Wiederholung erzeugt keine neue Gegenübung.
+Jede Angabe ist unabhängig und in beliebiger Reihenfolge wählbar. Das Muster „vertikal ziehen“ bleibt bei Wechsel der Armzahl, Körperseite oder Arbeitsform erhalten. Außerhalb des Kursrasters ist auch „schräg“ möglich. In jeder Zeile gibt es „alle“. „Offen“ sucht ausdrücklich fehlende Angaben. Bei Drücken und Ziehen meint die Richtung die Hauptaufgabe relativ zum Rumpf. Für vertikale Aufgaben können „über Kopf“ und „abwärts stützen“ beziehungsweise „von oben ziehen“ und „von unten hochziehen“ ergänzt werden. Ein Dip und ein Überkopfdrücken bleiben getrennt vergleichbar. Die Rückkehr einer Wiederholung erzeugt keine neue Gegenübung.
 
 **Isometrie ist direkt bei Ziehen sichtbar.** Auf der Seite steht die Richtungsverteilung im Vordergrund. Darunter steht bereits „dynamisch · isometrisch · beides · offen“. Bei Isometrie lassen sich [Halten gegen Last und Kraft gegen festen Widerstand](klassifikationstiefen.md#isometrische-kraftaufgabe) getrennt wählen. Tippt man zuerst „Position halten“ an, gliedert sich diese Teilmenge anschließend nach Richtung. Eine gespeicherte Frage „einarmig vertikal gehalten“ kann sogar die erste Zeile sein. Die Reihenfolge ordnet die Anzeige, sie beschränkt die Suche nicht.
 

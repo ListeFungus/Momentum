@@ -9,7 +9,9 @@ für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
-**Aktueller Einstieg · Entwurf 0.8.** [Alle Klassifikationstiefen im Überblick](klassifikationstiefen.md) verbindet Anatomie, Bewegung, Gelenkaktionen, Muskelarbeit, Ausführung und Methode. Für die [beiden Formen der Isometrie](klassifikationstiefen.md#isometrische-kraftaufgabe) gibt es getrennte Definitionen und Gegenbeispiele.
+**Aktueller Einstieg · Entwurf 0.9.** Die [anatomischen Kategorien von Kopf bis Fuß](koerperregionen.md) ordnen Körperregionen, Unterregionen und überlappende Suchwege. Festgelegt ist die unabhängige Auswahl der Merkmale. Die vorgeschlagene Gliederung in fünf Bereiche und 21 Regionen bleibt zur fachlichen Abstimmung.
+
+**Grundlagen · Entwurf 0.8.** [Alle Klassifikationstiefen im Überblick](klassifikationstiefen.md) verbindet Anatomie, Bewegung, Gelenkaktionen, Muskelarbeit, Ausführung und Methode. Für die [beiden Formen der Isometrie](klassifikationstiefen.md#isometrische-kraftaufgabe) gibt es getrennte Definitionen und Gegenbeispiele.
 
 **Eingabe · Entwurf 0.7.** Der [Übungsbaukasten](uebungsbaukasten.md) beginnt mit der direkten Eingabe von Name, Muskeln und optionalen Merkmalen. Geführte Bewegungsauswahl und Vorlagen sind gleichwertige Alternativen. Die [Ableitungsregeln](muskelaufgaben.md) trennen Hauptaufgabe, Begleitaufgabe und freiwilligen Fokus. Die [Gegenprüfung](baukasten_pruefung.md) dokumentiert Grenzfälle und Quellen.
 

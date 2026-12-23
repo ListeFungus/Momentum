@@ -2,7 +2,7 @@
 
 **Ergänzung zum Fachentwurf 0.3 · Vorschlag für Momentum**
 
-Im Training wählt man die vertraute Übung. Die Kursansicht darf „Ziehen → horizontal → einarmig“ heißen. In der Historie lässt sich dieselbe Ausführung auch über „Rudern“, „rechts“, „mit Abstützung“ oder einen tatsächlich zugeordneten Rückenbereich finden. Der Nutzer pflegt dafür nur ein Profil.
+Im Training wählt man die vertraute Übung. Die Kursansicht kann „Horizontal ziehen · einarmig“ zeigen. „Horizontal ziehen“ ist das Bewegungsmuster. Die Armzahl ist ein unabhängiges Merkmal der Ausführung. Die Filter können in beliebiger Reihenfolge gewählt werden. In der Historie lässt sich dieselbe Ausführung auch über „Rudern“, „rechts“, „mit Abstützung“ oder einen tatsächlich zugeordneten Rückenbereich finden. Der Nutzer pflegt dafür nur ein Profil.
 
 [Begriffskatalog](klassifikationskatalog.md) · [Wie eine Aktivität eingeordnet wird](klassifizierung.md) · [Filter](kategorien_und_filter.md)
 

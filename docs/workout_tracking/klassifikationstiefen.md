@@ -12,29 +12,34 @@
 
 | Was möchte ich festhalten? | Grobe Angabe | Genauere Auswahl | Mögliche weitere Präzisierung |
 |---|---|---|---|
-| Körper und Muskulatur | Unterschenkel | Wade → Gastrocnemius | Innerer Kopf, rechts |
-| Bewegung | Ziehen | Vertikal | Von oben, einarmig rechts |
+| Körperregion | Bein | Unterschenkel | Wade als Ort |
+| Muskulatur | Wadenmuskulatur | Triceps surae → Gastrocnemius | Innerer Kopf |
+| Bewegungsmuster | Ziehen | Horizontal ziehen oder vertikal ziehen | Die Verfeinerung des Kursmusters endet bei der Richtung. |
+| Arbeitende Gliedmaßen | Anzahl der Arme | Einarmig oder beidarmig | Seite und zeitliche Abfolge separat wählbar |
 | Gelenk oder Wirbelsäulenabschnitt | Wirbelsäule | BWS | Aktiv strecken oder gegen Beugung stabilisieren |
 | Form der Kraftaufgabe | Dynamisch oder isometrisch | Bei Isometrie Position halten oder gegen festen Widerstand arbeiten | Zug oder Druck, Körperstellung, Gelenkwinkel |
 | Muskelarbeit | Trizeps beteiligt | Beim Absenken bremsend | Exzentrisch in genau dieser Phase |
 | Bedeutung der Aufgabe | Beim Heben beteiligt | Griff hält die Last als Begleitaufgabe | Eigener Grifffokus, falls gewünscht |
-| Ausführung | Beidarmig | Zwei Hanteln, gleichzeitig | Griffhaltung oder Oberarmbahn |
+| Gerät und Last | Hanteln | Langhantel oder Kurzhanteln | Anzahl der Geräte, unabhängig von der Anzahl der Arbeitsarme |
 | Körperposition und Kontakt | Stehend | Versetzt, rechts vorn | Linker Fuß stützt, Hauptlast rechts |
 | Bewegungsverlauf | Aufrichten | Anfang und Ende der Hüftbewegung | Rückweg, bewusstes Halten, Teilweg |
 | Widerstand und Hilfe | Hantel | Hängt frei an der linken Hand | Aktiv mitgegriffen, mit Zughilfe |
 | Trainingsart und Methode | Dehnen | Statisch | Wade links als Dehnziel, Knie gebeugt |
 | Persönliche Einordnung | Eigener Name oder Schlagwort | Eigener Fokus | Auf die betreffende Seite oder Aufgabe begrenzt |
 
-**Zwei verschiedene Arten von Tiefe.** „Soleus“ gehört anatomisch zu einer bestimmten Gruppe. Eine Suche nach der Gruppe darf ihn einschließen. „Einarmig“ kann dagegen bei horizontalem und vertikalem Ziehen, beim Drücken und bei weiteren Aufgaben auftreten. Das sind frei kombinierbare Eigenschaften. Eine sichtbare Reihenfolge wie „Ziehen → vertikal → einarmig → isometrisch“ ist ein möglicher Suchweg. „Isometrisch → einarmig → Ziehen → vertikal“ führt bei gleicher Auswahl zum selben Ergebnis.
+**Unterteilung und Kombination.** „Ziehen → vertikal ziehen“ ist die fachliche Unterteilung. Hier endet der Zweig. „Vertikal ziehen · einarmig · rechts · isometrisch“ kombiniert das gewählte Muster mit drei eigenen Angaben. Wer zuerst „isometrisch“, dann „rechts“, dann „einarmig“ und zuletzt „vertikal ziehen“ wählt, erhält dieselbe Auswahl. Der Wechsel auf beidarmig ändert das Bewegungsmuster nicht. Diese Regel gilt auch bei freier Eingabe ohne Muster.
 
 ## 2. Körper und Muskulatur
+
+Die [regionale Gliederung von Kopf bis Fuß](koerperregionen.md) führt fünf große Bereiche und 21 direkt auswählbare Regionen mit ihren Unterregionen auf. Sie unterscheidet den Ort von den dort auffindbaren Strukturen, Muskeln und Funktionsgruppen.
 
 ### Von der Region zum Anteil
 
 | Tiefe | Frage | Beispiele |
 |---|---|---|
 | Körperregion | Wo am Körper? | Unterschenkel, Oberarm, Schulter, Rücken |
-| Bereich oder Muskelgruppe | Welche Gruppe dort? | Wadenmuskulatur, Quadrizeps, Rotatorenmanschette |
+| Unterregion | Wo genauer? | Kniekehle, Unterarm auf der Daumenseite, Wade als Ort |
+| Muskelgruppe | Welche Muskelgruppe ist gemeint? | Wadenmuskulatur, Quadrizeps, Rotatorenmanschette |
 | Engere Gruppe, falls sinnvoll | Welcher Verbund genau? | Triceps surae innerhalb der Wadenmuskulatur |
 | Einzelmuskel | Welcher Muskel? | Soleus, Gastrocnemius, Deltamuskel |
 | Anatomischer Anteil, falls benannt | Welcher Kopf, Anteil oder fachlich beschriebene Abschnitt? | Medialer Gastrocnemiuskopf, vorderer Deltamuskelanteil |
@@ -69,10 +74,12 @@ Eine Funktionsgruppe wie „Ellenbogenbeuger“ kann sich mit anatomischen Grupp
 
 ### Die fünf vertrauten Zugänge
 
-| Einstieg | Was sich zuerst unterscheiden lässt | Weitere unabhängige Angaben |
+Im Kraftkurs unterteilen sich Ziehen und Drücken nach horizontal und vertikal. „Schräg“ bleibt die bereits vorhandene Zusatzrichtung außerhalb dieser Zweiteilung. Ohne Richtung bleibt das grobe Muster bestehen. Die weiteren Angaben in der rechten Spalte sind unabhängige Filter.
+
+| Einstieg | Unterscheidung der Aufgabe | Unabhängige Angaben zur Ausführung |
 |---|---|---|
-| Drücken | Horizontal, vertikal, schräg, offen | Vor der Brust, über Kopf, nach unten abstützen, ein- oder beidarmig |
-| Ziehen | Horizontal, vertikal, schräg, offen | Von oben oder von unten, ein- oder beidarmig, Körper zum Griff oder Griff zum Körper |
+| Drücken | Horizontal oder vertikal | Vor der Brust, über Kopf, nach unten abstützen, ein- oder beidarmig |
+| Ziehen | Horizontal oder vertikal | Von oben oder von unten, ein- oder beidarmig, Körper zum Griff oder Griff zum Körper |
 | Heben | Hüftdominantes Vorbeugen und Aufrichten, weitere verwandte Hebeformen | Freier oder gestützter Stand, Schwerpunkt auf einem oder beiden Beinen, Lastseite |
 | Beugen | Kniebeuge, Ausfallschritt, Aufsteigen oder Absteigen | Vorwärts, rückwärts, seitlich, stationär, Arbeitsbein und Stütze |
 | Core | Rumpf bewegen oder einer Bewegung widerstehen | Beugung, Streckung, Seitneigung, Rotation, kombinierte oder diagonale Aufgaben |

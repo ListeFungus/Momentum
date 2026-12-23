@@ -137,6 +137,12 @@ Der beschriebene Beitrag einer Struktur zu einer Handlung oder Phase, etwa Antre
 **Bewegungsfamilie**
 Eine für die Auswahl und Auswertung gebündelte Trainingsaufgabe. Beispielsweise umfasst die Zugfamilie im Kraftkurs auch ausdrücklich zugeordnete Halteübungen. Die Auswertung dynamischer Züge betrachtet nur die passenden ausgeführten Bewegungen.
 
+**Bewegungsmuster und Ausführungsmerkmale**
+Die Richtung kann ein Bewegungsmuster präzisieren, etwa Ziehen zu vertikalem Ziehen. Armzahl, Körperseite, Arbeitsweise und Gerät lassen sich unabhängig davon und in beliebiger Reihenfolge angeben.
+
+**Körperregion**
+Ein anatomischer Ort wie Oberschenkel oder Schulter. Eine Unterregion grenzt den Ort ein, etwa die Außenseite des Oberschenkels. Eine örtliche Angabe allein belegt weder eine bestimmte Muskelbeteiligung noch eine Bewegung des benachbarten Gelenks.
+
 **Anatomische Funktion**
 Eine Aufgabe, zu der eine Struktur unter passenden Bedingungen beitragen kann. Die konkrete Beteiligung bei einer Ausführung und der persönliche Schwerpunkt benötigen jeweils eine eigene Zuordnung.
 

@@ -6,6 +6,14 @@ Struktur gilt die jüngere Entscheidung für ein eigenes Flutter-Package.
 Die ursprünglichen Ideen in Abschnitt 2 des Masterplans sind keine Freigabe
 für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 
+## Fachlicher Einstieg
+
+Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
+Für die Kernfragen zuerst [Kategorien und Filter](kategorien_und_filter.md)
+und [Was liegt länger zurück?](trainingsanalyse.md) lesen. Für die spätere
+Abnahme gibt es [Prüfverläufe und Ausbaustufen](konzeptpruefung.md).
+Die Entwürfe enthalten Vorschläge und sind kein Umsetzungsauftrag.
+
 ## Entscheidung und Grenzen
 
 - Ein Repository, ein Workout-Modul, zwei mögliche Einbindungen. Heute startet

@@ -80,3 +80,20 @@ bereits fälligen abgeschlossenen Instanzen erfolgreich war.
 
 Die Completion Rate beschreibt, welcher Anteil aller Instanzen eines gewählten
 Zeitraums bereits verarbeitet oder abgeschlossen ist.
+
+## Training
+
+**Übung**
+Eine beschriebene körperliche Aktivität, die mehrfach ausgeführt werden kann.
+
+**Übungsvariante**
+Eine wiedererkennbare Abwandlung einer Übung, etwa durch eine andere Position oder ein anderes Gerät.
+
+**Workout**
+Eine tatsächliche Trainingseinheit mit den ausgeführten Aktivitäten und ihren dokumentierten Ergebnissen. Eine Vorgabe allein belegt keine Durchführung.
+
+**Trainingsvorlage**
+Ein wiederverwendbarer Ablauf mit Übungsreihenfolge und Vorgaben für eine Einheit.
+
+**Trainingsplan**
+Eine geordnete Folge vorgesehener Einheiten und ihrer Trainingsvorgaben über einen Zeitraum.

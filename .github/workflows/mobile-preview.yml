@@ -19,6 +19,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Configure registered Firebase Preview app
+        env:
+          FIREBASE_CONFIG: ${{ secrets.PREVIEW_GOOGLE_SERVICES_JSON }}
+        run: |
+          : "${FIREBASE_CONFIG:?Missing PREVIEW_GOOGLE_SERVICES_JSON}"
+          umask 077
+          mkdir -p android/app/src/release
+          printf '%s' "$FIREBASE_CONFIG" > android/app/src/release/google-services.json
+          jq -e '(.project_info.project_id == "momentum-dev-79fbc") and any(.client[]; .client_info.android_client_info.package_name == "com.example.momentum.preview" and .client_info.mobilesdk_app_id == "1:973952170043:android:816260b52ec40cceff441e")' android/app/src/release/google-services.json >/dev/null
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

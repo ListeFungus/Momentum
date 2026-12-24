@@ -3,6 +3,14 @@ set -euo pipefail
 
 export MOMENTUM_PREVIEW=true
 flags=(--target-platform=android-arm64)
+if [[ "${MOMENTUM_SPARK:-}" == true ]]; then
+  : "${PREVIEW_KEYSTORE:?Preview signing key required}"
+  : "${PREVIEW_STORE_PASSWORD:?Preview signing password required}"
+  flags+=(--dart-define=MOMENTUM_SPARK=true)
+  number=$((100000 + $(git rev-list --first-parent --count HEAD)))
+  flutter build apk --release --no-pub "${flags[@]}" --build-number="$number"
+  exit
+fi
 if [[ -z "${SHOREBIRD_TOKEN:-}" ]]; then
   flutter build apk --release --no-pub "${flags[@]}" --build-number="$(git rev-list --count --first-parent HEAD)"
   echo "full=true" >> "$GITHUB_OUTPUT"

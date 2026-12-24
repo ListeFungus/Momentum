@@ -1,4 +1,5 @@
-import 'package:cloud_functions/cloud_functions.dart';
+import 'dart:convert';
+import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/database/app_database.dart';
@@ -79,7 +80,7 @@ class _SharingListState extends State<_SharingList> {
     });
     try {
       await task();
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _error = _sharingError(error);
     } catch (_) {
       _error = 'Der Abgleich ist gerade nicht erreichbar.';
@@ -139,6 +140,71 @@ class _SharingListState extends State<_SharingList> {
     );
     if (result == true && mounted) {
       await _apply(leaving ? 'leave' : 'revoke', record);
+    }
+  }
+
+  Future<void> _rights(Map<String, dynamic> record) async {
+    final rights = Map<String, dynamic>.from(_map(record['rights']));
+    final labels = {
+      'record': 'Erfassen',
+      'correct': 'Korrigieren',
+      'edit': 'Bearbeiten',
+      if (record['kind'] == 'project') ...{
+        'create': 'Neue Inhalte erstellen',
+        'removeOwn': 'Eigene Inhalte entfernen',
+      },
+    };
+    final ok = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => StatefulBuilder(
+            builder:
+                (context, update) => AlertDialog(
+                  title: const Text('Rechte anpassen'),
+                  scrollable: true,
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final e in labels.entries)
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(e.value),
+                          value: rights[e.key] == true,
+                          onChanged:
+                              e.key == 'correct' && rights['record'] != true
+                                  ? null
+                                  : (v) => update(() {
+                                    rights[e.key] = v;
+                                    if (e.key == 'record' && !v) {
+                                      rights['correct'] = false;
+                                    }
+                                  }),
+                        ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Abbrechen'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Speichern'),
+                    ),
+                  ],
+                ),
+          ),
+    );
+    if (ok == true && mounted) {
+      await _run(() async {
+        await _scope!.call('access', {
+          'grantId': record['grantId'],
+          'grantVersion': record['version'],
+          'history': record['history'],
+          'rights': rights,
+        });
+        await _load();
+      });
     }
   }
 
@@ -259,6 +325,7 @@ class _SharingListState extends State<_SharingList> {
               ),
             ),
           ),
+        if (!incoming) _button('Rechte anpassen', () => _rights(record)),
         if (!incoming)
           _button(
             record['history'] == true
@@ -285,7 +352,7 @@ class _SharingListState extends State<_SharingList> {
                     : kind == 'bundle'
                     ? 'Bündel'
                     : 'Aufgabe oder Habit',
-                incoming ? 'Eingehend' : 'Ausgehend',
+                if (incoming) 'Von ${record['senderName']}' else 'Ausgehend',
                 status,
                 access.isEmpty ? 'Nur ansehen' : access.join(', '),
                 record['history'] == true
@@ -337,6 +404,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
   bool _busy = false;
   bool _canCreate = false;
   int? _grantVersion;
+  Map<String, dynamic> _actions = {};
   int? _accessRevision;
   final _submitted = <String, String>{};
 
@@ -378,7 +446,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     });
     try {
       await task();
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _error = _sharingError(error);
       if (error.code == 'permission-denied' || error.code == 'not-found') {
         _rows = [];
@@ -409,7 +477,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
       result = await widget.scope.call(action, fields);
       if (!mounted || revision != _accessRevision) return;
       if (!next) await journal.cacheProjection(_cacheKey, result);
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       if (next ||
           !const {
             'unavailable',
@@ -425,6 +493,15 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     }
     if (!mounted || revision != _accessRevision) return;
     _task = taskId == null ? null : _map(result['task']);
+    _actions = {
+      for (final key in [
+        'editPath',
+        'editVersion',
+        'removePath',
+        'removeVersion',
+      ])
+        key: result[key],
+    };
     _title = (_task?['name'] ?? result['name']) as String?;
     _canCreate = result['canCreate'] == true;
     _grantVersion = (result['grantVersion'] as num?)?.toInt();
@@ -547,6 +624,62 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     });
   }
 
+  Future<void> _modify(String action) async {
+    final remove = action == 'remove';
+    var name = _title ?? '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              remove ? 'In den Papierkorb verschieben?' : 'Name bearbeiten',
+            ),
+            scrollable: true,
+            content:
+                remove
+                    ? Text(
+                      '„$name“ wird für alle in den Papierkorb des Projekteigentümers verschoben.',
+                    )
+                    : TextFormField(
+                      initialValue: name,
+                      onChanged: (value) => name = value,
+                      autofocus: true,
+                      maxLength: 200,
+                      decoration: const InputDecoration(labelText: 'Name'),
+                    ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Abbrechen'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(remove ? 'Verschieben' : 'Speichern'),
+              ),
+            ],
+          ),
+    );
+    if (!mounted || ok != true || name.trim().isEmpty) return;
+    final id = const Uuid().v4();
+    await widget.scope.sync.queueSharingRequest(id, {
+      'action': action,
+      'operation': id,
+      'taskId': widget.taskId,
+      'name': name.trim(),
+      'grantId': _actions['${action}Path'],
+      'grantVersion': _actions['${action}Version'],
+    });
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Änderung vorgemerkt. Sie erscheint nach dem Abgleich mit dem Eigentümer.',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _newProjectContent() async {
     final projectId = widget.grant['objectId'] as String;
     final grantVersion = _grantVersion;
@@ -627,6 +760,21 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
           if (_busy) const LinearProgressIndicator(),
           if (_error case final error?)
             Semantics(liveRegion: true, child: Text(error)),
+          if (_actions['editPath'] != null || _actions['removePath'] != null)
+            Wrap(
+              children: [
+                if (_actions['editPath'] != null)
+                  TextButton(
+                    onPressed: _busy ? null : () => _modify('edit'),
+                    child: const Text('Name bearbeiten'),
+                  ),
+                if (_actions['removePath'] != null)
+                  TextButton(
+                    onPressed: _busy ? null : () => _modify('remove'),
+                    child: const Text('In den Papierkorb'),
+                  ),
+              ],
+            ),
           if (widget.taskId == null && _canCreate) ...[
             OutlinedButton.icon(
               onPressed: _busy ? null : _newProjectContent,
@@ -722,9 +870,12 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
           [
             description,
             if (note.isNotEmpty) note,
-            if (entry['completionLabel'] case final String actor) actor,
+            if (entry['both'] == true)
+              'Beide bestätigt'
+            else if (entry['completionLabel'] case final String actor)
+              actor,
             if (entry['correctionLabel'] case final String actor)
-              'Korrigiert von $actor',
+              actor == 'Du' ? 'Von dir korrigiert' : 'Korrigiert von $actor',
             if (waiting) 'Abgleich ausstehend',
             if (entry['pendingValue'] case final String label when waiting)
               label,
@@ -997,7 +1148,7 @@ class _SharedBundleScreenState extends State<_SharedBundleScreen> {
       return number == null
           ? 'Kein Wert für diesen Tag.'
           : '$number ${value.unitLabel}'.trim();
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       return _sharingError(error);
     } catch (_) {
       return 'Der gemeinsame Stand konnte gerade nicht geladen werden.';
@@ -1045,7 +1196,7 @@ class _SharedBundleScreenState extends State<_SharedBundleScreen> {
 Map<String, dynamic> _map(Object? value) =>
     (value as Map).cast<String, dynamic>();
 
-String _sharingError(FirebaseFunctionsException error) => switch (error.code) {
+String _sharingError(SparkException error) => switch (error.code) {
   'permission-denied' ||
   'not-found' => 'Diese Freigabe ist nicht mehr verfügbar.',
   'failed-precondition' =>
@@ -1074,6 +1225,7 @@ class SharedDayList extends StatefulWidget {
 }
 
 class _SharedDayListState extends State<SharedDayList> {
+  Map<String, MemoryImage> _avatars = {};
   SharingScope? _scope;
   List<Map<String, dynamic>> _items = [];
   int? _revision;
@@ -1116,6 +1268,7 @@ class _SharedDayListState extends State<SharedDayList> {
     _revision = revision;
     setState(() {
       if (accessChanged) {
+        _avatars = {};
         _items = [];
       } else {
         for (final item in _items) {
@@ -1140,6 +1293,10 @@ class _SharedDayListState extends State<SharedDayList> {
       final outgoing = (result['outgoing'] as List).map(_map).toList();
       widget.onOutgoing(outgoing);
       setState(() {
+        _avatars = {
+          for (final e in (result['avatars'] as Map? ?? {}).entries)
+            e.key as String: MemoryImage(base64Decode(e.value)),
+        };
         _items =
             (result['results'] as List)
                 .map((item) => Map<String, dynamic>.from(item as Map))
@@ -1326,11 +1483,21 @@ class _SharedDayListState extends State<SharedDayList> {
     };
     return ListTile(
       key: ValueKey('${item['owner']}:${item['entry']}'),
-      leading: CircleAvatar(child: Text(person.characters.first.toUpperCase())),
+      leading: CircleAvatar(
+        foregroundImage: _avatars[item['owner']],
+        onForegroundImageError:
+            _avatars.containsKey(item['owner']) ? (_, __) {} : null,
+        child: Text(person.characters.first.toUpperCase()),
+      ),
       title: Text(item['title'] as String),
       subtitle: Text(
         [
           'Geteilt mit $person',
+          if (completed && item['both'] == true)
+            'Beide bestätigt'
+          else if (item['completionLabel'] case final String label
+              when item['captured'] == true)
+            label == 'Du' ? 'Von dir erfasst' : 'Erfasst von $label',
           if (item['projectName'] case final String project) project,
           if (waiting) 'Abgleich ausstehend',
         ].join(' · '),

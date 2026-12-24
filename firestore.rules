@@ -1,14 +1,314 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    match /syncSignals/{uid} {
-      allow get: if request.auth != null
-        && request.auth.uid == uid
-        && request.auth.token.email_verified == true
-        && !exists(/databases/$(database)/documents/closedAccounts/$(uid));
-    }
-    match /{document=**} {
-      allow read, write: if false;
-    }
+ match /databases/{database}/documents {
+  function me(){ return request.auth.uid; }
+  function signed(){ return request.auth != null && request.auth.token.email_verified == true; }
+  function own(uid){ return signed() && me()==uid; }
+  function incoming(){ return request.resource.data; }
+  function only(fields){ return incoming().diff(resource.data).affectedKeys().hasOnly(fields); }
+  function pair(a,b){ return a < b ? a+'~'+b : b+'~'+a; }
+  function clear(a,b,since){
+   let p=/databases/$(database)/documents/sparkPairs/$(pair(a,b));
+   return !exists(p) || (get(p).data.state!='blocked' && get(p).data.get('blockedAt',timestamp.date(1970,1,1))<since);
   }
+  function member(d){ return me() in d.parties; }
+  function profile(uid){ return /databases/$(database)/documents/sparkProfiles/$(uid); }
+  function name(h){ return /databases/$(database)/documents/sparkNames/$(h); }
+  function recent(d){ return request.time < d.sent+duration.value(7,'d'); }
+  match /sparkProfiles/{uid}{
+   allow get: if own(uid) || (signed() && clear(uid,me(),request.time) &&
+      exists(/databases/$(database)/documents/sparkPairs/$(pair(uid,me()))) &&
+      get(/databases/$(database)/documents/sparkPairs/$(pair(uid,me()))).data.state in ['pending','accepted']);
+   allow create,update: if own(uid) && incoming().uid==uid
+     && incoming().keys().hasOnly(['uid','name','handle','avatarVersion'])
+     && incoming().name is string && incoming().name.size()>0 && incoming().name.size()<=80
+     && incoming().handle.matches('[a-z0-9][a-z0-9._]{1,22}[a-z0-9]')
+     && getAfter(name(incoming().handle)).data==incoming()
+     && (resource==null || resource.data.handle==incoming().handle || !existsAfter(name(resource.data.handle)));
+   allow delete: if own(uid) && !existsAfter(name(resource.data.handle));
+  }
+  match /sparkNames/{h}{
+   allow get: if signed() && (resource==null || clear(me(),resource.data.uid,request.time));
+   allow create,update: if signed() && (resource==null || resource.data.uid==me())
+     && incoming().handle==h && incoming()==getAfter(profile(me())).data;
+   allow delete: if own(resource.data.uid) && (!existsAfter(profile(me())) || getAfter(profile(me())).data.handle!=h);
+  }
+  match /sparkImages/{h}{
+   allow get: if signed() && clear(me(),resource.data.uid,request.time) &&
+      get(name(h)).data.uid==resource.data.uid && get(name(h)).data.avatarVersion==resource.data.version;
+   allow create,update: if own(incoming().uid) && incoming().keys().hasOnly(['png','uid','version'])
+     && incoming().png is string && incoming().png.size()<=120000 && incoming().png.matches('iVBORw0KGgo[A-Za-z0-9+/=]+')
+     && getAfter(name(h)).data.uid==me() && getAfter(name(h)).data.avatarVersion==incoming().version;
+   allow delete: if own(resource.data.uid);
+  }
+  match /sparkPairs/{id}{
+   function validPair(d){
+    return d.sender!=d.recipient && id==pair(d.sender,d.recipient) && d.parties==[d.sender,d.recipient]
+     && member(d) && d.by==me() && d.keys().hasOnly(['sender','recipient','parties','by','invitationId','sent','state','blockedAt']);
+   }
+   allow get: if signed() && (resource==null || member(resource.data));
+   allow list: if signed() && member(resource.data);
+   allow create: if signed() && validPair(incoming()) && incoming().sender==me() && incoming().sent==request.time
+     && (incoming().state=='pending' || (incoming().state=='blocked' && incoming().blockedAt==request.time));
+   allow update: if signed() && validPair(incoming()) && member(resource.data) && (
+     (resource.data.state!='blocked' && incoming().state=='blocked' && incoming().blockedAt==request.time && only(['state','by','blockedAt'])) ||
+     (only(['state','by']) && (
+      (resource.data.state=='blocked' && resource.data.by==me() && incoming().state=='removed') ||
+      (resource.data.state=='accepted' && incoming().state=='removed') ||
+      (resource.data.state=='pending' && recent(resource.data) &&
+       (resource.data.recipient==me() ? incoming().state in ['accepted','declined'] : incoming().state=='withdrawn')))) ||
+     (!(resource.data.state in ['accepted','blocked']) && incoming().state=='pending' &&
+      incoming().sender==me() && incoming().sent==request.time &&
+      incoming().get('blockedAt',null)==resource.data.get('blockedAt',null)));
+   allow delete: if signed() && member(resource.data) && !existsAfter(profile(me()))
+     && (resource.data.state!='blocked' || resource.data.by==me());
+  }
+
+  function grant(id){ return /databases/$(database)/documents/sparkGrants/$(id); }
+  function gid(owner,kind,id){ return owner+'~'+me()+'~'+kind+'~'+id; }
+  function active(g){return g.status=='accepted' && g.recipient==me() && clear(g.owner,me(),g.sent);}
+  function rights(r){
+    return r.keys().hasOnly(['record','correct','edit','create','removeOwn']) &&
+     r.record is bool && r.correct is bool && (!r.correct || r.record) && r.create is bool && r.edit is bool && r.removeOwn is bool;
+  }
+  match /sparkGrants/{id}{
+   function offer(g){
+    return g.owner==me() && g.recipient!=me() && g.parties==[me(),g.recipient] && g.kind in ['task','project','bundle']
+     && g.objectId.matches('[A-Za-z0-9_-]+') && g.recipient.matches('[A-Za-z0-9_-]+')
+     && id==me()+'~'+g.recipient+'~'+g.kind+'~'+g.objectId && g.status=='pending'
+     && g.keys().hasOnly(['owner','recipient','parties','kind','objectId','status','version','rights','history','sent','changed','offer','sources','sourceTitles','senderName','senderHandle','title'])
+     && g.senderHandle==get(profile(me())).data.handle
+     && g.senderName==get(profile(me())).data.name && exists(profile(g.recipient))
+     && g.sources is list && g.sources.size()<=2 && g.history is bool && rights(g.rights)
+     && g.sent==request.time && g.changed==request.time && clear(me(),g.recipient,g.sent);
+   }
+   function transition(g,old){
+    return member(old) && g.version==old.version+1 && g.changed==request.time && (
+     (only(['status','version','changed','accepted','recipientName']) && old.status=='pending' && recent(old)
+       && (me()==old.owner ? g.status=='withdrawn' :
+        (g.status=='declined' || (g.status=='accepted' && g.accepted==request.time && g.recipientName==get(profile(me())).data.name && clear(g.owner,me(),g.sent))))) ||
+     (old.status=='accepted' && only(['status','version','changed']) && g.status=='ended') ||
+     (old.status=='accepted' && me()==old.owner && only(['rights','history','version','changed']) && rights(g.rights) && g.history is bool) ||
+     (old.status!='accepted' && offer(g)));
+   }
+   allow get: if signed() && (resource==null || member(resource.data));
+   allow list: if signed() && member(resource.data);
+   allow create: if signed() && incoming().version==1 && offer(incoming());
+   function eventSignal(o){
+     let d=getAfter(/databases/$(database)/documents/spark/$(o)).data;
+     return d.changed==request.time && d.grant==id && d.kind=='event';
+   }
+   allow update: if signed() && ((only(['changed']) && member(resource.data) && incoming().changed==request.time &&
+      (resource.data.owner==me() || (resource.data.rights.record && eventSignal(resource.data.owner))) &&
+      resource.data.status=='accepted' && clear(resource.data.owner,resource.data.recipient,resource.data.sent)) || transition(incoming(),resource.data));
+   allow delete: if signed() && resource.data.owner==me();
+  }
+
+  function link(o,t){return get(/databases/$(database)/documents/spark/$(o)/links/$(t)).data;}
+  function project(o,p){return /databases/$(database)/documents/spark/$(o)/projects/$(p);}
+  function source(o,t){return /databases/$(database)/documents/spark/$(o)/sources/$(me()+'~'+t);}
+  function event(o,id){return /databases/$(database)/documents/spark/$(o)/sparkEvents/$(id);}
+  function fits(g,o,t,l){
+    return g.owner==o && l.active && !exists(/databases/$(database)/documents/spark/$(o)/retired/$(t)) && (
+     (g.kind in ['task','bundle'] && g.objectId==t) ||
+     (g.kind=='bundle' && t in g.sources) ||
+     (g.kind=='project' && g.objectId==l.project && get(project(o,l.project)).data.active));
+  }
+  function visible(g,l,closed){
+    return g.history || (closed>g.accepted && (g.kind!='project'||closed>l.joined));
+  }
+  function pathAllows(id,o,t,l,closed){
+   let p=grant(id);
+   return exists(p) && active(get(p).data) && fits(get(p).data,o,t,l) && visible(get(p).data,l,closed);
+  }
+  function readable(o,t,closed){
+   let l=link(o,t);
+   return pathAllows(gid(o,'task',t),o,t,l,closed) ||
+    (l.project!=null && pathAllows(gid(o,'project',l.project),o,t,l,closed)) ||
+    pathAllows(gid(o,'bundle',t),o,t,l,closed) ||
+    (exists(source(o,t)) && pathAllows(get(source(o,t)).data.grant,o,t,l,closed));
+  }
+  function projectAccess(o,p){
+    return active(get(grant(gid(o,'project',p))).data) && get(project(o,p)).data.active;
+  }
+  function proof(o,id){return getAfter(/databases/$(database)/documents/spark/$(o)/proofs/$(id)).data;}
+  function proven(o,id,t,g){
+    let p=proof(o,id);
+    return p.editor==me() && p.changed==request.time && p.version==g.version &&
+      active(g) && fits(g,o,t,link(o,t));
+  }
+  function validMeasurement(v,t,id){
+   return v is map && v.entry_id==id && v.id.matches('[a-zA-Z0-9_-]+') && v.value_type==t.value_type &&
+     v.keys().hasOnly(['entry_id','id','unit_key','unit_label','value_type','number_value','normalized_number_value','time_minutes','duration_seconds','day_offset','created_at','updated_at']) &&
+     v.unit_key==t.value_unit_key && v.unit_label==t.value_unit_label && v.created_at is int && v.updated_at is int &&
+     (t.value_type=='time_of_day' ? v.time_minutes is int && v.time_minutes>=0 && v.time_minutes<1440 && v.day_offset in [0,1] && v.number_value==null && v.normalized_number_value==null && v.duration_seconds==null :
+       v.number_value is number && v.normalized_number_value is number && v.day_offset==0 && v.time_minutes==null &&
+       (t.value_type=='duration'?v.duration_seconds is int && v.duration_seconds>=0:v.duration_seconds==null));
+  }
+  function answer(d,t,v){
+   return (d.status=='pending' && d.checkbox_value==null && v==null && d.number_value==null && d.resolution_origin==null && d.performed_on==null) ||
+    (d.resolution_origin=='manual' && d.performed_on is string && d.performed_on.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
+    (t.erfassungsmodus=='value' ? d.status=='recorded' && validMeasurement(v,t,d.id) && d.number_value==v.number_value && d.checkbox_value==null :
+      v==null && d.number_value==null && d.checkbox_value in [0,1] &&
+      (t.erfassungsmodus=='checkbox' && t.task_type!='habit' ? d.status=='success' && d.checkbox_value==1 :
+       d.status==(d.checkbox_value==t.success_value?'success':'failure'))));
+  }
+  function validEvent(o,id,e,g){
+   let old=resource.data;
+   let d=e.data;
+   let t=get(/databases/$(database)/documents/spark/$(o)/items/$(e.task)).data.task;
+   return proven(o,id,e.task,g) && g.rights.record && visible(g,link(o,e.task),old.closed)
+     && (old.data.status=='pending'||g.rights.correct) && e.task==old.task && e.editor==me() && e.changed==request.time
+     && only(['data','value','actor','editor','changed','corrected','closed','operation','base','alternatives','second']) && e.second==null
+     && e.actor==(d.status=='pending'?null:old.actor==null?me():old.actor) && e.corrected==(d.status=='pending'?null:old.data.status=='pending'?old.corrected:me())
+     && e.closed==(d.status=='pending'?timestamp.date(9999,1,1):old.closed==timestamp.date(9999,1,1)?request.time:old.closed)
+     && d.diff(old.data).affectedKeys().hasOnly(['revision','status','updated_at','responded_at','finalized_at','effective_at','performed_on','performed_on_source','resolution_origin','applied_missed_policy','applied_missed_consequence','checkbox_value','number_value'])
+     && d.revision==old.data.revision+1 && e.operation.matches('[a-zA-Z0-9_-]{1,160}') && e.base is int
+     && ((e.base==old.data.revision && e.alternatives==[]) ||
+       (old.value!=null && e.value!=null && e.base==old.get('base',-1) && e.base>=0 && e.alternatives.size()<=16 &&
+        e.alternatives==old.alternatives.concat([{'id':old.operation,'value':old.value,'performedOn':old.data.performed_on}])))
+     && (e.value==null || e.value.id==(old.value==null?'shared-'+id:old.value.id))
+     && d.updated_at is int && d.applied_missed_policy==null && d.applied_missed_consequence==null
+     && (d.status=='pending' ? d.responded_at==null && d.finalized_at==null && d.effective_at==null && d.performed_on_source==null :
+      d.responded_at is int && d.finalized_at is int && d.effective_at is int && d.performed_on_source=='user')
+     && answer(d,t,e.value);
+  }
+  function transfer(id){return /databases/$(database)/documents/sparkTransfers/$(id);}
+  function takeover(o,id){
+    let t=getAfter(transfer(id)).data;
+    return t.source==o && t.targetOwner==me() && t.mode=='transfer' && t.state=='confirmed'
+      && get(transfer(id)).data.state=='pending';
+  }
+  function voluntary(o,id,e,g){
+   let t=get(/databases/$(database)/documents/spark/$(o)/items/$(e.task)).data.task;
+   let d=e.data;
+   let day=d.scheduled_date;
+   let parts=day.split('-');
+   let date=timestamp.date(int(parts[0]),int(parts[1]),int(parts[2]));
+   return proven(o,id,e.task,g) && g.rights.record && t.value_commitment=='pure_tracking'
+     && t.erfassungsmodus=='value' && day>=t.start_date && (g.history||
+       visible(g,link(o,e.task),date+duration.value(1,'d')))
+     && e.actor==me() && e.editor==me() && e.corrected==null && e.changed==request.time && e.closed==request.time
+     && e.base==0 && e.operation.matches('[a-zA-Z0-9_-]{1,160}')
+     && e.keys().hasOnly(['task','data','value','actor','editor','changed','corrected','closed','operation','base','alternatives','second'])
+     && e.second==null && e.value.id=='shared-'+id
+     && e.alternatives==[] && d.task_id==e.task && d.id==id && id.matches('[0-9a-f-]{36}')
+     && d.keys().size()==23 && d.task_definition_version_id==null && d.original_scheduled_date==null
+     && d.planned_start_minute==null && d.planned_duration_minutes==null && d.note=='' && d.planning_origin=='planned'
+     && d.created_at is int && d.updated_at is int && d.revision==1 && d.responded_at is int && d.effective_at is int
+     && d.finalized_at is int && d.performed_on_source=='user' && d.applied_missed_policy==null && d.applied_missed_consequence==null
+     && d.status=='recorded' && answer(d,t,e.value)
+     && getAfter(/databases/$(database)/documents/spark/$(o)/slots/$(e.task+'~'+day)).data.id==id;
+  }
+  match /spark/{o}{
+   allow update: if signed() && incoming().keys().hasOnly(['transfer','changed']) && incoming().changed==request.time && takeover(o,incoming().transfer);
+   match /retired/{task}{
+     allow create: if signed() && incoming().changed==request.time && takeover(o,incoming().transfer)
+       && task in get(transfer(incoming().transfer)).data.affected;
+   }
+   function mine(){return own(o);}
+   function via(g){return active(g) && g.owner==o;}
+   allow get: if mine();
+   function changedByMember(d){
+     let id=d.id;
+     let change=d.kind=='event'?proof(o,id):getAfter(/databases/$(database)/documents/spark/$(o)/contributions/$(id)).data;
+     return d.keys().hasOnly(['changed','grant','id','kind']) && d.changed==request.time &&
+       d.kind in ['event','contribution'] && change.changed==request.time && change.grant==d.grant &&
+       (d.kind=='event'?change.editor==me():change.creator==me()) && via(get(grant(d.grant)).data);
+   }
+   allow write: if mine() || (signed() && changedByMember(incoming()));
+   match /{collection}/{id}{
+    allow read,write: if mine() && collection in ['rows','receipts','chunks','imports','links','sources','archives','retired'];
+   }
+   match /projects/{p}{
+    allow write: if mine();
+    allow get: if mine() || (signed() && projectAccess(o,p));
+    allow list: if mine();
+    match /members/{id}{
+      allow write: if mine();
+      allow read: if mine() || (signed() && projectAccess(o,p));
+    }
+   }
+   match /items/{id}{
+    allow get: if mine() || (signed() && readable(o,id,timestamp.date(9999,1,1)));
+    allow list,write: if mine();
+   }
+   match /bundles/{id}/versions/{v}{
+    allow write: if mine();
+    allow read: if mine() || (signed() && readable(o,id,timestamp.date(9999,1,1)) &&
+     (resource.data.valid_to==null && resource.data.cancelled_at==null || readable(o,id,timestamp.date(1970,1,1))));
+   }
+   match /notes/{id}{
+    allow write,list: if mine();
+    allow get: if mine() || (signed() && readable(o,get(event(o,id)).data.task,timestamp.date(1970,1,1)));
+   }
+   match /proofs/{id}{
+    allow read,delete: if mine();
+    allow create,update: if signed() && incoming().keys().hasOnly(['grant','version','editor','changed']) &&
+      incoming().editor==me() && incoming().changed==request.time && via(get(grant(incoming().grant)).data) &&
+      getAfter(event(o,id)).data.changed==request.time && getAfter(event(o,id)).data.editor==me();
+   }
+   match /sparkEvents/{id}{
+    function secondConfirmation(e,g){
+      let old=resource.data;
+      return only(['second','changed','editor']) && old.actor==o && old.get('second',null)==null &&
+       old.data.status=='success' && old.data.checkbox_value==1 && old.base is int &&
+       e.second.matches('[a-zA-Z0-9_-]{1,160}') && e.editor==me() && e.changed==request.time &&
+       proven(o,id,old.task,g) && g.rights.record && visible(g,link(o,old.task),old.closed);
+    }
+    allow write: if mine();
+    allow read: if mine() || (signed() && readable(o,resource.data.task,resource.data.closed));
+    allow create: if signed() && voluntary(o,id,incoming(),get(grant(proof(o,id).grant)).data);
+    allow update: if signed() && incoming().editor==me() && incoming().changed==request.time &&
+      (incoming().get('second',null)!=null ?
+        secondConfirmation(incoming(),get(grant(proof(o,id).grant)).data) :
+        validEvent(o,id,incoming(),get(grant(proof(o,id).grant)).data));
+   }
+   match /slots/{slot}{
+    function bound(e){return e.editor==me() && e.changed==request.time && slot==e.task+'~'+e.data.scheduled_date;}
+    allow read,write: if mine();
+    allow create: if signed() && incoming().keys().hasOnly(['id']) && bound(getAfter(event(o,incoming().id)).data);
+   }
+   match /contributions/{id}{
+    function contribution(d,g){
+      return via(g) && d.version==g.version && d.creator==me() && d.changed==request.time &&
+       d.keys().hasOnly(['grant','version','creator','changed','action','payload','project','task']) &&
+       d.payload is string && d.payload.size()<600000 &&
+       (d.action=='create' ? g.kind=='project' && g.rights.create && d.project==g.objectId && get(project(o,d.project)).data.active :
+        fits(g,o,d.task,link(o,d.task)) && ((d.action=='edit' && g.rights.edit) || (d.action=='remove' && g.kind=='project' && g.rights.removeOwn && get(/databases/$(database)/documents/spark/$(o)/items/$(d.task)).data.creator==me())));
+    }
+    allow read,delete: if mine();
+    allow create: if signed() && contribution(incoming(),get(grant(incoming().grant)).data);
+   }
+  }
+  match /sparkTransfers/{id}{
+    function materialized(t,index){
+      let dst=t.destinationIds[index];
+      let src=t.source;
+      let task=t.affected[index];
+      let target=/databases/$(database)/documents/spark/$(me())/links/$(dst);
+      return getAfter(target).data.joined==request.time && getAfter(target).data.project==t.project && getAfter(target).data.active &&
+        (t.mode=='copy'||getAfter(/databases/$(database)/documents/spark/$(src)/retired/$(task)).data.transfer==id);
+    }
+    function confirm(t){
+     let src=t.source;
+     return t.targetOwner==me() && get(project(me(),t.project)).data.active &&
+       get(/databases/$(database)/documents/spark/$(src)).data.changed==t.sourceStamp &&
+       (src==me() || (get(grant(t.destinationGrant)).data.status=='accepted' && get(grant(t.destinationGrant)).data.version==t.destinationVersion &&
+         get(grant(t.destinationGrant)).data.rights.create && clear(src,me(),get(grant(t.destinationGrant)).data.sent))) &&
+       materialized(t,0) && (t.affected.size()<2||materialized(t,1)) && (t.affected.size()<3||materialized(t,2));
+    }
+    allow read: if signed() && member(resource.data);
+    allow create: if signed() && incoming().source==me() && incoming().affected is list && incoming().affected.size()<=3 && incoming().task in incoming().affected && incoming().parties==[me(),incoming().targetOwner]
+      && incoming().destinationIds.size()==incoming().affected.size()
+      && incoming().state=='pending' && incoming().mode in ['copy','transfer'] && incoming().history is bool
+      && (incoming().targetOwner==me() || (get(grant(incoming().destinationGrant)).data.owner==incoming().targetOwner &&
+       get(grant(incoming().destinationGrant)).data.objectId==incoming().project && active(get(grant(incoming().destinationGrant)).data)
+       && get(grant(incoming().destinationGrant)).data.version==incoming().destinationVersion
+       && get(grant(incoming().destinationGrant)).data.kind=='project' && get(grant(incoming().destinationGrant)).data.rights.create));
+    allow update: if signed() && member(resource.data) && resource.data.state=='pending' &&
+      only(['state']) && ((incoming().state=='confirmed' && confirm(resource.data)) || (me()==resource.data.targetOwner && incoming().state=='declined') || (me()==resource.data.source && incoming().state=='withdrawn'));
+    allow delete: if signed() && member(resource.data) && (resource.data.state!='pending' || !existsAfter(profile(me())));
+  }
+ }
 }

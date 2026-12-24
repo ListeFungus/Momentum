@@ -28,6 +28,33 @@ class BackupService {
   final AppDatabase _database;
   static const maxFileBytes = 50 * 1024 * 1024;
 
+  // Validate a foreign contribution in an isolated database, including every
+  // column, uniqueness constraint and foreign key, before accepting it.
+  static Future<void> checkContribution(
+    String project,
+    Map<String, List<Map<String, Object?>>> content,
+  ) async {
+    final scratch = AppDatabase.withExecutor(NativeDatabase.memory());
+    try {
+      await scratch.customStatement(
+        "INSERT INTO projects(id,name) VALUES (?,?)",
+        [project, 'Projekt'],
+      );
+      final tables = {
+        for (final table in personalTables.keys)
+          table: content[table] ?? <Map<String, Object?>>[],
+      };
+      tables['projects'] = [
+        (await scratch.customSelect('SELECT * FROM projects').getSingle()).data,
+      ];
+      await BackupService(
+        scratch,
+      ).prepare(encode(PreparedBackup._(DateTime.now(), tables)));
+    } finally {
+      await scratch.close();
+    }
+  }
+
   Future<Uint8List> export() async {
     final tables = await _database.transaction(() async {
       final result = <String, List<Map<String, Object?>>>{};

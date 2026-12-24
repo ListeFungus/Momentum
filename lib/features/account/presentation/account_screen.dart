@@ -1,4 +1,4 @@
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/firebase/account_import.dart';
@@ -73,7 +73,7 @@ class _AccountScreenState extends State<AccountScreen> {
         _ =>
           'Der Kontodienst ist gerade nicht erreichbar. Bitte versuche es erneut.',
       };
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _message = switch (error.code) {
         'aborted' =>
           'Der Kontobestand hat sich verändert. Öffne eine neue Vorschau.',
@@ -246,6 +246,8 @@ class _AccountScreenState extends State<AccountScreen> {
     await user.reauthenticateWithCredential(
       EmailAuthProvider.credential(email: email, password: confirmation),
     );
+    await sync.setPaused(true);
+    await sync.waitForIdle();
     final result = await clients.call('accountLifecycle', {
       'action': 'delete',
       'account': sync.uid,

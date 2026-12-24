@@ -1,4 +1,38 @@
-# Firebase lokal testen
+# Momentum Preview mit Firebase Spark
+
+Stand 25.12.2026 auf `codex/firebase-spark`. [Prüfstand und offene Abnahme](10_tasks_habits/firebase_sharing/IMPLEMENTATION_STATUS.md).
+Die Preview verwendet E-Mail und Passwort, zwei Firestore-Listener pro Sitzung
+(Kontosignal und eigene Freigaben) und [REST mit Firebase-ID-Token](https://firebase.google.com/docs/firestore/use-rest-api).
+Das lokale Journal bleibt in Drift. Beim Start ohne Konto stehen lokale Daten zur Verfügung.
+Die Demo läuft getrennt. Für die Preview werden weder Functions noch Storage bereitgestellt.
+
+## Echte Einrichtung und lokale Signatur
+
+Für das am 25.12.2026 freigegebene Projekt sind Registrierung und Bereitstellung erfolgt. Die Schritte 1–3 dienen der Nachvollziehbarkeit und müssen für den Build nicht wiederholt werden. Die Preview-Konfiguration liegt lokal in `%LOCALAPPDATA%\Momentum\Preview\google-services.json`. Sie enthält die Android-App-ID `1:973952170043:android:816260b52ec40cceff441e`. Das Buildskript prüft Projekt, Paket und App-ID.
+
+1. In `momentum-dev-79fbc` erneut Spark, E-Mail/Passwort, Android-Apps, aktive Rules und Indizes der Datenbank `(default)` in `europe-west3` prüfen. Bei Abweichungen zum Prüfstand stoppen und die Änderungen abgleichen. Die bisherige Rules-Version zur Wiederherstellung festhalten.
+2. Zusätzlich `com.example.momentum.preview` als Android-App „Momentum Preview“ registrieren und ihre `google-services.json` außerhalb des Repositories ablegen. Die normale App behält ihre eigene Registrierung.
+3. Nur nach Freigabe der Regeln und des Indexes im Projektstamm `firebase deploy --config firebase.spark.json --only "firestore:rules,firestore:indexes" --project momentum-dev-79fbc` ausführen. Keine Löschung fremder Indizes bestätigen. Der Regelsatz ersetzt die bisherige Komplettsperre. Nur die ausdrücklich genannten Spark-Pfade erhalten Rechte. Den Status READY des Indexes für `sparkEvents` abwarten. Bei einem Zugriffsfehler zuerst Daten und Regeln prüfen, bei ungewolltem Zugriff den vorherigen Regelsatz wiederherstellen.
+4. Vorhandene Preview sichern und auf beiden Handys den höchsten installierten versionCode ermitteln, z. B. mit `adb -s <Gerät> shell dumpsys package com.example.momentum.preview`. In PowerShell aus dem Projektstamm `./tool/preview/build-spark.ps1` ausführen. Liegt der höchste Code bereits bei 100038 oder höher, `-InstalledVersionCode <höchster Code>` ergänzen. Das Passwort des vorhandenen Preview-Schlüssels nur lokal verdeckt eingeben. Der Build prüft die APK-Signatur und erzeugt `build/Momentum-Preview-Spark-<Code>.apk`. Die Option `-PrepareOnly` dient der technischen Prüfung und erzeugt ein nicht installierbares Zwischenprodukt mit der Endung `.unsigned.apk`. Vor Update Zertifikat mit bisheriger Preview vergleichen. Bei Abweichungen abbrechen und die Installation erhalten.
+5. Dieselbe APK auf beiden Geräten als Update bzw. Neuinstallation installieren. Kein automatischer Upload. Emulatoren und PC ausschalten. In zwei Netzen zuerst ein Konto auf beiden Geräten prüfen, dann mit getrennten bestätigten Konten die [Abnahme](10_tasks_habits/firebase_sharing/CODEX_PROMPT.md) durchspielen. Vorhandene lokale Daten nur mit Vorschau, Sicherung und Zustimmung übernehmen. Version, Geräte, Ergebnisse und [Firestore-Verbrauch](https://firebase.google.com/docs/firestore/quotas) protokollieren.
+
+## Lokale Spark-Prüfung
+
+Für den Android-Emulator `firebase emulators:start --only auth,firestore --project demo-momentum --config firebase.spark.json` starten. Mit JDK 17, `MOMENTUM_ISOLATED_ANDROID_BUILD=1` und `flutter build apk --debug --no-pub --dart-define=MOMENTUM_FIREBASE_EMULATORS=true` entsteht die getrennte Test-App `com.example.momentum.sharingtest`. Diese nutzt 10.0.2.2 und die Ports 9099 und 8080.
+
+Die drei Prüfskripte erwarten einen separaten Firestore-Emulator auf 127.0.0.1:8188 mit Projekt `demo-momentum` und `firestore.rules`. Dazu in einer lokalen Kopie der Spark-Konfiguration im Projektstamm den Firestore-Port auf 8188 setzen und nur Firestore mit dieser Kopie starten. Die Skripte verwenden lokale Testidentitäten. Die Lastmessung schreibt einige Tausend synthetische Dokumente.
+
+```powershell
+dart scripts/spark_smoke.dart
+flutter test --no-pub scripts/spark_drift_test.dart
+dart scripts/spark_measure.dart
+```
+
+---
+
+# Historischer Testaufbau vor dem Spark-Umbau
+
+Die folgenden Angaben gelten ausschließlich für den früheren Functions-Stand. Sie sind keine Anleitung für die aktuelle Preview.
 
 ## Entwicklungsumgebung
 

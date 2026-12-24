@@ -1,4 +1,4 @@
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:flutter/material.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
@@ -94,7 +94,7 @@ class _ContentTransferDialogState extends State<ContentTransferDialog> {
     });
     try {
       await task();
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _error = switch (error.code) {
         'aborted' =>
           'Der Ausgangsstand hat sich geändert. Prüfe eine neue Vorschau.',
@@ -294,7 +294,7 @@ class _ContentTransferListState extends State<ContentTransferList> {
       await _scope!.transfer(action, {'id': item['id']});
       _scope!.sync.request();
       _page = _scope!.transfer('list');
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _message =
           error.code == 'aborted'
               ? 'Das Original hat sich geändert. Dafür ist eine neue Anfrage nötig.'

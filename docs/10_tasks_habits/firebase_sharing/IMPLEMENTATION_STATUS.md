@@ -2,17 +2,26 @@
 
 ## Spark · 24.12.2026
 
-[Auftrag](CODEX_PROMPT.md) und [technische Hinweise](START_HERE.md) gelten für `codex/firebase-spark`. Der Umbau ist beauftragt. Die nachfolgenden historischen Testbefunde gelten nur für den jeweils genannten Teststand.
+[Auftrag](CODEX_PROMPT.md) und [technische Hinweise](START_HERE.md) gelten für `codex/firebase-spark`. Lokaler Prüfstand 24./25.12.2026 auf Basis von `684007d`. **Die Onlineabnahme auf zwei Handys steht aus.** [Einrichtung, Build und Testanleitung](../../firebase_setup.md).
 
-| Nachweis | Stand bei Übergabe |
+| Nachweis | Stand 25.12.2026 |
 |---|---|
-| Spark-Projekt, Auth, Preview-Registrierung, Firestore-Regeln und Indizes | offen |
-| Signierte Preview als Update und als zweite Installation ohne Datenverlust | offen |
-| Konto auf zwei Geräten sowie zwei verschiedene Konten mit echter Einladung und gemeinsamem Status | offen |
-| Offline-Neustart, Rechteentzug, unbeteiligtes Konto und privater Verlauf | offen |
-| Spark-Verbrauch, verbleibende K-/UI-Fälle, Version und APK-Pfad | offen |
+| Spark-Projekt, Auth, Preview-Registrierung, Firestore-Regeln und Indizes | Nach Freigabe am 25.12.2026 in `momentum-dev-79fbc` umgesetzt. Abrechnung deaktiviert, E-Mail/Passwort aktiv, Firestore Native `(default)` in `europe-west3`. `com.example.momentum.preview` und reguläre App beide ACTIVE. Aktive Rules-Version `381fdb9b-7fa2-4902-b077-2418e6263e54` mit lokaler Datei abgeglichen. Vorherige Vollsperre `d8c96062-0245-463b-86e9-73d12554f07a`. Zusammengesetzter Index `sparkEvents` für `task`, `data.scheduled_date`, `closed` aufsteigend ist READY. Anonymer Live-Leseversuch ergab 403 PERMISSION_DENIED. Keine Live-Testkonten oder Testdaten angelegt. |
+| Signierte Preview als Update und als zweite Installation ohne Datenverlust | Release `1.0.0+100038` mit dem bestehenden Preview-Schlüssel signiert. Installationsdatei `build/Momentum-Preview-Spark-100038.apk`. App-ID, Projekt, Paket, Version, Internet-Berechtigung, CPU-Architekturen, Ausrichtung und Signaturen v1/v2/v3 geprüft. Der Build meldete abweichende Kotlin-Metadatenversionen (2.3.0/2.0.0) und endete erfolgreich. Neuinstallation auf `emulator-5554` erfolgreich. Bei abgeschalteten Firebase-Emulatoren bestätigte das Android-Protokoll die Firebase-Initialisierung. Anmeldung, Registrierung und Passwort-Reset waren erreichbar. Update über eine frühere Preview, Datenübernahme und zweite physische Installation stehen aus. |
+| Konto auf zwei Geräten sowie zwei verschiedene Konten mit echter Einladung und gemeinsamem Status | Nur `emulator-5554` verfügbar. Registrierung, lokale Mailbestätigung, Profil, Einladung aus separater Dart-Sitzung, Annahme und „Einkaufen“ im Android-Tagesfeed. Gegenstelle las denselben Abschluss mit der erfassenden UID. Nach Test-App-Update weiterhin 1/1. Getrennte Drift-Dateien belegen denselben Kontostand sowie einen täglichen Habit in beiden Richtungen mit offenem Folgetag. Echte Geräte und Internet fehlen. |
+| Offline-Neustart, Rechteentzug, unbeteiligtes Konto und privater Verlauf | Lokale Tests belegen erneutes Öffnen der Warteschlange, Wiederholung, Entzug vor Upload, Wiedereintritt, Schutz vor unbestätigtem und drittem Konto, Leserecht ohne Schreibrecht, privates Projekt, alte Erledigung und Notiz, Blockierung, zwei gleichlautende Haken in beiden Reihenfolgen und parallele Messwerte mit derselben Ausgangsrevision. |
+| Spark-Verbrauch | Emulator mit vereinfachten Zeilen für 1.000 Aufgaben und 2.790 Vorkommen über 180 Tage. Erstübernahme 7.582 Lese- und 11.372 Schreibvorgänge, erster Abruf 6.583 Lesevorgänge, leerer Abruf 1. Privater Haken 5/4, nachfolgender Abruf 5/0, gemeinsamer Haken 4/5. Client-Zähler ohne Listener und zusätzliche Regelprüfungen. Keine Aussage über abgerechneten Live-Verbrauch. |
 
-Bestehende Zeilen gezielt aktualisieren. Nur neue Belege mit Datum und Umgebung als Spark-Ergebnis werten.
+### Grenzen der Nachweise
+
+Die signierte APK hat SHA-256 `924E36FB991B70077EB3B74E31C7B0478CE8AAAFF57D4810FB02EF9A9588B3D1`. Das Zertifikat `CN=Momentum Preview` hat SHA-256 `6a89925b4541b6fce8d31078ac6cce620c880f0ec49310e6bbfbbdf838b248b5`. Die Meldungen zu `META-INF` betreffen die JAR-Prüfung einzelner Metadaten. Die [Android-Prüfung der APK ab v2](https://source.android.com/docs/security/features/apksigning) ist bestanden. Für die Installation ausschließlich die signierte Datei verwenden.
+
+Im Android-Tagesfeed blieb der Summenzähler der Regelauswertungen des lokalen Firestore-Emulators bei 75 Sekunden Leerlauf unverändert bei 6.917. Das misst keine Netzwerk-Keepalives und keine Live-Kontingente.
+
+- Flutter-Analyse fehlerfrei. 269 Regressionstests bestanden vor den letzten Anpassungen an Demostart und Doppelbestätigung. Den Test mit Neuschreiben der visuellen Referenzbilder ausgelassen. `scripts/spark_smoke.dart` prüft die Rules über den App-Transport gegen den Firestore-Emulator. `scripts/spark_drift_test.dart` verwendet Drift, das Aufgaben-Repository und getrennte lokale Testidentitäten. Die Anmeldung über das Android-SDK wurde separat mit dem Auth-Emulator geprüft.
+- P01–P05 und P10 benötigen weiterhin die Live-Prüfung mit Mailversand, Passwort-Reset, Kontowechsel, Löschung und Wiederanmeldung, Netzwechsel, Neustart und echten Geräte-Updates. Testidentitäten der Skripte und ein Update der separaten Debug-App ersetzen diese Nachweise nicht.
+- P06–P08 haben lokale Belege für Projektbeitrag, Umbenennen, Verbleib nach Austritt sowie Kopieren und Übertragen mit und ohne Verlauf. Beiträge werden beim nächsten Abgleich des Eigentümerkontos in dessen Bestand übernommen. Die Gastbearbeitung deckt bislang Umbenennen und berechtigtes Entfernen eigener Beiträge ab. Offen bleiben umfassende Bearbeitung, Bündel mit allen Quellen und Altversionen, Archiv/Restore, große Transfers und Konfliktentscheidung bei unsicheren Gerätezeiten.
+- P09 und UI01–UI12 sind nur teilweise geprüft. Vollständiger Vergleich von Projekt, Kalender, Habit-Ansicht und Tagesfeed einschließlich Filter, Zähler, Erinnerungen, Auswertungen und Konfliktanzeige auf zwei Telefonen steht aus. Die historischen K-/UI-Zeilen unten bleiben als Anforderungsliste erhalten.
 
 ## Bisheriger Stand vom 15.12.2026
 

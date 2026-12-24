@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/firebase/momentum_firebase.dart';
@@ -65,7 +65,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     });
     try {
       await task();
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _message = switch (error.code) {
         'invalid-argument' => 'Prüfe deine Eingaben und versuche es erneut.',
         'already-exists' => 'Dieser Benutzername ist bereits vergeben.',
@@ -141,6 +141,10 @@ class _PeopleScreenState extends State<PeopleScreen> {
       try {
         final descriptor = await ui.ImageDescriptor.encoded(buffer);
         try {
+          if (descriptor.width * descriptor.height > 32000000) {
+            _message = 'Wähle ein Bild mit höchstens 32 Megapixeln.';
+            return;
+          }
           final codec = await descriptor.instantiateCodec(
             targetWidth: descriptor.width >= descriptor.height ? 128 : null,
             targetHeight: descriptor.height > descriptor.width ? 128 : null,
@@ -193,8 +197,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
             title: Text(block ? 'Person blockieren?' : 'Verbindung entfernen?'),
             content: Text(
               block
-                  ? 'Die Verbindung endet und neue Kontaktanfragen werden gesperrt.'
-                  : 'Die Person wird aus deinen Connections entfernt.',
+                  ? 'Alle gegenseitigen Freigaben enden. Neue Einladungen und Kontaktanfragen werden gesperrt.'
+                  : 'Die Person wird aus deinen Connections entfernt. Bestehende Freigaben bleiben erhalten.',
             ),
             actions: [
               TextButton(
@@ -535,6 +539,7 @@ class _ProfileAvatarState extends State<_ProfileAvatar> {
                 : null;
         return CircleAvatar(
           foregroundImage: bytes == null ? null : MemoryImage(bytes),
+          onForegroundImageError: bytes == null ? null : (_, __) {},
           child: Text(initials),
         );
       },

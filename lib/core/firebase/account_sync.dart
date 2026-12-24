@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:momentum/core/database/account_change_journal.dart';
 import 'package:momentum/core/database/app_database.dart';
@@ -22,7 +22,10 @@ class AccountSync extends ChangeNotifier {
   AccountChangeJournal? _journal;
   StreamSubscription<Object?>? _localChanges;
   StreamSubscription<Object?>? _signal;
+  StreamSubscription<Object?>? _grants;
   Timer? _timer;
+  int _retries = 0;
+  bool _limited = false;
   Future<void>? _running;
   bool _closed = false;
   bool _deleted = false;
@@ -84,19 +87,41 @@ class AccountSync extends ChangeNotifier {
         .tableUpdates()
         .asyncMap((_) => refreshPending())
         .listen((count) {
-          if (count > 0) request();
+          if (count > 0 && !_limited) request();
         }, onError: (Object _) {});
     final clients = await firebase.ready();
     if (!_isCurrentSession(clients)) return;
-    _signal = clients.firestore.doc('syncSignals/$uid').snapshots().listen((
-      snapshot,
-    ) {
-      if (!_isCurrentSession(clients)) return;
-      final revision = (snapshot.data()?['sharingRevision'] as num?)?.toInt();
-      _signalWork = _sharingChanged(revision);
-      request();
-    }, onError: (Object _) {});
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => request());
+    void onError(Object error) {
+      if (_closed) return;
+      _message =
+          'Der Live-Abgleich wurde unterbrochen. Bitte erneut verbinden.';
+      notifyListeners();
+    }
+
+    _signal = clients.firestore
+        .doc('spark/$uid')
+        .snapshots(includeMetadataChanges: true)
+        .listen((snapshot) {
+          if (_isCurrentSession(clients) &&
+              !snapshot.metadata.isFromCache &&
+              !_limited) {
+            request();
+          }
+        }, onError: onError);
+    _grants = clients.firestore
+        .collection('sparkGrants')
+        .where('parties', arrayContains: uid)
+        .snapshots()
+        .listen((snapshot) {
+          if (!_isCurrentSession(clients) || snapshot.metadata.isFromCache) {
+            return;
+          }
+          _signalWork = _sharingChanged((_sharingRevision ?? 0) + 1);
+          if (!_limited &&
+              snapshot.docChanges.any((d) => d.doc.data()?['owner'] == uid)) {
+            request();
+          }
+        }, onError: onError);
     request();
   }
 
@@ -112,7 +137,9 @@ class AccountSync extends ChangeNotifier {
   }
 
   void request() {
-    if (_closed || _paused || _importing || _journal == null) return;
+    if (_closed || _deleted || _paused || _importing || _journal == null) {
+      return;
+    }
     _requested = true;
     _running ??= Future<void>.microtask(_run).whenComplete(() {
       _running = null;
@@ -223,7 +250,7 @@ class AccountSync extends ChangeNotifier {
         await PersonalReminders.cancel(uid, completed);
       }
       return data;
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _sharedDays.remove(date);
       if (_closed) rethrow;
       if (const {'permission-denied', 'unauthenticated'}.contains(error.code)) {
@@ -259,6 +286,10 @@ class AccountSync extends ChangeNotifier {
     }
   }
 
+  Future<void> waitForIdle() async {
+    await _running;
+  }
+
   Future<void> setPaused(bool value) async {
     if (_closed || _journal == null) return;
     await _journal!.setPaused(value);
@@ -276,14 +307,29 @@ class AccountSync extends ChangeNotifier {
       while (_requested && _isCurrentSession(clients) && !_paused) {
         _requested = false;
         await _sync(clients);
+        _retries = 0;
+        _limited = false;
+        _timer?.cancel();
       }
       if (!_isCurrentSession(clients) || _paused) _requested = false;
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _requested = false;
       if (kDebugMode) {
-        debugPrint('Momentum emulator sync: ${error.code}');
+        debugPrint('Momentum sync: ${error.code}');
+      }
+      _limited = error.code == 'resource-exhausted';
+      if ({
+            'unavailable',
+            'deadline-exceeded',
+            'aborted',
+          }.contains(error.code) &&
+          _retries < 6) {
+        _timer?.cancel();
+        _timer = Timer(Duration(seconds: 3 << _retries++), request);
       }
       _message = switch (error.code) {
+        'resource-exhausted' =>
+          'Das kostenlose Kontingent oder die Größe eines Vorgangs ist erreicht. Deine Änderungen bleiben lokal gespeichert.',
         'unauthenticated' || 'permission-denied' =>
           'Bitte melde dich erneut an, um den Abgleich fortzusetzen.',
         'aborted' =>
@@ -356,9 +402,10 @@ class AccountSync extends ChangeNotifier {
         await _call(clients, 'sharing', payload);
         if (!_isCurrentSession(clients)) return;
         await journal.finishRequest(operation, rejected: false);
-      } on FirebaseFunctionsException catch (error) {
+      } on SparkException catch (error) {
         if (!_isCurrentSession(clients)) return;
         if (error.code != 'permission-denied' &&
+            error.code != 'already-exists' &&
             error.code != 'not-found' &&
             error.code != 'failed-precondition') {
           rethrow;
@@ -376,7 +423,7 @@ class AccountSync extends ChangeNotifier {
     int? cursor;
     try {
       cursor = await _download(clients, journal, previousCursor);
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       if (error.code != 'aborted') rethrow;
       if (!_isCurrentSession(clients) || _paused) return;
       cursor = await _download(clients, journal, previousCursor);
@@ -395,7 +442,7 @@ class AccountSync extends ChangeNotifier {
         declinedSharing
             ? 'Eine gemeinsame Änderung konnte mit dem aktuellen Zugriff nicht übernommen werden.'
             : declined
-            ? 'Einige Änderungen gehörten zu inzwischen gelöschten Daten.'
+            ? 'Einige Änderungen konnten wegen eines neueren oder gelöschten Eintrags nicht übernommen werden.'
             : null;
   }
 
@@ -457,11 +504,16 @@ class AccountSync extends ChangeNotifier {
     Map<String, Object?> data,
   ) async {
     if (!_isCurrentSession(clients)) throw StateError('Account changed.');
-    return clients.call(method, {
-      'account': uid,
-      'schema': personalSchemaVersion,
-      ...data,
-    }, timeout: const Duration(seconds: 20));
+    return clients.call(
+      method,
+      {'account': uid, 'schema': personalSchemaVersion, ...data},
+      timeout:
+          method == 'privateImport' ||
+                  method == 'pullPrivateChanges' ||
+                  method == 'submitPrivateChange'
+              ? const Duration(minutes: 3)
+              : const Duration(seconds: 20),
+    );
   }
 
   RemoteAccountRow _readRow(Map<String, Object?> row) {
@@ -501,6 +553,7 @@ class AccountSync extends ChangeNotifier {
     _timer?.cancel();
     await _localChanges?.cancel();
     await _signal?.cancel();
+    await _grants?.cancel();
     await _signalWork;
     await _running;
   }

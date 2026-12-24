@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
@@ -40,11 +40,11 @@ class _BackupScreenState extends State<BackupScreen> {
           _isError = true;
           _message = switch (error) {
             BackupException() => error.message,
-            FirebaseFunctionsException(code: 'aborted') =>
+            SparkException(code: 'aborted') =>
               'Der Kontobestand hat sich verändert. Beende die laufende Übernahme unter Konto & Synchronisierung und prüfe die Datei erneut.',
-            FirebaseFunctionsException(code: 'failed-precondition') =>
+            SparkException(code: 'failed-precondition') =>
               'Ein Teil der Sicherung verweist auf Daten, die im Konto fehlen oder gelöscht wurden. Prüfe die Übernahme unter Konto & Synchronisierung.',
-            FirebaseFunctionsException() =>
+            SparkException() =>
               'Der Kontoabgleich wurde unterbrochen. Prüfe die Verbindung und setze die Übernahme unter Konto & Synchronisierung fort.',
             _ =>
               'Die Datei konnte nicht verarbeitet werden. Bitte Speicherort und freien Speicher prüfen und erneut versuchen.',

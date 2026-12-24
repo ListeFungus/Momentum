@@ -1,5 +1,5 @@
 import 'widgets/task_entry_dialogs.dart';
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show setEquals, mapEquals;
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'widgets/value_draft_scope.dart';
@@ -551,14 +551,35 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
   bool _recordedExpanded = true;
   String _sharingView = 'Alle';
   Set<String> _sharedObjects = {};
+  Map<String, String> _completedBy = {};
+  Map<String, String> _sharedWith = {};
   ({bool hasItems, int captured, int total})? _sharedSummary;
 
   void _updateOutgoing(List<Map<String, dynamic>> grants) {
     final subjects = {
       for (final grant in grants) '${grant['kind']}:${grant['objectId']}',
     };
-    if (mounted && !setEquals(_sharedObjects, subjects)) {
-      setState(() => _sharedObjects = subjects);
+    final people = <String, String>{};
+    final authors = <String, String>{};
+    for (final grant in grants) {
+      final name = grant['person'] as String? ?? 'Mitglied';
+      people['${grant['kind']}:${grant['objectId']}'] = name;
+      for (final id in grant['completed'] as List? ?? const []) {
+        authors[id] = name;
+      }
+      for (final id in grant['both'] as List? ?? const []) {
+        authors[id] = '';
+      }
+    }
+    if (mounted &&
+        (!setEquals(_sharedObjects, subjects) ||
+            !mapEquals(people, _sharedWith) ||
+            !mapEquals(authors, _completedBy))) {
+      setState(() {
+        _sharedObjects = subjects;
+        _sharedWith = people;
+        _completedBy = authors;
+      });
     }
   }
 
@@ -744,7 +765,20 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                         task,
                         widget.selectedDate,
                       );
-                      return label == 'Heute' ? null : label;
+                      final person =
+                          _sharedWith['task:${task.task.id}'] ??
+                          _sharedWith['project:${task.project?.id}'];
+                      final actor = _completedBy[task.entry?.id];
+                      final parts = [
+                        if (label != 'Heute') label,
+                        if (actor != null && task.isAnswered)
+                          actor.isEmpty
+                              ? 'Beide bestätigt'
+                              : 'Erfasst von $actor'
+                        else if (person != null)
+                          'Geteilt mit $person',
+                      ];
+                      return parts.isEmpty ? null : parts.join(' · ');
                     },
                     repository: widget.repository,
                     projectRepository: widget.projectRepository,

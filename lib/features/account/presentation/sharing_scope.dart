@@ -1,4 +1,4 @@
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/firebase/account_sync.dart';
 import 'package:momentum/core/firebase/momentum_firebase.dart';
@@ -117,7 +117,7 @@ class _SharingDialogState extends State<_SharingDialog> {
     });
     try {
       await action();
-    } on FirebaseFunctionsException catch (error) {
+    } on SparkException catch (error) {
       _message = switch (error.code) {
         'invalid-argument' => 'Prüfe den vollständigen Benutzernamen.',
         'permission-denied' =>

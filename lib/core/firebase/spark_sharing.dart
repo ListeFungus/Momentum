@@ -1,0 +1,759 @@
+part of 'spark.dart';
+
+String _grant(dynamic id) {
+  if (id is! String || !RegExp(r'^[A-Za-z0-9_~-]{1,660}$').hasMatch(id)) {
+    reject('invalid-argument');
+  }
+  return 'sparkGrants/$id';
+}
+
+Json _grantView(Document d, String uid) {
+  final g = d.data;
+  return {
+    for (final k in [
+      'owner',
+      'recipient',
+      'kind',
+      'objectId',
+      'rights',
+      'history',
+      'version',
+      'title',
+      'senderName',
+      'sourceTitles',
+    ])
+      k: g[k],
+    'invitationId': d.id,
+    'grantId': d.id,
+    'incoming': g['recipient'] == uid,
+    'status': _expired(g) ? 'expired' : g['status'],
+  };
+}
+
+extension SparkSharing on Spark {
+  Future<Json> sharing(Json input) async {
+    final action = input['action'];
+    switch (action) {
+      case 'listInvitations':
+      case 'listGrants':
+        return {
+          'results': [
+            for (final d in await grants())
+              if (action == 'listInvitations' || d.data['status'] == 'accepted')
+                _grantView(d, uid),
+          ],
+        };
+      case 'invite':
+        return invite(input);
+      case 'readProject':
+        return project(input);
+      case 'day':
+      case 'readTask':
+        return feed(input);
+      case 'readBundle':
+        return bundle(input);
+      case 'recordCheckbox':
+      case 'recordBoolean':
+      case 'recordValue':
+        return db.retry(() => record(input));
+      case 'createProjectContent':
+        return contribute(input);
+      case 'remove':
+      case 'edit':
+        return editItem(input);
+      default:
+        return changeGrant(input);
+    }
+  }
+
+  Future<Json> invite(Json input) async {
+    final recipient = identifier(input['recipient']),
+        kind = identifier(input['kind']),
+        id = identifier(input['objectId']);
+    final path = _grant(_grantId(uid, recipient, kind, id));
+    final previous = await db.get(path);
+    if (previous?.data['offer'] == input['invitationId']) {
+      return {'invitation': _grantView(previous!, uid)};
+    }
+    final profile = await db.require('sparkProfiles/$uid');
+    final sources = <String>[], titles = <String>[];
+    final writes = <Json>[];
+    String title;
+    if (kind == 'project') {
+      final p = await db.require('$home/projects/$id');
+      if (p.data['active'] != true) reject();
+      title = p.data['name'];
+    } else if (kind == 'bundle') {
+      final version =
+          await bundleVersion(uid, id, _day(DateTime.now())) ?? reject();
+      title = version['name'];
+      if (input['includeSources'] == true) {
+        for (final key in ['first_task_id', 'second_task_id']) {
+          final task = identifier(version[key]);
+          final item = await db.require('$home/items/$task');
+          sources.add(task);
+          titles.add(item.data['task']['name']);
+          writes.add(
+            db.put('$home/sources/$recipient~$task', {
+              'grant': path.split('/').last,
+            }),
+          );
+        }
+      }
+    } else {
+      title = (await db.require('$home/items/$id')).data['task']['name'];
+    }
+    final data = {
+      'parties': [uid, recipient],
+      'owner': uid,
+      'recipient': recipient,
+      'kind': kind,
+      'objectId': id,
+      'title': title,
+      'senderName': profile.data['name'],
+      'senderHandle': profile.data['handle'],
+      'sources': sources,
+      'sourceTitles': titles,
+      'history': input['history'],
+      'rights': input['rights'],
+      'status': 'pending',
+      'version': (previous?.data['version'] ?? 0) + 1,
+      'offer': identifier(input['invitationId']),
+    };
+    await db.commit([
+      ...writes,
+      db.put(
+        path,
+        data,
+        previous: previous,
+        create: true,
+        stamps: ['sent', 'changed'],
+      ),
+    ]);
+    return {'invitation': input['invitationId']};
+  }
+
+  Future<Json> changeGrant(Json input) async {
+    final doc = await db.require(
+      _grant(input['invitationId'] ?? input['grantId']),
+    );
+    final g = doc.data, action = input['action'];
+    final status = switch (action) {
+      'accept' || 'access' => 'accepted',
+      'withdraw' => 'withdrawn',
+      'decline' => 'declined',
+      'leave' || 'revoke' => 'ended',
+      _ => reject('invalid-argument'),
+    };
+    final version = input['offerVersion'] ?? input['grantVersion'];
+    if (g['version'] != version) {
+      if (g['status'] == status &&
+          g['version'] == version + 1 &&
+          action != 'access') {
+        return {};
+      }
+      reject();
+    }
+    await db.commit([
+      db.put(
+        doc.path,
+        {
+          'status': status,
+          'version': version + 1,
+          if (action == 'accept')
+            'recipientName':
+                (await db.require('sparkProfiles/$uid')).data['name'],
+          if (action == 'access') ...{
+            'history': input['history'],
+            'rights': input['rights'],
+          },
+        },
+        merge: true,
+        previous: doc,
+        stamps: ['changed', if (action == 'accept') 'accepted'],
+      ),
+    ]);
+    return {};
+  }
+
+  Future<Document> active(Json input) async {
+    final grant = await db.require(_grant(input['grantId']));
+    final g = grant.data;
+    if (g['recipient'] != uid ||
+        g['status'] != 'accepted' ||
+        input['grantVersion'] != null &&
+            g['version'] != input['grantVersion']) {
+      reject('permission-denied');
+    }
+    return grant;
+  }
+
+  Future<Json> project(Json input) async {
+    final grant = await active(input);
+    final g = grant.data;
+    final owner = g['owner'], id = g['objectId'];
+    final path = 'spark/$owner/projects/$id';
+    final project = await db.require(path);
+    final members = await db.query('$path/members');
+    final items = await db.batch(
+      members.map((d) => 'spark/$owner/items/${d.id}'),
+    );
+    final tasks = <Json>[];
+    for (final d in items.values) {
+      final task = d.data['task'];
+      final bundle = d.data['kind'] == 'bundle';
+      final name =
+          bundle
+              ? ((await bundleVersion(
+                owner,
+                d.id,
+                _day(DateTime.now()),
+              ))?['name'])
+              : task['name'];
+      if (name != null) {
+        tasks.add({
+          'id': d.id,
+          'type': bundle ? 'bundle' : task['task_type'],
+          'name': name,
+        });
+      }
+    }
+    return {
+      'name': project.data['name'],
+      'tasks': tasks,
+      'canCreate': g['rights']['create'],
+      'grantVersion': g['version'],
+    };
+  }
+
+  Future<Json> feed(Json input) async {
+    final day = input['day'] as String;
+    final single = input['action'] == 'readTask';
+    final all =
+        (await grants()).where((d) => d.data['status'] == 'accepted').toList();
+    final paths = <(String, String), List<Document>>{};
+    final projects = <String, String>{};
+    final joined = <String, DateTime>{};
+    final people = <String, String>{};
+    final avatars = <String, String>{};
+    for (final grant in all) {
+      final g = grant.data;
+      final String owner = g['owner'], id = g['objectId'];
+      if (owner == uid || single && input['owner'] != owner) continue;
+      if (!people.containsKey(owner)) {
+        people[owner] = g['senderName'];
+        if (!single && g['senderHandle'] != null) {
+          try {
+            final profile =
+                (await this.people({
+                  'action': 'find',
+                  'handle': g['senderHandle'],
+                }))['profile'];
+            if (profile?['uid'] == owner) {
+              people[owner] = profile['name'];
+              if (profile['avatarVersion'] != null) {
+                final image = await this.people({
+                  'action': 'getAvatar',
+                  'target': owner,
+                  'handle': profile['handle'],
+                  'version': profile['avatarVersion'],
+                });
+                if (image['png'] case final String png) avatars[owner] = png;
+              }
+            }
+          } on SparkException catch (e) {
+            if (!{'not-found', 'permission-denied'}.contains(e.code)) rethrow;
+          } on FormatException {
+            // Invalid images fall back to initials.
+          }
+        }
+      }
+      void add(String task) {
+        if (!single || task == input['taskId']) {
+          (paths[(owner, task)] ??= []).add(grant);
+        }
+      }
+
+      if (g['kind'] == 'project') {
+        final path = 'spark/$owner/projects/$id';
+        try {
+          final project = await db.require(path);
+          if (project.data['active'] != true) continue;
+          projects[grant.id] = project.data['name'];
+          for (final member in await db.query('$path/members')) {
+            joined['${grant.id}/${member.id}'] = member.data['joined'] ?? _past;
+            add(member.id);
+          }
+        } on SparkException catch (e) {
+          if (!{'not-found', 'permission-denied'}.contains(e.code)) rethrow;
+        }
+      } else {
+        add(id);
+        for (final source in g['sources']) {
+          add(source);
+        }
+      }
+    }
+    final results = <Json>[];
+    Json? detail;
+    for (final item in paths.entries) {
+      final (owner, id) = item.key;
+      final candidates = item.value;
+      try {
+        final doc = await db.require('spark/$owner/items/$id');
+        final task = doc.data['task'] as Json;
+        final projectPath =
+            candidates.where((p) => p.data['kind'] == 'project').firstOrNull;
+        final projectData = {
+          'project': projectPath?.data['objectId'],
+          'projectName': projects[projectPath?.id],
+        };
+        if (doc.data['kind'] == 'bundle') {
+          final version = await bundleVersion(owner, id, day);
+          if (version != null) {
+            results.add({
+              'kind': 'bundle',
+              'owner': owner,
+              'person': people[owner],
+              'bundleId': id,
+              'title': version['name'],
+              'entry': id,
+              'day': day,
+              'grantId': candidates.first.id,
+              ...projectData,
+            });
+          }
+          continue;
+        }
+        DateTime bound(Document d) {
+          if (d.data['history'] == true) return _past;
+          final accepted = d.data['accepted'] as DateTime;
+          final added = joined['${d.id}/$id'];
+          return added != null && added.isAfter(accepted) ? added : accepted;
+        }
+
+        final earliest = candidates
+            .map(bound)
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+        final records = await visibleEvents(owner, id, day, earliest);
+        if (task['value_commitment'] == 'pure_tracking' &&
+            task['start_date'].compareTo(day) <= 0 &&
+            records.every((e) => e['data']['scheduled_date'] != day) &&
+            !DateTime.parse(day).isBefore(
+              DateTime(
+                earliest.toLocal().year,
+                earliest.toLocal().month,
+                earliest.toLocal().day,
+              ),
+            )) {
+          records.add({
+            'data': _voluntary(id, day),
+            'virtual': true,
+            'closed': _open,
+          });
+        }
+        final details = <Json>[];
+        for (final event in records) {
+          final record = event['data'] as Json;
+          final closed = event['closed'] as DateTime;
+          final permitted =
+              candidates
+                  .where(
+                    (p) =>
+                        p.data['history'] == true || closed.isAfter(bound(p)),
+                  )
+                  .toList();
+          if (permitted.isEmpty) continue;
+          final recording =
+              permitted
+                  .where((p) => p.data['rights']['record'] == true)
+                  .firstOrNull;
+          final correction =
+              permitted
+                  .where((p) => p.data['rights']['correct'] == true)
+                  .firstOrNull;
+          final access = {
+            'recordingPath': recording?.id,
+            'recordingVersion': recording?.data['version'],
+            'correctionPath': correction?.id,
+            'correctionVersion': correction?.data['version'],
+          };
+          final actor = event['actor'];
+          final label =
+              actor == null
+                  ? null
+                  : actor == uid
+                  ? 'Du'
+                  : actor == owner
+                  ? people[owner]
+                  : 'Mitglied';
+          if (single) {
+            if (permitted.any((p) => p.data['history'] == true) &&
+                event['virtual'] != true) {
+              record['note'] =
+                  (await db.get(
+                    'spark/$owner/notes/${record['id']}',
+                  ))?.data['note'] ??
+                  '';
+            }
+            details.add({
+              'record': record,
+              'virtual': event['virtual'] == true,
+              'value': event['value'],
+              'canRecord': recording != null,
+              'canCorrect': correction != null,
+              ...access,
+              'completionLabel': label,
+              'both': event['second'] != null,
+              'alternatives': event['alternatives'] ?? [],
+              if (event['corrected'] != null)
+                'correctionLabel':
+                    event['corrected'] == uid ? 'Du' : people[owner],
+            });
+          } else {
+            results.add({
+              'owner': owner,
+              'person': people[owner],
+              'title': task['name'],
+              'taskId': id,
+              'taskType': task['task_type'],
+              'mode': task['erfassungsmodus'],
+              'grantId': permitted.first.id,
+              'entry': record['id'],
+              'revision': record['revision'],
+              'day': record['scheduled_date'],
+              'status': record['status'],
+              'captured':
+                  record['status'] == 'recorded' ||
+                  record['checkbox_value'] != null,
+              'completionLabel': label,
+              'both': event['second'] != null,
+              if (projectPath != null && permitted.contains(projectPath))
+                ...projectData,
+              ...access,
+            });
+          }
+        }
+        final edit =
+            candidates
+                .where((p) => p.data['rights']['edit'] == true)
+                .firstOrNull;
+        final remove =
+            candidates
+                .where(
+                  (p) =>
+                      p.data['kind'] == 'project' &&
+                      p.data['rights']['removeOwn'] == true &&
+                      doc.data['creator'] == uid,
+                )
+                .firstOrNull;
+        detail = {
+          'task': task,
+          'entries': details,
+          'removePath': remove?.id,
+          'removeVersion': remove?.data['version'],
+          'editPath': edit?.id,
+          'editVersion': edit?.data['version'],
+        };
+      } on SparkException catch (e) {
+        if (single || !{'not-found', 'permission-denied'}.contains(e.code)) {
+          rethrow;
+        }
+      }
+    }
+    if (single) return detail ?? reject('permission-denied');
+    results.sort((a, b) => a['day'].compareTo(b['day']));
+    final outgoing = all.where((g) => g.data['owner'] == uid).toList();
+    final ownEvents =
+        outgoing.isEmpty
+            ? <Document>[]
+            : await db.query(
+              '$home/sparkEvents',
+              equal: {'data.scheduled_date': day},
+            );
+    return {
+      'results': results,
+      'avatars': avatars,
+      'outgoing': [
+        for (final g in outgoing)
+          {
+            ..._grantView(g, uid),
+            'person': g.data['recipientName'],
+            'both': [
+              for (final e in ownEvents)
+                if (e.data['second'] != null) e.id,
+            ],
+            'completed': [
+              for (final e in ownEvents)
+                if (e.data['actor'] == g.data['recipient']) e.id,
+            ],
+          },
+      ],
+    };
+  }
+
+  Future<List<Json>> visibleEvents(
+    String owner,
+    String id,
+    String day,
+    DateTime bound,
+  ) async {
+    final path = 'spark/$owner/sparkEvents';
+    final records = await Future.wait([
+      db.query(
+        path,
+        equal: {'task': id, 'data.scheduled_date': day},
+        after: bound == _past ? {} : {'closed': bound},
+      ),
+      db.query(path, equal: {'task': id, 'closed': _open}),
+    ]);
+    return [
+      for (final doc in records.first) doc.data,
+      for (final doc in records.last)
+        if (doc.data['data']['scheduled_date'].compareTo(day) < 0) doc.data,
+    ];
+  }
+
+  Future<Json> record(Json input) async {
+    final grant = await active(input);
+    final g = grant.data;
+    final owner = identifier(g['owner']),
+        task = identifier(input['taskId']),
+        id = identifier(input['entryId']);
+    final operation = identifier(input['operation']);
+    final receipt = '$home/receipts/$operation';
+    if (await db.get(receipt) != null) return {};
+    final path = 'spark/$owner/sparkEvents/$id';
+    final item =
+        (await db.require('spark/$owner/items/$task')).data['task'] as Json;
+    Document? previous;
+    if (input['virtual'] == true) {
+      final existing = await visibleEvents(
+        owner,
+        task,
+        input['scheduledDay'],
+        g['history'] == true ? _past : g['accepted'],
+      );
+      if (existing.any((e) => e['data']['id'] == id)) {
+        previous = await db.require(path);
+      }
+    } else {
+      previous = await db.require(path);
+    }
+    final old = previous?.data;
+    final data =
+        old?['data'] as Json? ?? _voluntary(task, input['scheduledDay']);
+    if (data['id'] != id ||
+        data['task_id'] != task ||
+        owner != input['owner']) {
+      reject();
+    }
+    final value = input['action'] == 'recordValue',
+        check = input['action'] == 'recordCheckbox';
+    final answer =
+        check ? (input['completed'] == true ? true : null) : input['answer'];
+    final answered = value || answer != null;
+    if (check &&
+        answered &&
+        data['status'] == 'success' &&
+        data['checkbox_value'] == 1) {
+      if (old?['actor'] == owner &&
+          old?['second'] == null &&
+          old?['base'] == input['baseRevision'] &&
+          input['baseRevision'] is int &&
+          data['performed_on'] == input['performedOn']) {
+        await db.commit([
+          db.put(
+            path,
+            {'second': operation, 'editor': uid},
+            previous: previous,
+            merge: true,
+            stamps: ['changed'],
+          ),
+          proof(owner, id, grant),
+          touch(grant),
+          notifyOwner(owner, grant, id, 'event'),
+          db.put(receipt, {'done': true}, create: true),
+        ]);
+      }
+      return {};
+    }
+    final correction = data['status'] != 'pending';
+    final parallel = value && old?['base'] == input['baseRevision'];
+    if (data['revision'] != input['baseRevision'] && !parallel) reject();
+    if (g['rights']['record'] != true ||
+        correction && g['rights']['correct'] != true) {
+      reject('permission-denied');
+    }
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    Json? measured;
+    if (value) {
+      final raw = input['value'];
+      final n = raw['numberValue'];
+      const factors = {'l': 1000, 'km': 1000, 'cm': 0.01, 'h': 3600, 'min': 60};
+      measured = {
+        'id': old?['value']?['id'] ?? 'shared-$id',
+        'entry_id': id,
+        'value_type': item['value_type'],
+        'number_value': n,
+        'normalized_number_value':
+            n == null ? null : n * (factors[item['value_unit_key']] ?? 1),
+        'unit_key': item['value_unit_key'],
+        'unit_label': item['value_unit_label'],
+        'duration_seconds': raw['durationSeconds'],
+        'time_minutes': raw['timeMinutes'],
+        'day_offset': raw['dayOffset'],
+        'created_at': old?['value']?['created_at'] ?? now,
+        'updated_at': now,
+      };
+    }
+    final success = check || answer == (item['success_value'] == 1);
+    final updated = {
+      ...data,
+      'revision': data['revision'] + 1,
+      'updated_at': now,
+      'status':
+          !answered
+              ? 'pending'
+              : value
+              ? 'recorded'
+              : success
+              ? 'success'
+              : 'failure',
+      'checkbox_value':
+          answer == null
+              ? null
+              : answer
+              ? 1
+              : 0,
+      'number_value': measured?['number_value'],
+      'performed_on': answered ? input['performedOn'] : null,
+      'performed_on_source': answered ? 'user' : null,
+      for (final key in ['responded_at', 'finalized_at', 'effective_at'])
+        key: answered ? now : null,
+      'resolution_origin': answered ? 'manual' : null,
+      'applied_missed_policy': null,
+      'applied_missed_consequence': null,
+    };
+    final first = answered && (old == null || old['closed'] == _open);
+    final next = {
+      'data': updated,
+      'task': task,
+      'editor': uid,
+      'actor': answered ? (old?['actor'] ?? uid) : null,
+      'second': null,
+      'corrected':
+          !answered
+              ? null
+              : correction
+              ? uid
+              : old?['corrected'],
+      'value': measured,
+      'operation': operation,
+      'base': input['baseRevision'],
+      'alternatives': [
+        if (parallel) ...[
+          ...?old?['alternatives'],
+          {
+            'id': old?['operation'],
+            'value': old?['value'],
+            'performedOn': data['performed_on'],
+          },
+        ],
+      ],
+      if (!first) 'closed': answered ? (old?['closed'] ?? _open) : _open,
+    };
+    await db.commit([
+      db.put(
+        path,
+        next,
+        previous: previous,
+        create: true,
+        stamps: ['changed', if (first) 'closed'],
+      ),
+      if (previous == null)
+        db.put('spark/$owner/slots/$task~${data['scheduled_date']}', {
+          'id': id,
+        }, create: true),
+      proof(owner, id, grant),
+      touch(grant),
+      notifyOwner(owner, grant, id, 'event'),
+      db.put(receipt, {'done': true}, create: true),
+    ]);
+    return {};
+  }
+
+  Json proof(String owner, String id, Document grant) => db.put(
+    'spark/$owner/proofs/$id',
+    {'grant': grant.id, 'version': grant.data['version'], 'editor': uid},
+    stamps: ['changed'],
+  );
+  Json notifyOwner(String owner, Document grant, String id, String kind) =>
+      db.put(
+        'spark/$owner',
+        {'grant': grant.id, 'id': id, 'kind': kind},
+        stamps: ['changed'],
+      );
+
+  Future<Json?> bundleVersion(String owner, String id, String day) async {
+    final versions = await db.query(
+      'spark/$owner/bundles/$id/versions',
+      equal: {'valid_to': null, 'cancelled_at': null},
+    );
+    return versions
+        .map((d) => d.data)
+        .where(
+          (v) =>
+              v['cancelled_at'] == null &&
+              v['valid_from'].compareTo(day) <= 0 &&
+              (v['valid_to'] == null || v['valid_to'].compareTo(day) >= 0),
+        )
+        .firstOrNull;
+  }
+
+  Future<Json> bundle(Json input) async {
+    final grant = await active(input);
+    final owner = grant.data['owner'] as String, day = input['day'] as String;
+    final version = await bundleVersion(
+      owner,
+      identifier(input['bundleId']),
+      day,
+    );
+    if (version == null) return {'status': 'empty'};
+    final result = <String, dynamic>{'version': version, 'status': 'available'};
+    for (final role in ['first', 'second']) {
+      final date = _day(
+        DateTime.parse(
+          '${day}T00:00:00Z',
+        ).add(Duration(days: version['${role}_task_day_offset'])),
+      );
+      final id = version['${role}_task_id'];
+      try {
+        final info = await feed({
+          'action': 'readTask',
+          'owner': owner,
+          'taskId': id,
+          'day': date,
+        });
+        final entry =
+            (info['entries'] as List)
+                .where(
+                  (e) =>
+                      e['record']['scheduled_date'] == date &&
+                      e['value'] != null,
+                )
+                .firstOrNull;
+        if (entry == null) return {'status': 'missingAccess'};
+        result[role] = {
+          'task': info['task'],
+          'entry': entry['record'],
+          'value': entry['value'],
+        };
+      } on SparkException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
+        return {'status': 'missingAccess'};
+      }
+    }
+    return result;
+  }
+}

@@ -58,7 +58,9 @@ jobs:
           file=build/app/outputs/flutter-apk/app-release.apk
           test -s "$file"
           if [[ "${{ steps.config.outputs.signed }}" == true ]]; then
-            "$ANDROID_HOME/build-tools/$(ls -1V "$ANDROID_HOME/build-tools" | tail -1)/apksigner" verify "$file"
+            signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+            test -x "$signer"
+            "$signer" verify "$file"
             cp "$file" Momentum-Preview.apk
           else
             cp "$file" Momentum-Preview-unsigned.apk

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export MOMENTUM_PREVIEW=true
+flags=(--target-platform=android-arm64)
+if [[ -z "${SHOREBIRD_TOKEN:-}" ]]; then
+  flutter build apk --release --no-pub "${flags[@]}" --build-number="$(git rev-list --count --first-parent HEAD)"
+  echo "full=true" >> "$GITHUB_OUTPUT"
+  exit
+fi
+
+# Use a dedicated app. Abort on ambiguous names instead of patching another app.
+name='ListeFungus/Momentum Android Preview'
+apps=$(shorebird apps list --json)
+id=$(jq -er --arg name "$name" '
+  [.data.apps[] | select(.display_name == $name) | .app_id]
+  | if length == 1 then .[0] elif length == 0 then "" else error("duplicate preview apps") end' <<< "$apps")
+if [[ -z "$id" ]]; then
+  shorebird init --display-name "$name"
+else
+  printf 'app_id: %s\n' "$id" > shorebird.yaml
+  sed -i '/^  uses-material-design:/a\  assets:\n    - shorebird.yaml' pubspec.yaml
+fi
+
+# A native/dependency/asset change requires a new base APK. Flutter-only
+# commits keep the same release version and produce patches for installed apps.
+native_commit=$(git log --first-parent -1 --format=%H -- android assets pubspec.yaml pubspec.lock tool/preview .github/workflows/mobile-preview.yml)
+number=$((100000 + $(git rev-list --first-parent --count "$native_commit")))
+version="1.0.0+${number}"
+releases=$(shorebird releases list --platform android --json)
+if jq -e --arg version "$version" 'any(.data.releases[]; .version == $version and .platforms.android.status == "active")' <<< "$releases" >/dev/null; then
+  shorebird patch android --release-version="$version" "${flags[@]}" -- --build-name=1.0.0 --build-number="$number"
+  echo 'Dart-Patch bereit.' >> "$GITHUB_STEP_SUMMARY"
+else
+  shorebird release android --artifact apk --flutter-version=3.29.3 "${flags[@]}" -- --build-name=1.0.0 --build-number="$number"
+  echo "full=true" >> "$GITHUB_OUTPUT"
+fi

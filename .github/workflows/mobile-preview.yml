@@ -1,0 +1,85 @@
+name: Momentum Android Preview
+on:
+  push:
+    branches: [preview/mobile]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: momentum-android-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/preview/mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub --concurrency=2 --timeout=2m
+      - name: Configure preview services
+        id: config
+        env:
+          STORE_PASSWORD: ${{ secrets.PREVIEW_STORE_PASSWORD }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if [[ -n "$STORE_PASSWORD" ]]; then
+            base64 -d tool/preview/keystore.p12.b64 > "$RUNNER_TEMP/preview.p12"
+            echo "PREVIEW_KEYSTORE=$RUNNER_TEMP/preview.p12" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ -n "$SHOREBIRD_TOKEN" && -n "$STORE_PASSWORD" ]]; then
+            echo "ota=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: shorebirdtech/setup-shorebird@v1
+        if: steps.config.outputs.ota == 'true'
+      - name: Build preview APK or publish Dart patch
+        id: build
+        env:
+          PREVIEW_STORE_PASSWORD: ${{ secrets.PREVIEW_STORE_PASSWORD }}
+          SHOREBIRD_TOKEN: ${{ steps.config.outputs.ota == 'true' && secrets.SHOREBIRD_TOKEN || '' }}
+        run: bash tool/preview/build.sh
+      - name: Collect APK
+        if: steps.build.outputs.full == 'true'
+        id: package
+        run: |
+          file=build/app/outputs/flutter-apk/app-release.apk
+          test -s "$file"
+          if [[ "${{ steps.config.outputs.signed }}" == true ]]; then
+            "$ANDROID_HOME/build-tools/$(ls -1V "$ANDROID_HOME/build-tools" | tail -1)/apksigner" verify "$file"
+            cp "$file" Momentum-Preview.apk
+          else
+            cp "$file" Momentum-Preview-unsigned.apk
+          fi
+          echo "apk=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.package.outputs.apk == 'true'
+        with:
+          name: momentum-preview-${{ github.run_number }}
+          path: Momentum-Preview*.apk
+          if-no-files-found: error
+      - name: Distribute signed APK to Firebase testers
+        if: steps.package.outputs.apk == 'true' && steps.config.outputs.signed == 'true' && vars.PREVIEW_FIREBASE_APP_ID != ''
+        env:
+          FIREBASE_CREDENTIALS: ${{ secrets.PREVIEW_FIREBASE_CREDENTIALS }}
+          APP_ID: ${{ vars.PREVIEW_FIREBASE_APP_ID }}
+          TESTERS: ${{ secrets.PREVIEW_TESTERS }}
+        run: |
+          set -eu
+          : "${TESTERS:?Missing PREVIEW_TESTERS}"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase.json"
+          umask 077
+          printf '%s' "$FIREBASE_CREDENTIALS" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes firebase-tools@15.36.0 appdistribution:distribute Momentum-Preview.apk --app "$APP_ID" --testers "$TESTERS" --release-notes "preview/mobile ${GITHUB_SHA:0:8}"

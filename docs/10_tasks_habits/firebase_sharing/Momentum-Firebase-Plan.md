@@ -1,6 +1,6 @@
 # Momentum · Firebase und Zusammenarbeit
 
-> Aktualisierung für die Umsetzung am 14.12.2026: Die Firebase-Grundlage ist inzwischen in main; der UI-Entwurf wurde akzeptiert. START_HERE.md dokumentiert den neuen Prüfstand und vollständigen Auftrag. CODEX_PROMPT.md ersetzt frühere Startprompts. Der folgende Originaltext bleibt als vollständige Fach- beziehungsweise UI-Grundlage erhalten.
+> **Aktualisierung vom 24.12.2026** · [Spark-Auftrag](CODEX_PROMPT.md) und [Hinweise](START_HERE.md) ersetzen ältere Start-, Branch-, Kosten- und Architekturvorgaben. Der freigegebene Funktionsumfang und die UI-Kriterien gelten weiter. Die älteren Angaben zu Functions und Storage dokumentieren den bisherigen Emulatorstand.
 
 Konzept für die Flutter-App · 14. Dezember 2026 · Entwurf 1.0  
 Basis ist [Momentum auf GitHub, main bei 4ca8b3b8](https://github.com/ListeFungus/Momentum/tree/4ca8b3b8dbbe5da55f874329c266564cb629cea5). Startpunkt für die Entwicklung ist die Verknüpfung der App mit Firebase durch Max. Diese Voraussetzung ist noch offen. Dieser Entwurf ändert weder App noch Firebase.

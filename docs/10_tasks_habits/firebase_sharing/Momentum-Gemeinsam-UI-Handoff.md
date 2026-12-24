@@ -1,6 +1,6 @@
 # Momentum – Gemeinsam nutzen
 
-> Aktualisierung für die Umsetzung am 14.12.2026: Die Firebase-Grundlage ist inzwischen in main; der UI-Entwurf wurde akzeptiert. START_HERE.md dokumentiert den neuen Prüfstand und vollständigen Auftrag. CODEX_PROMPT.md ersetzt frühere Startprompts. Der folgende Originaltext bleibt als vollständige Fach- beziehungsweise UI-Grundlage erhalten.
+> **Aktualisierung vom 24.12.2026** · [Spark-Auftrag](CODEX_PROMPT.md) und [Hinweise](START_HERE.md) ersetzen ältere Start-, Branch-, Kosten- und Architekturvorgaben. Der freigegebene Funktionsumfang und die UI-Kriterien gelten weiter. Die älteren Angaben zu Functions und Storage dokumentieren den bisherigen Emulatorstand.
 
 UI-Übergabe vom 14. Dezember 2026. Privater interaktiver Entwurf, Version 1.
 
@@ -154,31 +154,6 @@ Die schmale Ansicht war ein Browser-Container, kein physisches Android-Gerät. E
 
 Auf dem Smartphone stehen die direkten Beispielabläufe im oberen Button „Demo“. Die äußere Demo-Leiste gehört nicht zur späteren App. Neuladen setzt ausschließlich die Beispieldaten zurück.
 
-## 10. Kompakter Codex-Auftrag für die spätere Umsetzung
+## 10. Aktuelle Umsetzung
 
-```text
-Setze das beauftragte nächste Paket für Momentum gemäß Firebase-Plan und
-Momentum-Gemeinsam-UI-Handoff.md um. Lies zuerst den vorhandenen Master-Skill
-und die einschlägigen Projektregeln. Arbeite autonom und kontingentsparend.
-
-Prüfe zuerst, ob Firebase tatsächlich mit der App verknüpft ist. Ermittle
-den aktuellen Branch und vorhandene Änderungen. Respektiere den bestehenden
-Arbeitsbranch. Keine zusätzlichen unautorisierten Branches, Pushes, Merges
-oder Deployments. Verwende die angegebene Baseline als Vergleichsreferenz.
-
-Lies nur die für das Paket relevanten Dateien und vorhandenen Tests.
-Erweitere die bestehende Flutter-UI und Datenebene. Erhalte Drift,
-Offline-Nutzung, Instanzidentitäten und Fachregeln. Die Demo liefert
-Bedienung und Zustände. Ihre vereinfachte Speicherlogik wird nicht übernommen.
-
-Implementiere nach Plan in überprüfbaren Schritten. Prüfe Rechte und
-Historie im Datenpfad und serverseitig. Belege vor echter Freigabe die
-Firebase Rules im Emulator mit getrennten Konten, verweigerten Zugriffen,
-Historie, Bündelquellen und Rechteentzug. Prüfe auch Offline-Abgleich,
-Doppelübertragung und bestehende lokale Abläufe. Dokumentiere ausgeführte
-Prüfungen, Ergebnisse und Lücken. Keine Fertigmeldung ohne Nachweise.
-```
-
-## Zugehörige Grundlage
-
-Der technische Gesamtplan bleibt [Momentum-Firebase-Plan.md](https://chatgpt.com/library?file_id=libfile_2ccb414c724881919effd1c02b82d0ca&account_id=personal). Der UI-Entwurf ergänzt diesen Plan. Die bekannte App-Referenz ist [ListeFungus/Momentum bei 4ca8b3b8](https://github.com/ListeFungus/Momentum/tree/4ca8b3b8dbbe5da55f874329c266564cb629cea5).
+[Codex-Auftrag für Spark](CODEX_PROMPT.md) · [Fachplan](Momentum-Firebase-Plan.md) · [Prüfstand](IMPLEMENTATION_STATUS.md)

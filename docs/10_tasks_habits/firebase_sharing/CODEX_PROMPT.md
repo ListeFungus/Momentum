@@ -1,133 +1,25 @@
-# Codex-Auftrag: Firebase und gemeinsame Nutzung
+# Momentum mit Firebase Spark auf zwei Android-Handys nutzen
 
-Stand: 15. Dezember 2026. Alle fünf Planungsdokumente werden direkt im GitHub-Branch codex/firebase-sharing unter docs/10_tasks_habits/firebase_sharing/ bereitgestellt. Codex holt diesen Branch und liest die Dateien dort. Max muss keine Dateien verschieben oder entpacken. Der folgende Auftrag ersetzt den früheren ZIP-Startprompt.
+## Ziel und Grenzen
 
-```text
-Setze im Repository ListeFungus/Momentum die freigegebene Firebase-
-Integration und gemeinsame Nutzung vollständig um: P01–P10, K01–K28 und
-UI01–UI12. Arbeite weitestgehend autonom und kontingentsparend. Nach jeder
-bestandenen Etappe weiterarbeiten; nicht nach dem ersten Teilversuch enden.
-KEIN PUSH, KEIN MERGE-COMMIT, kein Rebase, PR, Deployment oder echter
-Cloud-Upload. Zum Herunterladen ist ausschließlich die Fast-forward-
-Aktualisierung des vorbereiteten Zielbranches erlaubt.
+Setze die Funktion in der bestehenden Momentum-App um. Beide Personen installieren dieselbe signierte Momentum Preview, erstellen je ein echtes Konto und nutzen gemeinsame Inhalte über das Internet, auch bei ausgeschaltetem Entwicklungs-PC. Der lokale Betrieb ohne Konto bleibt erhalten.
 
-1. Arbeitsort und Branch zuerst sichern
-Prüfe Git-Wurzel, origin, aktuellen Branch, vorhandene Änderungen und lokale
-Commits. Der aktuell ausgecheckte Branch ist unbekannt; stelle ihn fest.
-Ziel ist ListeFungus/Momentum. Fremde Änderungen weder überschreiben noch
-automatisch stashen/zurücksetzen. Lies AGENTS.md vor dem Arbeiten.
+**Verbindlich nur Firebase Spark** im bestehenden Projekt `momentum-dev-79fbc`. Keine Abrechnung verknüpfen, kein Blaze, kein neues Projekt, keine kostenpflichtigen Dienste. Der laufende Betrieb muss ohne Cloud Functions, Cloud Storage, eigene Server, Emulatoren und Entwicklerzugänge auskommen. Emulatoren bleiben für Tests. Frühere technische Vorgaben, die dem widersprechen, sind ersetzt.
 
-Führe zuerst git fetch origin aus. Prüfe origin/codex/firebase-sharing und
-die Firebase-Grundlage 45cfc49c686f0b2f3b5b25f9cd367e31faf79165. Der Zielbranch
-ist bereits auf GitHub mit den Unterlagen vorbereitet. Lege ihn nicht von
-origin/main neu an, sonst fehlen die Dokumente.
+## Vorgehen
 
-Fehlt der lokale Zielbranch, wechsle VOR Dateiänderungen mit:
-git switch --track -c codex/firebase-sharing origin/codex/firebase-sharing
-Existiert er lokal bereits, prüfe seine lokalen/entfernten Commits und
-wechsle sicher mit: git switch codex/firebase-sharing
-Aktualisiere nur diesen Zielbranch bei Bedarf per Fast-forward. Verhindere
-dabei auch durch lokale Git-Konfiguration aktivierte Auto-Stashes/Rebases:
-git -c pull.rebase=false -c merge.autoStash=false pull --ff-only origin codex/firebase-sharing
-Lokale vorausliegende Arbeit erhalten. Bei Divergenz oder unvereinbaren
-Änderungen keine automatische Zusammenführung, keinen Reset und keinen
-neuen Ersatzbranch; die konkrete Blockade klären. Uncommittete Änderungen
-eines anderen Themas nicht unbemerkt auf den Zielbranch mitnehmen.
+1. Arbeite lokal auf `codex/firebase-spark` im Repo `ListeFungus/Momentum`. Der Ausgangsstand enthält die Preview und das bisherige Sharing. Prüfe Arbeitsbaum, Branch und tatsächlichen Remote. Respektiere AGENTS.md und CONTEXT.md. Nutze den Master-Skill, wenn verfügbar, im sparsamen Modus. Lies START_HERE.md und nur einschlägige Stellen der dort verlinkten Unterlagen. Keine neue Konzept- oder Designrunde.
+2. Prüfe zuerst die vorhandenen Aufrufe von FirebaseClients.call, die Synchronisierung, die Freigabewege und die Rules. Ersetze den für die App benötigten Funktionszugriff durch Firebase Authentication und direkte Firestore-Zugriffe mit serverseitig geprüften Security Rules. Behalte vorhandene Schnittstellen, Drift, Änderungsjournal, stabile IDs, Fachlogik und UI soweit sinnvoll bei. Keine zweite Aufgabenverwaltung oder pauschale Umstrukturierung.
+3. Bringe zuerst einen vollständigen Ablauf vom Konto bis zum gemeinsamen Haken zum Laufen. Arbeite danach die vereinbarten Typen, Rechte und übrigen Fälle weiter ab. Spare Kontingent mit gezielter Suche und bestehenden Tests. Wiederhole große Testläufe nur bei relevanten Änderungen oder einem konkreten Fehler. Vorhandene Funktionen nicht still streichen, durch Attrappen ersetzen oder auf Blaze verschieben. Kläre vor einer abweichenden Umsetzung nur echte offene Produktentscheidungen oder konkrete Konflikte mit Spark. Nenne die Folge und eine Empfehlung. Unabhängige Arbeiten fortsetzen.
 
-Prüfe danach Branch, Zielstand und die fünf Dokumente. Vergleiche spätere
-origin/main-Änderungen gezielt, aber integriere sie nicht automatisch.
-Nicht auf main oder codex/firebase-integration implementieren. Kein weiterer
-Checkout/Worktree, sofern im vorhandenen Repository sicher gearbeitet werden kann.
+## Erfolg auf zwei Handys
 
-2. Lokalen Auftrag laden
-Die Dateien liegen nach dem Branchwechsel bereits unter
-docs/10_tasks_habits/firebase_sharing/. Keine ZIP und kein manuelles Kopieren
-vom Nutzer verlangen. Prüfe, dass alle fünf Dateien vorhanden sind;
-CODEX_PROMPT.md enthält diesen vollständigen Auftrag.
+- A und B registrieren sich mit E-Mail und Passwort, bestätigen ihre Adresse, melden sich erneut an und finden sich per exaktem @Namen. Profil, Profilbild und Passwort-Reset funktionieren. A teilt ohne Kontaktpflicht eine einzelne Aufgabe aus einem privaten Projekt. Dessen Name und andere Aufgaben bleiben privat. A lädt B separat ins Projekt „Haushalt“ ein. Vor Annahme sieht B nur die erlaubte Vorschau.
+- Nach Annahme sehen beide die vorhandenen und neuen Projektinhalte und können standardmäßig selbst welche anlegen. B hakt „Einkaufen“ ab. A sieht ohne manuellen Import genau einen Abschluss mit B als Urheber. In Gegenrichtung funktioniert es ebenso. Beim gemeinsamen täglichen Habit ist nur das heutige Vorkommen erledigt. Gemeinsame Inhalte stehen im normalen Tagesfeed mit Avatar und lassen sich nach Privat/Gemeinsam, Person und Projekt filtern. Projekt, Habit-Ansicht und Kalender zeigen denselben Stand.
+- Prüfe zusätzlich dasselbe Konto auf zwei Installationen. Erfasse offline, schließe die App und öffne sie erneut. Beim Verbinden muss die Änderung genau einmal wirksam werden. Prüfe doppelte und parallele Eingaben, Kontowechsel, Entzug vor Upload und Wiedereintritt. Ein unabhängiges drittes Konto darf weder fremde Inhalte lesen noch verändern. Teste diese Grenzen direkt gegen Firestore.
 
-Lies aus diesem Ordner einmal vollständig:
-- START_HERE.md: aktueller Review, B0, Umfang und Vorrang gegenüber alten
-  Statusangaben/Startprompts;
-- Momentum-Firebase-Plan.md: verbindliche Fachgrundlage samt P01–P10/K01–K28;
-- Momentum-Gemeinsam-UI-Handoff.md: akzeptierte Bedienung und UI01–UI12;
-- IMPLEMENTATION_STATUS.md: laufender Stand und Nachweise.
-Beachte außerdem CONTEXT.md, docs/agents/domain.md, einschlägige vorhandene
-ADRs, docs/firebase_setup.md und die Phase-19-Unterlagen unter
-docs/10_tasks_habits/phase_19_sync_preparation/.
-Nutze den verfügbaren Master-Skill und nur für den jeweiligen Schritt
-relevante Skills. Beginne keine neue Interview- oder Designrunde. Der Auftrag
-ist in den lokalen Dateien vollständig beschrieben; alte Chats, Drive-Zugriff
-und der private Browser-Prototyp sind keine Ausführungsvoraussetzung.
+## Lieferung
 
-3. Voraussetzungen und Ausführung
-Auch die noch offenen Firebase-Anschlussarbeiten sind Teil deines Auftrags.
-Prüfe den tatsächlichen Code gegen den dokumentierten Stand. B0 zuerst:
-Firebase-Bereitschaft abwartbar machen, ohne lokalen Start zu blockieren;
-Flutter und alle verwendeten Dienste ausdrücklich auf demo-momentum und die
-Emulatoren ausrichten, ohne Rückfall auf echte Dienste. Geeignete lokale
-Hosts/Ports und Entwicklungs-Netzwerkkonfiguration prüfen. Vorhandene JDK-
-Trennung für Android-Build und Emulatoren beachten.
+Prüfe die geänderten Wege mit Flutter-Analyse, passenden Regressionstests und Positiv- und Negativtests der neuen Firestore-Regeln. Erzeuge eine als Update geeignete, signierte Release-APK für die Preview. Belege den echten Onlineablauf mit zwei getrennten Installationen und abgeschalteten Emulatoren, soweit verfügbar. Dokumentiere den Nachweis, die verwendete Version, den APK-Pfad oder den präzisen Hinderungsgrund und jeden offenen Punkt knapp in IMPLEMENTATION_STATUS.md. Ein erfolgreicher Build oder Emulatorlauf allein reicht nicht für „auf zwei Handys nutzbar“.
 
-Vor Konto-/Synchronisierungsmigrationen den Backup-Vertrag absichern:
-Schema-26-Sicherungen müssen nach einer Schemaerhöhung weiter importierbar
-bleiben. Export/Restore auf erlaubte eigene Fachdaten begrenzen; fremde
-Inhalte, Freigaben und technische Warteschlangen nicht blind exportieren
-oder wiederherstellen. Bestehende Benutzerdaten schützen.
-
-Danach P01–P03 (Konten und vollständiger privater Abgleich), P04 (Profile und
-Connections), P05–P09 (gemeinsame Inhalte/Projekte und UI), P10 (Gesamtprüfung).
-P04 darf nach P01 parallel entstehen, wenn das tatsächlich Zeit spart und
-keine konkurrierenden Schema-/Repositoryänderungen erzeugt.
-
-Erhalte Drift als lokale Arbeitsgrundlage und vorhandene Fachlogik. Baue
-dauerhafte Outbox, serverseitige Autorisierung, berechtigte Teilabrufe und
-idempotente Verarbeitung an die echten Schreibwege an. Keine zweite
-Aufgabenlogik nur für gemeinsame Inhalte. Kontobereiche, stabile Identitäten,
-Historiegrenzen, Quellenrechte, Konflikte, Löschmarker und Wiederanlauf gemäß
-Plan durchziehen. Neue kompatible Pakete gezielt ergänzen, keine pauschalen
-Framework-Upgrades oder Nebenrefactorings.
-
-Der Umfang umfasst einzelne Inhalte UND Projekte, alle vorhandenen Typen
-einschließlich Habits, Werte und Bündel, gemeinsame Ergebnisse pro Vorkommen,
-optionale Historie, individuelle Rechte, alle vier Kopier-/Übertragungswege,
-Austritt, Entzug, Kontowechsel und persönliche Ansichten. Bestehende Karten,
-Navigation und Eingabekomponenten nach UI-Handoff erweitern. Demo-Grenzen
-nicht als Produktbeschränkung übernehmen.
-
-4. Klarheit und sparsames Arbeiten
-Klare Lücken zuerst anhand der Grundlagen prüfen. Technische Details und
-sinnvolle Standardwerte selbst entscheiden und knapp festhalten. Nur bei
-einem ungelösten fachlichen Widerspruch, unklarer Eigentums-/Datenverlustfolge
-oder zwingend fehlendem Zugang gezielt fragen. Den betroffenen Teil bis zur
-Klärung nicht erraten; unabhängige Arbeit fortsetzen. Keine Fragen, die bereits
-entschiedene Optionen erneut eröffnen, und keine stillen Umfangskürzungen.
-
-Suche gezielt, lies große Dateien ausschnittsweise und verwende vorhandene
-Komponenten/Tests. Keine wiederholten Vollanalysen oder unnötigen parallelen
-Agenten. Halte in IMPLEMENTATION_STATUS.md pro Etappe geänderte Pfade,
-Entscheidungen, ausgeführte Prüfungen und den nächsten Schritt fest. Nach
-Kontextwechsel dort fortsetzen. Keine weiteren redundanten Planungsdateien.
-
-5. Umsetzung belegen und lokal übergeben
-Prüfe geänderte Fachregeln gezielt. Nutze isolierte Datenbanken/Emulatoren mit
-zwei Geräten desselben Kontos, einer zweiten Person und einem unbeteiligten
-Konto. Teste tatsächliche Backend-Aufrufe, erlaubte/verweigerte Zugriffe,
-Migration/Backup, Historie/Bündelquellen, Offline-Neustart, Doppelübertragung,
-vertauschte Reihenfolge, Entzug/Wiedereintritt und die vier Übernahmevarianten.
-Verknüpfe jeden K- und UI-Prüffall mit seinem tatsächlichen Nachweis.
-
-Am Ende Analyse, erforderlichen vollständigen Flutter-Testlauf, betroffenen
-Android-Build und Backend-/Rules-Tests ausführen. Native UI gemäß Handoff bei
-320/390 logischen Pixeln, großer Schrift sowie Hell/Dunkel prüfen; geeignete
-Screenshots lokal ablegen. K27 messen. Prüfungen nur bei relevanten Änderungen
-oder konkretem Restfehler wiederholen. Keine bestehenden Gerätebestände löschen.
-
-Wenn ein Nachweis mangels Gerät/Umgebung nicht möglich ist, genau dokumentieren;
-nichts als bestanden behaupten. Lokale Umsetzbarkeit und spätere Live-Freigabe
-getrennt ausweisen. Keine Firebase-Konsole/Tarif-/Produktivänderungen vornehmen.
-
-Abschluss kurz: tatsächlicher Branch/Basisstand, umgesetzte P-Pakete,
-Prüfergebnisse mit Belegen, offene Punkte, Start-/Testbefehle und Screenshots.
-Code und Dokumentation im lokalen Branch zur Prüfung belassen. Kein Push,
-kein Merge, kein PR und kein Deployment.
-```
+Kein Push, Merge, Rebase, PR oder automatisches Veröffentlichen. Bereite die echte Spark-Einrichtung und die geprüften Rules samt benötigten Indizes vollständig vor. Vor Änderungen am echten Firebase-Projekt den konkreten Umfang samt Ziel und Auswirkungen gebündelt zur Freigabe vorlegen. Bei fehlendem Zugriff oder Signiermaterial alle unabhängigen Arbeiten erledigen und den kleinsten noch nötigen Schritt nennen. Keine Geheimnisse im Chat oder Repository.

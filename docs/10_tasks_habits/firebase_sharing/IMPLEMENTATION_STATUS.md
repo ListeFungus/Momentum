@@ -1,6 +1,20 @@
 # Momentum – Umsetzungsstand Firebase und gemeinsame Nutzung
 
-Stand: 15.12.2026. Die Vorprüfung und der verbindliche Gesamtumfang stehen in START_HERE.md. Diese Übersicht erfasst lokale Änderungen und tatsächlich ausgeführte Nachweise.
+## Spark · 24.12.2026
+
+[Auftrag](CODEX_PROMPT.md) und [technische Hinweise](START_HERE.md) gelten für `codex/firebase-spark`. Der Umbau ist beauftragt. Die nachfolgenden historischen Testbefunde gelten nur für den jeweils genannten Teststand.
+
+| Nachweis | Stand bei Übergabe |
+|---|---|
+| Spark-Projekt, Auth, Preview-Registrierung, Firestore-Regeln und Indizes | offen |
+| Signierte Preview als Update und als zweite Installation ohne Datenverlust | offen |
+| Konto auf zwei Geräten sowie zwei verschiedene Konten mit echter Einladung und gemeinsamem Status | offen |
+| Offline-Neustart, Rechteentzug, unbeteiligtes Konto und privater Verlauf | offen |
+| Spark-Verbrauch, verbleibende K-/UI-Fälle, Version und APK-Pfad | offen |
+
+Bestehende Zeilen gezielt aktualisieren. Nur neue Belege mit Datum und Umgebung als Spark-Ergebnis werten.
+
+## Bisheriger Stand vom 15.12.2026
 
 ## Arbeitskontext
 

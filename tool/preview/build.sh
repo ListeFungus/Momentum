@@ -23,6 +23,10 @@ id=$(jq -er --arg name "$name" '
   [.data.apps[] | select(.display_name == $name) | .app_id]
   | if length == 1 then .[0] elif length == 0 then "" else error("duplicate preview apps") end' <<< "$apps")
 if [[ -z "$id" ]]; then
+  # Shorebird inspects Gradle before Flutter's first Android build on this runner.
+  flutter precache --android
+  cp -Rn "$FLUTTER_ROOT/bin/cache/artifacts/gradle_wrapper/." android/
+  chmod +x android/gradlew
   shorebird init --display-name "$name"
 else
   printf 'app_id: %s\n' "$id" > shorebird.yaml

@@ -11,7 +11,14 @@ fi
 
 # Use a dedicated app. Abort on ambiguous names instead of patching another app.
 name='ListeFungus/Momentum Android Preview'
-apps=$(shorebird apps list --json)
+# The first CLI invocation may print Flutter setup notices before its JSON.
+shorebird_json() {
+  shorebird "$@" --json | sed -n '/^[[:space:]]*{/,$p' | jq -ces '
+    if length == 1 and (.[0].data | type) == "object" then .[0]
+    else error("Expected one Shorebird response with data") end'
+}
+
+apps=$(shorebird_json apps list)
 id=$(jq -er --arg name "$name" '
   [.data.apps[] | select(.display_name == $name) | .app_id]
   | if length == 1 then .[0] elif length == 0 then "" else error("duplicate preview apps") end' <<< "$apps")
@@ -27,7 +34,7 @@ fi
 native_commit=$(git log --first-parent -1 --format=%H -- android assets pubspec.yaml pubspec.lock tool/preview .github/workflows/mobile-preview.yml)
 number=$((100000 + $(git rev-list --first-parent --count "$native_commit")))
 version="1.0.0+${number}"
-releases=$(shorebird releases list --platform android --json)
+releases=$(shorebird_json releases list --platform android)
 if jq -e --arg version "$version" 'any(.data.releases[]; .version == $version and .platforms.android.status == "active")' <<< "$releases" >/dev/null; then
   shorebird patch android --release-version="$version" "${flags[@]}" -- --build-name=1.0.0 --build-number="$number"
   echo 'Dart-Patch bereit.' >> "$GITHUB_STEP_SUMMARY"

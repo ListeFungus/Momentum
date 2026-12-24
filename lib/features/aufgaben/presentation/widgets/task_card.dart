@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 import 'package:momentum/core/settings/checklist_density.dart';
+import 'package:momentum/core/settings/personal_reminders.dart';
 import 'package:momentum/core/theme/hex_color.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
+import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
 import 'package:momentum/features/aufgaben/data/task_lifecycle_service.dart';
@@ -362,6 +365,32 @@ class TaskCard extends StatelessWidget {
           onOpenLinkedBundleDetails?.call();
         case _TaskAction.pause:
           onPause?.call();
+        case _TaskAction.share:
+          await SharingScope.share(
+            context,
+            kind: 'task',
+            id: task.task.id,
+            title: task.task.name,
+            summary: switch (task.task.recurrence) {
+              HabitRecurrence.none => 'Ohne Wiederholung',
+              HabitRecurrence.daily => 'Täglich',
+              HabitRecurrence.weeklyFixedDays => 'An ausgewählten Wochentagen',
+              HabitRecurrence.monthlyFixedDays => 'An ausgewählten Monatstagen',
+              HabitRecurrence.weeklyAfterCompletion =>
+                'Sieben Tage nach Erledigung',
+              final recurrence
+                  when HabitRecurrence.isCustomAfterCompletion(recurrence) =>
+                '${HabitRecurrence.customAfterCompletionDays(recurrence)} Tage nach Erledigung',
+              _ => 'Wiederkehrender Inhalt',
+            },
+          );
+        case _TaskAction.reminder:
+          await PersonalReminders.edit(
+            context,
+            uid: SharingScope.maybeOf(context)?.sync.uid,
+            entry: task.entry!.id,
+            day: scheduledDate,
+          );
         case _TaskAction.delete:
           onDelete();
       }
@@ -399,6 +428,18 @@ class TaskCard extends StatelessWidget {
             value: _TaskAction.edit,
             child: Text('Bearbeiten'),
           ),
+          if (SharingScope.maybeOf(context) != null)
+            const PopupMenuItem(
+              value: _TaskAction.share,
+              child: Text('Teilen'),
+            ),
+          if (PersonalReminders.available &&
+              task.entry != null &&
+              !task.isAnswered)
+            const PopupMenuItem(
+              value: _TaskAction.reminder,
+              child: Text('Persönliche Erinnerung'),
+            ),
           const PopupMenuItem(
             value: _TaskAction.delete,
             child: Text('In Papierkorb'),
@@ -629,5 +670,7 @@ enum _TaskAction {
   bundle,
   bundleDetails,
   pause,
+  share,
+  reminder,
   delete,
 }

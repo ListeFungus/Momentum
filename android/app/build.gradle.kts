@@ -8,6 +8,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val isolatedSharingTest = System.getenv("MOMENTUM_ISOLATED_ANDROID_BUILD") == "1"
+
 android {
     namespace = "com.example.momentum"
     compileSdk = flutter.compileSdkVersion
@@ -30,6 +32,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (isolatedSharingTest) {
+                applicationIdSuffix = ".sharingtest"
+            }
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
@@ -41,6 +48,14 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
+}
+
+if (isolatedSharingTest) {
+    // The test package starts the named demo app from Dart. It has no real
+    // Google Services registration and is installed next to the user's app.
+    tasks.matching { it.name == "processDebugGoogleServices" }.configureEach {
+        enabled = false
     }
 }
 

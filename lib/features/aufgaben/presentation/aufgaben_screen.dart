@@ -1,4 +1,5 @@
 import 'widgets/task_entry_dialogs.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'widgets/value_draft_scope.dart';
@@ -6,6 +7,8 @@ import '../data/task_value_draft.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/task_display_group_service.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
+import 'package:momentum/features/account/presentation/shared_access_screen.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
 
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/missed_policy.dart';
@@ -546,10 +549,29 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
   String? _projectId;
   bool _withoutProject = false;
   bool _recordedExpanded = true;
+  String _sharingView = 'Alle';
+  Set<String> _sharedObjects = {};
+  ({bool hasItems, int captured, int total})? _sharedSummary;
+
+  void _updateOutgoing(List<Map<String, dynamic>> grants) {
+    final subjects = {
+      for (final grant in grants) '${grant['kind']}:${grant['objectId']}',
+    };
+    if (mounted && !setEquals(_sharedObjects, subjects)) {
+      setState(() => _sharedObjects = subjects);
+    }
+  }
+
+  bool _include(bool shared) => switch (_sharingView) {
+    'Privat' => !shared,
+    'Gemeinsam' => shared,
+    _ => true,
+  };
 
   @override
   Widget build(BuildContext context) {
     final palette = MinimalChecklistColors.of(context);
+    final sharing = SharingScope.maybeOf(context);
     final projects =
         <String, Project>{
             for (final task in widget.tasks)
@@ -567,6 +589,12 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
     final filtered =
         widget.tasks
             .where(
+              (task) => _include(
+                _sharedObjects.contains('task:${task.task.id}') ||
+                    _sharedObjects.contains('project:${task.project?.id}'),
+              ),
+            )
+            .where(
               (task) =>
                   _withoutProject
                       ? task.project == null
@@ -576,6 +604,12 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
             .toList();
     final filteredBundles =
         widget.valueBundles.where((bundle) {
+          if (!_include(
+            _sharedObjects.contains('bundle:${bundle.bundle.id}') ||
+                _sharedObjects.contains('project:${bundle.bundle.projectId}'),
+          )) {
+            return false;
+          }
           final bundleProjects = [
             bundle.firstTask.project,
             bundle.secondTask.project,
@@ -609,10 +643,17 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                   bundle.status == TaskValueBundleDisplayStatus.complete,
             )
             .toList();
-    final captured =
+    final capturedOwn =
         recorded.where(_isActuallyCaptured).length + recordedBundles.length;
-    final total = filtered.length + filteredBundles.length;
-    final showEmpty = widget.tasks.isEmpty && widget.valueBundles.isEmpty;
+    final sharedSummary =
+        sharing == null || _sharingView == 'Privat' ? null : _sharedSummary;
+    final captured = capturedOwn + (sharedSummary?.captured ?? 0);
+    final total =
+        filtered.length + filteredBundles.length + (sharedSummary?.total ?? 0);
+    final showEmpty =
+        widget.tasks.isEmpty &&
+        widget.valueBundles.isEmpty &&
+        sharedSummary?.hasItems != true;
     final showHistoryLegend =
         filtered.any((task) => task.task.recurrence != 'none') ||
         filteredBundles.isNotEmpty;
@@ -750,6 +791,38 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
     }
 
     final rows = <Widget>[
+      if (sharing != null) ...[
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              for (final mode in const ['Alle', 'Privat', 'Gemeinsam'])
+                ChoiceChip(
+                  label: Text(mode),
+                  selected: _sharingView == mode,
+                  onSelected: (_) async {
+                    if (!await ValueDraftScope.confirm(context) || !mounted) {
+                      return;
+                    }
+                    setState(() => _sharingView = mode);
+                  },
+                ),
+            ],
+          ),
+        ),
+        SharedDayList(
+          date: widget.selectedDate,
+          habitsOnly: widget.groupAnswered,
+          visible: _sharingView != 'Privat',
+          onOutgoing: _updateOutgoing,
+          onSummary: (summary) {
+            if (mounted && _sharedSummary != summary) {
+              setState(() => _sharedSummary = summary);
+            }
+          },
+        ),
+      ],
       Padding(
         padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
         child: Column(
@@ -871,7 +944,7 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
         if (recorded.isNotEmpty || recordedBundles.isNotEmpty)
           ...section(
             recorded.any((task) => !_isActuallyCaptured(task))
-                ? 'ABGESCHLOSSEN · $captured erfasst'
+                ? 'ABGESCHLOSSEN · $capturedOwn erfasst'
                 : 'ERFASST',
             recorded,
             palette.recorded,

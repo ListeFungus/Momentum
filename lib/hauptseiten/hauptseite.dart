@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:momentum/features/account/presentation/people_screen.dart';
+import 'package:momentum/features/account/presentation/shared_access_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 import 'package:momentum/features/calendar/presentation/calendar_screen.dart';
 import 'package:momentum/core/settings/options_screen.dart';
@@ -24,6 +26,8 @@ class Hauptseite extends StatefulWidget {
     required this.projectRepository,
     required this.backupService,
     required this.onRestore,
+    this.accountScreen,
+    this.accountUid,
     super.key,
   });
 
@@ -31,6 +35,9 @@ class Hauptseite extends StatefulWidget {
   final ProjectRepository projectRepository;
   final BackupService backupService;
   final Future<void> Function(PreparedBackup) onRestore;
+  final WidgetBuilder? accountScreen;
+  final String? accountUid;
+  bool get accountActive => accountUid != null;
 
   @override
   State<Hauptseite> createState() => _HauptseiteState();
@@ -72,6 +79,7 @@ class _HauptseiteState extends State<Hauptseite> {
             (_) => BackupScreen(
               service: widget.backupService,
               onRestore: widget.onRestore,
+              canReplace: !widget.accountActive,
             ),
       ),
     );
@@ -220,6 +228,68 @@ class _HauptseiteState extends State<Hauptseite> {
                       ),
                     ),
                   ),
+                  if (widget.accountActive)
+                    for (final view in PeopleView.values)
+                      ListTile(
+                        leading: Icon(view.icon),
+                        title: Text(view.label),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          if (!await _drafts.confirm(context) ||
+                              !context.mounted) {
+                            return;
+                          }
+                          Navigator.pop(context);
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder:
+                                  (_) => PeopleScreen(
+                                    view: view,
+                                    accountUid: widget.accountUid!,
+                                  ),
+                            ),
+                          );
+                        },
+                      ),
+                  if (widget.accountActive)
+                    ListTile(
+                      leading: const Icon(Icons.group_work_outlined),
+                      title: const Text('Gemeinsame Inhalte'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        if (!await _drafts.confirm(context) ||
+                            !context.mounted) {
+                          return;
+                        }
+                        Navigator.pop(context);
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SharedAccessScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  if (widget.accountScreen case final accountScreen?)
+                    ListTile(
+                      leading: const Icon(Icons.account_circle_outlined),
+                      title: const Text('Konto & Synchronisierung'),
+                      subtitle: Text(
+                        widget.accountActive
+                            ? 'Kontobestand'
+                            : 'Lokaler Bestand',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        if (!await _drafts.confirm(context) ||
+                            !context.mounted) {
+                          return;
+                        }
+                        Navigator.pop(context);
+                        await Navigator.of(
+                          context,
+                        ).push(MaterialPageRoute<void>(builder: accountScreen));
+                      },
+                    ),
                   const Divider(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),

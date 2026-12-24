@@ -1,15 +1,13 @@
 # Momentum – Umsetzungsstand Firebase und gemeinsame Nutzung
 
-Übergabe aktualisiert: 15.12.2026. **In diesem Dokumentationsstand wurde keine App-Funktion implementiert.** Die Vorprüfung vom 14.12.2026 ist in START_HERE.md dokumentiert. Die fünf Unterlagen werden auf GitHub im Zielbranch bereitgestellt. Alle nachfolgenden Umsetzungs- und Abnahmepunkte sind offen.
+Stand: 15.12.2026. Die Vorprüfung und der verbindliche Gesamtumfang stehen in START_HERE.md. Diese Übersicht erfasst lokale Änderungen und tatsächlich ausgeführte Nachweise.
 
 ## Arbeitskontext
 
-- Tatsächlicher lokaler Branch: beim Start eintragen; Ziel codex/firebase-sharing.
-- Tatsächlicher Basiscommit: beim Start eintragen; geprüfte Mindestgrundlage 45cfc49c686f0b2f3b5b25f9cd367e31faf79165.
-- Plattform/SDK/JDK/Node und Emulatorumgebung: beim Start eintragen.
-- Aktuelle Etappe: B0.
-- Nächster Schritt: lokalen Repository-/Branchstand prüfen, origin/codex/firebase-sharing holen, sicher auf den Zielbranch wechseln, Unterlagen lesen, dann B0.
-- Echte Blockaden/offene Nutzerentscheidungen: keine fachliche Blockade aus dem Vorabreview; lokale Voraussetzungen noch prüfen.
+- Lokaler Branch `codex/firebase-sharing` ab `b8c56eb3bbd70959bc31ff861e4f3088108cb5d6`, angelegt aus `momentum/codex/firebase-sharing`. Der vorhandene Remote `momentum` zeigt auf `ListeFungus/Momentum`. Arbeitsbaum beim Wechsel sauber. `momentum/main` steht bei `45cfc49c686f0b2f3b5b25f9cd367e31faf79165`.
+- Windows, Android-AVD `emulator-5554`, Node 24.22.2, JDK 25 für Firebase und JDK 17 für Gradle. Die Firebase Suite verwendet `demo-momentum` auf dem Windows-Host. Der Android-Client adressiert standardmäßig `10.0.2.2`.
+- Master-Skill, autonom und kontingentsparend. Der lokale Branch enthält die Umsetzungsschritte im Arbeitsbaum.
+- Die Umsetzungswege für Erstübernahme, direkte und projektbasierte Freigaben, Erfassung, Quellenzugriff und Eigentümerbestätigung stehen lokal zur Prüfung. Die fachlichen und nativen Restfälle stehen in den Tabellen.
 
 ## B0 und Umsetzungspakete
 
@@ -17,19 +15,19 @@ Statuswerte: offen / in Arbeit / implementiert / geprüft / blockiert. „Geprü
 
 | Paket | Zugeordnete Prüfung | Status | Code-/Testbeleg und offener Rest |
 |---|---|---|---|
-| B0.1 · Ausgangsstand und isolierte Testumgebung | Branch, SDKs, keine echten Cloud-Aufrufe | offen | — |
-| B0.2 · Firebase-Bereitschaft und Client-Emulatoranschluss | Lokaler Start, tatsächliche Zielumgebung, Dienstfehler ohne Cloud-Rückfall | offen | — |
-| B0.3 · Migrations- und Backup-Vertrag | Bisherige Versionen einschließlich Schema 26; Export-/Restore-Grenzen | offen | — |
-| P01 · Lokales Konto | K01–02 | offen | — |
-| P02 · Zwei eigene Geräte | K03–04 | offen | — |
-| P03 · Vollständiger privater Bestand | K05–08 | offen | — |
-| P04 · Profil und Connections | K09 | offen | — |
-| P05 · Erste geteilte Aufgabe | K10–13 | offen | — |
-| P06 · Habits und Messwerte | K14–17 | offen | — |
-| P07 · Geteiltes Projekt | K18–20 | offen | — |
-| P08 · Einbringen eigener Inhalte | K21–22 | offen | — |
-| P09 · Persönliche Ansichten | K23–24 | offen | — |
-| P10 · Freigabeprüfung | K25–28 | offen | — |
+| B0.1 · Ausgangsstand und isolierte Testumgebung | Branch, SDKs, keine echten Cloud-Aufrufe | geprüft | Fetch und Tracking-Checkout belegt. `adb devices -l` und Emulator-Smoke-Test unter `demo-momentum`. |
+| B0.2 · Firebase-Bereitschaft und Client-Emulatoranschluss | Lokaler Start, tatsächliche Zielumgebung, Dienstfehler ohne Cloud-Rückfall | in Arbeit | `lib/core/firebase/momentum_firebase.dart`, Debug-Manifest, `firebase.json`, `storage.rules`. Isolierter Android-Start bei ausgeschalteter Firebase Suite belegt. Mit der Suite unter `demo-momentum` funktionierten native Anmeldung, erster Abruf, Einladung und Erfassung. Auth, Firestore, Functions und Storage gemeinsam in der lokalen Backend-Suite geprüft. Gesonderte native Belege für Signalabonnement und Profilbild fehlen. |
+| B0.3 · Migrations- und Backup-Vertrag | Bisherige Versionen einschließlich Schema 26; Export-/Restore-Grenzen | in Arbeit | Expliziter Fachvertrag in `lib/core/database/personal_tables.dart`. Fünf Backup-Tests bestanden. Das Konto-Journal ist vom Export ausgeschlossen. Im Kontobereich gehen validierte und migrierte Sicherungen durch die serverseitige Zusammenführung. Nativer Import einer alten Datei und Mehrgeräteabgleich der importierten Daten stehen aus. |
+| P01 · Lokales Konto | K01–02 | in Arbeit | E-Mail-Anmeldung, Bestätigung und Passwort-Reset, getrennter Datenbankname je UID, Navigation je Sitzung, lokaler Bereich ohne Konto, pausierbarer Abgleich und Abmeldepfad in `lib/main.dart` und `lib/features/account/presentation/account_screen.dart`. Lokaler Start und Demo-Anmeldung auf Android belegt. Upgrade eines Altbestands und Kontowechsel mit Warteschlange offen. |
+| P02 · Zwei eigene Geräte | K03–04 | in Arbeit | Lokales Journal, Konto-Signal, idempotenter Upload und paginierter Abruf. Android lud die private Aufgabe aus einer separaten Demo-Sitzung, hakte sie ohne Netz ab und zeigte den Haken nach einem vollständigen App-Neustart. Der identische Android-Auftrag wurde ohne Bestätigung an die App am Backend verarbeitet. Nach Wiederaufnahme war die Warteschlange leer und der Server enthielt genau einen Abschluss. Zweites natives Gerät offen. |
+| P03 · Vollständiger privater Bestand | K05–08 | in Arbeit | `account_import.dart` und `functions/src/private-sync.js` übernehmen einen geprüften lokalen Snapshot oder eine migrierte Sicherungsdatei nach Vorschau über wiederholbare, gehashte Abschnitte und atomare Aktivierung. Serverprobe mit erneutem Abschnitt, getrennten gleichnamigen Aufgaben, verborgenem Zwischenstand und erneuter Übernahme nach Löschung bestanden. Planungstage und stabile IDs integriert. Vollständiger Alt-ID-/Versionsabgleich, Nachträge der lokalen Quelle bei laufender Übernahme, Konflikt-UI und größere Schreibgruppen offen. |
+| P04 · Profil und Connections | K09 | in Arbeit | Profil, exakte Suche, Kontaktanfragen, Ablehnung, Rückzug, Blockierung und Avatar über `functions/src/connections.js` und `lib/features/account/presentation/people_screen.dart`. Emulatorbeleg für getrennte Konten, abgelehnten Annehmversuch des Dritten sowie direkten Storage-Zugriff. Ablauf- und native UI-Prüfung offen. |
+| P05 · Erste geteilte Aufgabe | K10–13 | in Arbeit | Emulator belegt adressierte Annahme, gefilterte private Projektbezüge und Notizen, einen gemeinsamen Abschluss in beiden Upload-Reihenfolgen, Ablehnung einer veralteten Rücknahme sowie den Wiedereintritt mit neuer Freigabe. Der lokale Auftrags- und Projektionscache ist kontoabhängig. Mehrgeräte- und Offline-Fälle bleiben teilweise offen. |
+| P06 · Habits und Messwerte | K14–17 | in Arbeit | Ja/Nein und Werte, freiwillige Messungen, Quellprüfung je Tag und Dart-Bündelberechnung angebunden. Bei geteilten Messwerten sind wirksame Fassung und Alternativen abrufbar. Die Detailansicht bietet berechtigten Personen die Übernahme als Korrektur an. Geteilter Planungskalender, Geräteprüfung von Konflikten und Folgeterminen sowie Konfliktauswahl beim privaten Abgleich bleiben offen. |
+| P07 · Geteiltes Projekt | K18–20 | in Arbeit | Einladungen und Projektansicht, neue Inhalte über vorhandenes Formular, dauerhafter Auftrag und serverseitiger Besitz beim Projektkonto. Die Serverprobe bestätigt einen Beitrag nach dem Austritt und der Löschung des Mitgliedskontos. Abgestufte Bearbeitung/Entfernen eigener Projekterstellungen, Archivierungs-/Restore-Gesamtfall und Mischtypenabnahme offen. |
+| P08 · Einbringen eigener Inhalte | K21–22 | in Arbeit | `functions/src/transfers.js` und `content_transfer_dialog.dart`. Vier Wege als atomare Übernahme für Aufgaben, Habits und Trackings mit Vorschau und Revisionsprüfung. Die Suite bestätigt alle vier Wege mit erneutem Bestätigen durch den Zielbesitzer. Bündel und Quellabhängigkeiten angebunden. Größere Übernahmen oberhalb der Transaktionsgrenze bleiben mit Hinweis vor jeder Teilaktivierung gesperrt. Exakte Historien-/Eigentumsnachweise für alle Varianten und Bündel fehlen. |
+| P09 · Persönliche Ansichten | K23–24 | in Arbeit | Geteilte Vorkommen im Tagesfeed und Habits-Tab, Kalenderzugang am gewählten Tag, Kombination aus Personen- und Projektfilter für empfangene Inhalte. Feed enthält freiwillige Erfassung und Bündelzugang. Detailansicht zeigt Erfassung und Korrektur. Persönliche Android-Erinnerungen über `personal_reminders.dart` und `ReminderReceiver.kt`. Einheitliche Projektionen in allen Ansichten, Kontaktzähler und vollständige Auswertungsintegration offen. |
+| P10 · Freigabeprüfung | K25–28 | in Arbeit | 270 Flutter-Tests, Analyse, Debug-Build und Backend-Suite bestanden. Löschung eines synthetischen Kontos mit Erhalt fremder Projektbeiträge und eigene Signal-/Storage-/Firestore-Regeln geprüft. Backendmessung mit 1.000 Inhalten und 180 Tagen durchgeführt. Vollständige Geräte-, Last-, Offline- und Löschfolgenabnahme steht aus. |
 
 ## Fachliche Prüffälle K01–K28
 
@@ -37,34 +35,34 @@ Der vollständige Sollzustand steht in Abschnitt 10 des Firebase-Plans. Hier Pr�
 
 | ID | Ausgang und Aktion | Status | Nachweis/offener Rest |
 |---|---|---|---|
-| K01 | Bestehende Installation ohne Netz aktualisieren und ohne Konto starten. | offen | — |
-| K02 | Max meldet sich mit offener Änderung ab. Anna nutzt dasselbe Gerät und exportiert. | offen | — |
-| K03 | Gerät B lädt „Einkaufen“, hakt offline ab und startet neu. | offen | — |
-| K04 | Die Antwort des Servers geht verloren. B sendet denselben Auftrag erneut. | offen | — |
-| K05 | Zwei Bestände enthalten gleichnamige Aufgaben. Erstimport mitten in der Übertragung abbrechen und fortsetzen. | offen | — |
-| K06 | Zwei Geräte erzeugen dasselbe Tagesvorkommen, verschieben eine Einmalaufgabe und behalten einen offenen Vortag. | offen | — |
-| K07 | Offline wird bewusst Nein erfasst, parallel tritt eine automatische Konsequenz ein. | offen | — |
-| K08 | Erst Papierkorb und Offline-Änderung, dann endgültiges Löschen und Restore einer alten Sicherung. | offen | — |
-| K09 | Kontakt gefunden, Anfrage abgelehnt oder blockiert. Ein drittes Konto probiert die Einladung. | offen | — |
-| K10 | Max teilt eine Aufgabe aus einem privaten Projekt. Anna nimmt die Einladung zweimal an. | offen | — |
-| K11 | Anna und Max haken unabhängig denselben Termin ab. Reihenfolge beim Hochladen vertauschen. | offen | — |
-| K12 | Anna ändert einen bereits von Max korrigierten Eintrag. Max versucht die frühere Rücknahme. | offen | — |
-| K13 | Max entzieht den Zugriff, während Anna offline weiterarbeitet. Später erneute Einladung. | offen | — |
-| K14 | Täglichen Habit und einen Rhythmus ab Abschluss teilen. Eine Person erledigt heute. | offen | — |
-| K15 | Zwei verschiedene Messwerte offline eingeben, Geräteuhren verstellen, mehrfach und in umgekehrter Reihenfolge abgleichen. | offen | — |
-| K16 | Historie ausschalten. Ein überfälliger offener Termin hat eine alte Notiz. | offen | — |
-| K17 | Schlafdauer am Dienstag benötigt den nicht freigegebenen Montagabend. | offen | — |
-| K18 | Ein gemischtes Projekt teilen. Danach legen beide neue Inhalte an. | offen | — |
-| K19 | Alte Daten direkt lesbar, über das Projekt erst ab heute bearbeitbar. Einen Weg entziehen. | offen | — |
-| K20 | Anna erstellt ein Tracking im Projekt und tritt aus. Max archiviert und stellt das Projekt später wieder her. | offen | — |
-| K21 | Kopieren und Übertragen jeweils mit und ohne Verlauf durchspielen. | offen | — |
-| K22 | Beim Übertragen fehlen Quellenrechte oder ein Gerät ändert vor Bestätigung das Original. | offen | — |
-| K23 | Nach Kontakt und Projekt filtern, bei kleinem Bildschirm und großer Schrift abhaken. | offen | — |
-| K24 | Anna erledigt und Max korrigiert. Beide haben eigene Erinnerungen eingerichtet. | offen | — |
-| K25 | Nach widerrufener Einladung Backup importieren und direkten Datenzugriff mit dem dritten Konto prüfen. | offen | — |
-| K26 | Ein Konto mit eigenen Projekten und fremden Beiträgen löschen. | offen | — |
-| K27 | 1.000 Inhalte und 180 Tage Beispielverlauf laden. Zehnmal die Ansicht wechseln und einen Haken setzen. | offen | — |
-| K28 | Abgleich pausieren, Netzwerk verlieren, Sitzung erneuern und nach längerer Pause fortsetzen. | offen | — |
+| K01 | Bestehende Installation ohne Netz aktualisieren und ohne Konto starten. | in Arbeit | Backup-Regression grün. Isolierte Neuinstallation startet mit abgeschalteter Firebase Suite ohne Konto. Offline-Update mit bereits gefülltem Altbestand bleibt offen. |
+| K02 | Max meldet sich mit offener Änderung ab. Anna nutzt dasselbe Gerät und exportiert. | in Arbeit | Getrennte Kontodateien und Export ohne Journal. Der Abmeldedialog liest die ausstehenden Änderungen direkt aus der Warteschlange. Durchgängiger Wechsel mit offenen Aufträgen und Profilbild ausstehend. |
+| K03 | Gerät B lädt „Einkaufen“, hakt offline ab und startet neu. | in Arbeit | Nativer Android-Ablauf mit „Einkaufen Offline-Test“. Die Erfassung blieb nach vollständigem Prozessneustart ohne Netzwerk erhalten. Separat angemeldete Sitzung am Host las nach dem Abgleich genau einen Abschluss. Zweite native Installation offen. |
+| K04 | Die Antwort des Servers geht verloren. B sendet denselben Auftrag erneut. | in Arbeit | Der exakte Android-Auftrag aus der lokalen Warteschlange wurde im Demo-Backend zuerst ohne Bestätigung an die App übernommen. Beim Wiederaufnehmen bestätigte die Wiederholung denselben Serverstand. Android-Warteschlange danach leer, Revision 2 und ein Abschluss. Gesonderte Anzeigeprüfung für Statistik und Benachrichtigung offen. |
+| K05 | Zwei Bestände enthalten gleichnamige Aufgaben. Erstimport mitten in der Übertragung abbrechen und fortsetzen. | in Arbeit | Emulator prüft wiederholten Abschnitt, unvollständige Aktivierung, verborgenen Zwischenstand und getrennte IDs gleichnamiger Aufgaben. Abbruch und Wiederanlauf über zwei native Installationen offen. |
+| K06 | Zwei Geräte erzeugen dasselbe Tagesvorkommen, verschieben eine Einmalaufgabe und behalten einen offenen Vortag. | in Arbeit | Neue Kontovorkommen und Werte erhalten stabile abgeleitete IDs. Bestehende IDs und Verschiebepfad bleiben erhalten. Konflikte mit Alt-IDs und kombinierter Nachweis offen. |
+| K07 | Offline wird bewusst Nein erfasst, parallel tritt eine automatische Konsequenz ein. | in Arbeit | Der Firebase-Test übermittelt von zwei Sitzungen ein manuelles Nein und eine automatische Konsequenz in beiden Reihenfolgen rund um die Zeitumstellung. Nein, Durchführungstag und Antwortzeit bleiben erhalten. Nativer Zeitzonenwechsel offen. |
+| K08 | Erst Papierkorb und Offline-Änderung, dann endgültiges Löschen und Restore einer alten Sicherung. | in Arbeit | Der Backend-Test löscht einen früher importierten Inhalt endgültig und führt dieselben alten Daten erneut durch die Importroutine. Der Löschmarker sperrt die alte ID. Papierkorb mit gültiger Offline-Änderung und der vollständige Geräteablauf bleiben offen. |
+| K09 | Kontakt gefunden, Anfrage abgelehnt oder blockiert. Ein drittes Konto probiert die Einladung. | in Arbeit | Test in `scripts/firebase_emulator_smoke.mjs` prüft exakte Suche, Ablehnung, fremden Annahmeversuch, Blockierung und Bildzugriff. Zeitablauf und native UI noch offen. |
+| K10 | Max teilt eine Aufgabe aus einem privaten Projekt. Anna nimmt die Einladung zweimal an. | geprüft | Backend-Suite belegt adressierte Annahme, wiederholbare Annahme sowie gefilterte Projektbezüge und Notizen. Android zeigt die vorbereitete Einladung als ausstehend und nach Annahme als angenommen. Die Aufgabe erscheint im normalen Tagesfeed. |
+| K11 | Anna und Max haken unabhängig denselben Termin ab. Reihenfolge beim Hochladen vertauschen. | in Arbeit | Lokales Backend verarbeitet Max’ privaten und Annas geteilten Auftrag in beiden Reihenfolgen. Jeweils ein Abschluss, eine fachliche Revision und „Beide bestätigt“. Paralleler nativer Geräteablauf offen. |
+| K12 | Anna ändert einen bereits von Max korrigierten Eintrag. Max versucht die frühere Rücknahme. | in Arbeit | Der Backend-Test verweigert eine veraltete Rücknahme nach paralleler Erfassung. Aktueller Abschluss blieb erhalten. Der genaue native Ablauf mit zwei Korrekturen und anschließender alter Rücknahme steht aus. |
+| K13 | Max entzieht den Zugriff, während Anna offline weiterarbeitet. Später erneute Einladung. | in Arbeit | Emulator lehnt den alten Auftrag auch nach erneuter Annahme mit neuer Freigabe ab. Die neue Freigabe ohne Historie zeigt den davor geschlossenen Eintrag nicht. Offline-Anzeige und Cache-Bereinigung im kombinierten Geräteablauf offen. |
+| K14 | Täglichen Habit und einen Rhythmus ab Abschluss teilen. Eine Person erledigt heute. | in Arbeit | Serien bleiben im bestehenden Scheduler. Geteilter Planungskalender und Folgetermin-Test auf mehreren Geräten fehlen. |
+| K15 | Zwei verschiedene Messwerte offline eingeben, Geräteuhren verstellen, mehrfach und in umgekehrter Reihenfolge abgleichen. | in Arbeit | Die lokale Backend-Suite belegt geteilte Werte in beiden Upload-Reihenfolgen, Zeitvergleich mit Serverbezug, Vorgangskennung bei unplausibler Zeit, Wiederholung und Übernahme der Alternative als Korrektur. Ein dritter unsicherer Wert prüft die erneute Auswahl aus allen Varianten. Auswahlansicht implementiert. Nativer Test mit verstellten Uhren und private Konfliktauswahl offen. |
+| K16 | Historie ausschalten. Ein überfälliger offener Termin hat eine alte Notiz. | in Arbeit | Serverprobe bestätigt sichtbaren offenen Eintrag ohne alte Notiz und ohne vor der Freigabe abgeschlossenen Eintrag. Versions- und Diagrammvarianten noch offen. |
+| K17 | Schlafdauer am Dienstag benötigt den nicht freigegebenen Montagabend. | in Arbeit | Emulator prüft den Montag-/Dienstag-Fall. Das Bündel erscheint im Tagesfeed. Für die nicht freigegebene Montagsquelle liefert `readBundle` nur `missingAccess`, der Feed enthält keine Quellenkennung. Neutrale Meldung auf Android implementiert. Geräteprüfung mit diesem Bündel steht aus. |
+| K18 | Ein gemischtes Projekt teilen. Danach legen beide neue Inhalte an. | in Arbeit | Emulator prüft neue Erstellung durch eine berechtigte Person, abgewiesenen Dritten und Wiederholung ohne Duplikat. Gemischtes Projekt und vollständiger Austausch über zwei Geräte offen. |
+| K19 | Alte Daten direkt lesbar, über das Projekt erst ab heute bearbeitbar. Einen Weg entziehen. | in Arbeit | Backend bestätigt lesbaren Altbestand über die direkte Freigabe und verweigert dieselbe alte Korrektur über beide Pfade. Nach Entzug der direkten Freigabe bleiben die alten Daten auch über das Projekt verborgen. Native Geräteprüfung offen. |
+| K20 | Anna erstellt ein Tracking im Projekt und tritt aus. Max archiviert und stellt das Projekt später wieder her. | in Arbeit | Emulator belegt Beitragserhalt und abgewiesenen Zugriff nach Austritt. Tracking-/Archivierungs-/Restore-Kombination ausstehend. |
+| K21 | Kopieren und Übertragen jeweils mit und ohne Verlauf durchspielen. | in Arbeit | Echter Callable-Nachweis für vier Anfragen, Bestätigung durch den Zielbesitzer, Abweisung eines Dritten und idempotente Bestätigung. Durchgängiger Soll-Datenvergleich, Bündelfall und große Übernahmen ausstehend. |
+| K22 | Beim Übertragen fehlen Quellenrechte oder ein Gerät ändert vor Bestätigung das Original. | in Arbeit | Server prüft Quellabhängigkeiten, Zielrecht und Fingerabdruck in der Bestätigung. Emulator bestätigt die Ablehnung nach Änderung des Originals und den Erhalt der geänderten Quelle. Übertragung mit fehlenden Quellenrechten und nativer Dialog offen. |
+| K23 | Nach Kontakt und Projekt filtern, bei kleinem Bildschirm und großer Schrift abhaken. | in Arbeit | Auf Android abgehakt, nach Dart-Neustart weiter erfasst. Screenshots bei 390 und 320 logischen Pixeln, bei 320 zusätzlich Schriftfaktor 1,3. Kombinierte Filterprüfung mit mehreren Kontakten und Projekten steht aus. |
+| K24 | Anna erledigt und Max korrigiert. Beide haben eigene Erinnerungen eingerichtet. | in Arbeit | Erfassung/Korrektur erhalten Akteur im Cloudstand. Persönliche Erinnerungen sind je Konto und Vorkommen lokal gespeichert. Die App entfernt sie beim Bearbeitungsabgleich eines verfügbaren Vorkommens. Zweites Gerät, Ablauf bei geschlossenem gemeinsamen Feed und vollständige persönliche Auswertung sind offen. |
+| K25 | Nach widerrufener Einladung Backup importieren und direkten Datenzugriff mit dem dritten Konto prüfen. | in Arbeit | Backend verweigert Fachdirektzugriff, fremdes Signal und Schreiben nach Entzug. Eine erneute Übernahme einer alten Sicherung öffnet die entzogene Freigabe nicht wieder. Backup-Tests schließen technische Tabellen aus. Kombinierter Restore-/Widerrufs-Gerätefall offen. |
+| K26 | Ein Konto mit eigenen Projekten und fremden Beiträgen löschen. | in Arbeit | Testkonto gelöscht, Projektbeitrag im Konto des anderen Eigentümers erhalten. Vollständige Abnahme mit eigenen Projekten, Avatar und neuer Sitzung auf dem selben Gerät offen. |
+| K27 | 1.000 Inhalte und 180 Tage Beispielverlauf laden. Zehnmal die Ansicht wechseln und einen Haken setzen. | in Arbeit | Lokaler Backendlauf nach Erweiterung des Tagesfeeds mit 1.000 Inhalten und 2.790 Einträgen über 180 Tage. Upload 40 Aufrufe, 837.970 Byte, 3.892 ms. Zehn erzwungene Abrufe 4.407.210 Byte Antwort, 495–637 ms je Aufruf. Checkbox 195 ms, 320 Byte Anfrage, 42 Byte Antwort. Tatsächliche native Wechsel und Firestore-Dokumentoperationen noch offen. |
+| K28 | Abgleich pausieren, Netzwerk verlieren, Sitzung erneuern und nach längerer Pause fortsetzen. | in Arbeit | Pause und Warteschlange blieben beim Android-Prozessneustart ohne Netz erhalten. Nach Wiederaufnahme leerte sich die Warteschlange und die Daten entsprachen dem Stand der separaten Demo-Sitzung. Sitzungsverlängerung während längerer Pause und Rechtewechsel offen. |
 
 ## UI-Prüffälle UI01–UI12
 
@@ -72,17 +70,17 @@ Der vollständige UI-Vertrag steht in Abschnitt 9 des UI-Handoffs. Die Browser-D
 
 | ID | Erwartetes Verhalten | Status | Nachweis/offener Rest |
 |---|---|---|---|
-| UI01 | Alle Inhaltstypen funktionieren im gemeinsamen Tagesfeed. Projekt- und Personenfilter sind kombinierbar und erzeugen keine Duplikate. | offen | — |
-| UI02 | Einzelfreigabe und Projektfreigabe zeigen ihren Umfang vor Bestätigung. Abbrechen verändert nichts. | offen | — |
-| UI03 | Ausstehend, angenommen, abgelehnt und zurückgezogen sind unterscheidbar. Ausstehende Einladungen gewähren keinen Inhaltszugriff. | offen | — |
-| UI04 | Historie bleibt pro Person erhalten. Verborgene Werte erscheinen weder direkt noch in abgeleiteten Anzeigen. | offen | — |
-| UI05 | Fehlende Rechte verhindern Erfassung, Korrektur und Verwaltung mit nachvollziehbarer Rückmeldung. Wiedererteilte Rechte wirken konsistent. | offen | — |
-| UI06 | Alle vier Kombinationen aus Kopieren oder Übertragen und mit oder ohne Verlauf bewahren Eigentum und Daten wie beschrieben. | offen | — |
-| UI07 | Gemeinsame Erfassung, Ja/Nein, Werteingabe und Rücknahme beziehen sich auf dasselbe Vorkommen und halten den Akteur fest. | offen | — |
-| UI08 | Austritt und Entfernen erhalten Projektinhalte. Fortbestehende andere Freigaben werden erklärt. | offen | — |
-| UI09 | Offline-Erfassung, ausstehender Abgleich und Ablehnung nach Zugriffsentzug sind erkennbar. | offen | — |
-| UI10 | Hell und Dunkel funktionieren mit langen Namen und fehlenden Profilbildern. Status ist zusätzlich zur Farbe bezeichnet. | offen | — |
-| UI11 | Bei 320 und 390 Pixel Breite sowie großer Schrift bleiben Inhalte und Dialogaktionen ohne Überlagerung erreichbar. | offen | — |
+| UI01 | Alle Inhaltstypen funktionieren im gemeinsamen Tagesfeed. Projekt- und Personenfilter sind kombinierbar und erzeugen keine Duplikate. | in Arbeit | `SharedDayList` zeigt fremde Vorkommen aus Einzel- und Projektfreigaben zusammen. Bündel und freiwillige Tracker führen vom Feed in die Erfassung bzw. Tagesdetails. Backend prüft einen Tracker aus zwei Zugriffswegen auf genau eine Karte. Nativer Mischbestand, Integration mit den eigenen Projektfiltern und Auswertung der Bündel im Feed sind offen. |
+| UI02 | Einzelfreigabe und Projektfreigabe zeigen ihren Umfang vor Bestätigung. Abbrechen verändert nichts. | in Arbeit | `SharingScope` hängt an Aufgaben-, Bündel- und Projektoptionen. Bestätigungswege, Quellenwahl und Historie sind sichtbar. Nativer Abbruchvergleich offen. |
+| UI03 | Ausstehend, angenommen, abgelehnt und zurückgezogen sind unterscheidbar. Ausstehende Einladungen gewähren keinen Inhaltszugriff. | in Arbeit | Backend-Suite bestätigt ausstehenden Zustand ohne Inhaltszugriff. Ausstehend und angenommen im nativen Einladungsbildschirm als Text belegt. Abgelehnt und zurückgezogen in dieser Ansicht noch zu prüfen. |
+| UI04 | Historie bleibt pro Person erhalten. Verborgene Werte erscheinen weder direkt noch in abgeleiteten Anzeigen. | in Arbeit | Server begrenzt Einträge, Notizen und Quellwerte je Pfad. Historie- und Diagrammvarianten noch nicht vollständig nativ geprüft. |
+| UI05 | Fehlende Rechte verhindern Erfassung, Korrektur und Verwaltung mit nachvollziehbarer Rückmeldung. Wiedererteilte Rechte wirken konsistent. | in Arbeit | Server prüft Schreibrecht samt Freigabeversion und Historie. Nativer Wiedereintritt und vollständige Verwaltung einzelner Rechte ausstehend. |
+| UI06 | Alle vier Kombinationen aus Kopieren oder Übertragen und mit oder ohne Verlauf bewahren Eigentum und Daten wie beschrieben. | in Arbeit | Vorschau/Übernahme in `content_transfer_dialog.dart`. Serveraufrufe der vier Wege belegt. Native Abnahme, Archivansicht und umfangreiche Varianten offen. |
+| UI07 | Gemeinsame Erfassung, Ja/Nein, Werteingabe und Rücknahme beziehen sich auf dasselbe Vorkommen und halten den Akteur fest. | in Arbeit | Backend bestätigt einen gemeinsamen Haken samt beiden Bestätigungen, die Ablehnung einer veralteten Rücknahme und eine korrigierte alternative Messung mit Erfassungs- und Korrekturperson. Native Variantenansicht und vollständige Rücknahmeprüfung offen. |
+| UI08 | Austritt und Entfernen erhalten Projektinhalte. Fortbestehende andere Freigaben werden erklärt. | in Arbeit | Austrittsdialog beschreibt Datenfolge und andere Freigaben. Backend belegt Projektbeitrag nach Austritt und Kontolöschung. Vollständige Kreuzkombinationen nicht am Gerät geprüft. |
+| UI09 | Offline-Erfassung, ausstehender Abgleich und Ablehnung nach Zugriffsentzug sind erkennbar. | in Arbeit | Der native Test zeigt einen privaten Offline-Haken und „Ausstehende Änderungen: 1“ nach Neustart. Der gemeinsame Tagesfeed stellt ausstehende Haken aus der gespeicherten Warteschlange mit passender Freigabe und Revision wieder her. Backend weist alte Aufträge nach Entzug ab. Nativer Wiederanlauf einer geteilten Aufgabe nach Entzug offen. |
+| UI10 | Hell und Dunkel funktionieren mit langen Namen und fehlenden Profilbildern. Status ist zusätzlich zur Farbe bezeichnet. | in Arbeit | Gemeinsamer Tagesfeed in Hell und Dunkel mit langem Profilnamen und Initiale statt Foto belegt. Ausstehend und angenommen im Einladungsbildschirm als Text. Alle Statusvarianten im Dunkeldesign bleiben offen. |
+| UI11 | Bei 320 und 390 Pixel Breite sowie großer Schrift bleiben Inhalte und Dialogaktionen ohne Überlagerung erreichbar. | in Arbeit | Nativer Tagesfeed bei 390 und bei 320 logischen Pixeln mit Schriftfaktor 1,3 belegt. Inhalt und Checkbox sind erreichbar. Der horizontal scrollbare Tab „Priorität“ ist zunächst rechts angeschnitten. Dialoge in beiden Breiten offen. |
 | UI12 | Touch, Tastatur, sichtbarer Fokus, Dialogfokus, Escape und Fokus-Rückgabe funktionieren. Symbolaktionen sind verständlich beschriftet. | offen | — |
 
 ## Entscheidungen und Wiederaufnahme
@@ -91,15 +89,21 @@ Nur neue, umsetzungsrelevante Entscheidungen knapp ergänzen. Bestätigte Produk
 
 | Zeitpunkt/Etappe | Entscheidung oder Blockade | Begründung und betroffene Pfade | Nächster Schritt |
 |---|---|---|---|
-| — | — | — | — |
+| B0 | Emulator-Opt-in im Debug-Build | Benannte Firebase-App `demo-momentum` und expliziter Emulatoranschluss. Das separate APK verwendet `com.example.momentum.sharingtest`. Das Android-SDK lehnte den Demo-Schlüssel beim Erstellen des Functions-Kontexts ab. Den lokalen Callable-Transport mit Auth-Token am Android-AVD erfolgreich geprüft. | Für einen späteren Livebetrieb sind eigener SDK-Anschluss und App-Check-Prüfung erforderlich. |
+| B0 / P01 | Persönliches Backupformat bleibt 26 | Fachdatenformat folgt einer expliziten Liste. Technische Tabellen entstehen nur im eigenen Kontobereich und fehlen im Backup. Im Kontobereich werden ausschließlich auf dem Server unbekannte eigene IDs hinzugefügt. Lokales Ersetzen bleibt auf den Bereich ohne Konto begrenzt. | Sichere Zusammenführung von Alt-IDs und Geräteprüfung mit einer realistischen alten Sicherung nachholen. |
+| P02 | Reihenfolge und Wiederanlauf | SQLite-Trigger erfassen bestehende Schreibwege in derselben Transaktion. Der Server bestätigt eine Vorgangskennung in einer Firestore-Transaktion. Bei einer zwischen Seiten überholten Download-Revision beginnt der Client den Abruf einmal erneut. Ist der gespeicherte Cursor höher als der Serverstand, werden die lokalen Daten geschützt und der Fehler angezeigt. | Sicheren vollständigen Neuabgleich bei zurückgesetztem Serverstand und weitere Konfliktfälle prüfen. |
+| P06 | Zeitvergleich bei geteilten Messwerten | Technische Entscheidung. Der Client schätzt die Serverzeit über eine kurze Laufzeitmessung. Zeitwerte sind bis 24 Stunden vergleichbar und nach Sprüngen der Geräteuhr unsicher. Bei vergleichbaren Werten entscheidet die spätere Sekunde. Fehlt bei mindestens einer Variante eine plausible Zeit, entscheidet die feste Vorgangskennung über alle Varianten. | Zeitwechsel und Auswahlansicht an getrennten Geräten nachweisen. |
 
 ## Abschlussnachweise
 
 - Lokale Implementierung des gesamten Umfangs: offen.
-- Analyse / vollständiger Flutter-Testlauf / Android-Build: offen.
-- Backend-, Rules- und Storage-Prüfungen im Emulator: offen.
-- Native UI-Screenshots und Geräteprüfungen: offen.
-- K27: 1.000 Inhalte, 180 Tage Verlauf, gemessene Zeiten/Aufrufe/Volumen: offen.
-- Reproduzierbare lokale Start- und Testbefehle: offen.
+- Analyse ohne Befund mit `flutter analyze --no-pub`. Vollständige Suite mit `flutter test --no-pub -j 1 -r expanded` vor den letzten Änderungen am Emulatoranschluss und Tagesfeed. **270 bestanden.** Der vorhandene Visual-Test hat neun Referenz-PNGs neu geschrieben. Deren ursprüngliche Bytes wurden wiederhergestellt. Nach der letzten Änderung wurden Datensicherung, Konto-Journal und Hauptnavigation gezielt ausgeführt. **Sieben Tests bestanden.** Drift meldete dabei mehrere gleichzeitig geöffnete Testdatenbanken. Die Testdateien und die Vorprüfung verwenden getrennte Datenbanken.
+- Android-Debug-Build mit JDK 17, Zielarchitektur x64 und Paketkennung `com.example.momentum.sharingtest` bestanden. Ein kompakt gepacktes und neu signiertes Zwischen-APK mit 84.060.651 Byte ließ sich installieren. Die Aktualisierung des APKs wurde vom Gerät mit `INSTALL_FAILED_INSUFFICIENT_STORAGE` abgewiesen. Der zuletzt geprüfte Dart-Stand lief über `flutter attach` in dieser separaten Installation. Die neueren nativen Methoden für Erinnerungen und ein Upgrade mit vorhandenem Bestand bleiben auf dem Gerät ungetestet.
+- Backend-, Rules- und Storage-Prüfung mit `scripts/firebase_emulator_smoke.mjs --measure` in der isolierten Firebase Suite bestanden. Testdaten lagen ausschließlich im lokalen Projekt `demo-momentum`.
+- Lokale Gerätebelege liegen im Visualisierungsordner dieser Sitzung. `momentum-lokaler-start.png`, `momentum-einladung.png`, `momentum-tagesfeed-390.png`, `momentum-tagesfeed-320-grosse-schrift.png` und `momentum-tagesfeed-dunkel.png`.
+- Weitere Gerätebelege sind `momentum-offline-neustart.png` und `momentum-abgleich-pausiert.png`. Der Android-Netzwerktest bestätigte „Network is unreachable“ und stellte die ursprünglichen Einstellungen wieder her.
+- Der aktuelle Stand bestand `flutter analyze --no-pub`, den erweiterten SQLite-Test und den Firebase-Smoke-Test. Die vollständige Flutter-Suite und die Lastmessung wurden nach diesen gezielten Änderungen nicht erneut ausgeführt.
+- K27. Median der zehn erzwungenen Tagesabrufe 564 ms. Die Messung erfasst JSON-Anfragen und -Antworten des Emulators. Gerätemessung und Zählung der Firestore-Dokumentoperationen fehlen.
+- Reproduzierbare lokale Start- und Testbefehle stehen in `docs/firebase_setup.md`.
 - Für späteren Livebetrieb erforderliche Konsolen-, Tarif-, Regionen-, Berechtigungs- und Geräteprüfung: ausstehend; kein Deployment in diesem Auftrag.
 - Verbleibende Risiken/Abweichungen: nur mit konkret betroffenem Kriterium und Ursache eintragen.

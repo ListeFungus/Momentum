@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
@@ -9,10 +10,12 @@ class BackupScreen extends StatefulWidget {
   const BackupScreen({
     required this.service,
     required this.onRestore,
+    this.canReplace = true,
     super.key,
   });
   final BackupService service;
   final Future<void> Function(PreparedBackup) onRestore;
+  final bool canReplace;
 
   @override
   State<BackupScreen> createState() => _BackupScreenState();
@@ -35,10 +38,17 @@ class _BackupScreenState extends State<BackupScreen> {
       if (mounted) {
         setState(() {
           _isError = true;
-          _message =
-              error is BackupException
-                  ? error.message
-                  : 'Die Datei konnte nicht verarbeitet werden. Bitte Speicherort und freien Speicher prüfen und erneut versuchen.';
+          _message = switch (error) {
+            BackupException() => error.message,
+            FirebaseFunctionsException(code: 'aborted') =>
+              'Der Kontobestand hat sich verändert. Beende die laufende Übernahme unter Konto & Synchronisierung und prüfe die Datei erneut.',
+            FirebaseFunctionsException(code: 'failed-precondition') =>
+              'Ein Teil der Sicherung verweist auf Daten, die im Konto fehlen oder gelöscht wurden. Prüfe die Übernahme unter Konto & Synchronisierung.',
+            FirebaseFunctionsException() =>
+              'Der Kontoabgleich wurde unterbrochen. Prüfe die Verbindung und setze die Übernahme unter Konto & Synchronisierung fort.',
+            _ =>
+              'Die Datei konnte nicht verarbeitet werden. Bitte Speicherort und freien Speicher prüfen und erneut versuchen.',
+          };
         });
       }
     } finally {
@@ -91,15 +101,18 @@ class _BackupScreenState extends State<BackupScreen> {
       barrierDismissible: false,
       builder:
           (context) => AlertDialog(
-            title: const Text('Gesamten Bestand ersetzen?'),
-            content: Text(
-              'Sicherung vom ${date.day}.${date.month}.${date.year}, '
-              '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}\n'
-              '${backup.taskCount} Aufgaben/Habits · ${backup.entryCount} Einträge\n\n'
-              'Alle aktuellen Daten werden durch diese Sicherung ersetzt. '
-              'Seitdem neu erfasste Daten gehen dabei verloren. '
-              'Exportiere bei Bedarf zuerst deinen aktuellen Stand. '
-              'Danach öffnet sich die Startseite.',
+            title: Text(
+              widget.canReplace
+                  ? 'Gesamten Bestand ersetzen?'
+                  : 'Sicherung ins Konto übernehmen?',
+            ),
+            content: SingleChildScrollView(
+              child: Text(
+                'Sicherung vom ${date.day}.${date.month}.${date.year}, '
+                '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}\n'
+                '${backup.taskCount} Aufgaben/Habits · ${backup.entryCount} Einträge\n\n'
+                '${widget.canReplace ? 'Alle aktuellen Daten werden durch diese Sicherung ersetzt. Seitdem neu erfasste Daten gehen dabei verloren. Exportiere bei Bedarf zuerst deinen aktuellen Stand. Danach öffnet sich die Startseite.' : 'Momentum fügt neue Inhalte hinzu. Der aktuelle Stand bekannter Inhalte, Löschungen und Freigaben gelten weiter. Gleichnamige Inhalte können als getrennte Aufgaben erscheinen.'}',
+              ),
             ),
             actions: [
               TextButton(
@@ -108,14 +121,24 @@ class _BackupScreenState extends State<BackupScreen> {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Bestand ersetzen'),
+                child: Text(
+                  widget.canReplace ? 'Bestand ersetzen' : 'Übernehmen',
+                ),
               ),
             ],
           ),
     );
     if (confirmed != true) return;
     await widget.onRestore(backup);
-    if (mounted) setState(() => _message = 'Sicherung wiederhergestellt.');
+    if (mounted) {
+      setState(
+        () =>
+            _message =
+                widget.canReplace
+                    ? 'Sicherung wiederhergestellt.'
+                    : 'Übernahme bestätigt. Momentum gleicht den Bestand ab.',
+      );
+    }
   });
 
   @override
@@ -150,8 +173,10 @@ class _BackupScreenState extends State<BackupScreen> {
             label: const Text('Sicherung importieren'),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Die Datei ist unverschlüsselt. Speichere sie an einem Ort, auf den nur berechtigte Personen Zugriff haben. Ein Import ersetzt den gesamten Bestand; es werden keine Daten zusammengeführt.',
+          Text(
+            widget.canReplace
+                ? 'Die Datei ist unverschlüsselt. Speichere sie an einem Ort, auf den nur berechtigte Personen Zugriff haben. Ein Import ersetzt den gesamten Bestand; es werden keine Daten zusammengeführt.'
+                : 'Die Datei ist unverschlüsselt. Die Übernahme fügt dem Konto neue Inhalte hinzu. Aktuelle Kontodaten und Freigaben behalten ihren Stand.',
           ),
           if (_busy)
             const Padding(

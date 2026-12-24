@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'value_draft_scope.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_calculation.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
@@ -145,11 +146,22 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                           widget.onDissolve();
                         case _BundleAction.delete:
                           widget.onDelete();
+                        case _BundleAction.share:
+                          await SharingScope.share(
+                            context,
+                            kind: 'bundle',
+                            id: bundle.bundle.id,
+                            title: bundle.version.name,
+                            sources:
+                                '${bundle.firstTask.task.name}'
+                                '${bundle.version.firstTaskDayOffset == -1 ? ' (Vortag)' : ''}'
+                                ' · ${bundle.secondTask.task.name}',
+                          );
                       }
                     },
                     itemBuilder:
-                        (context) => const [
-                          PopupMenuItem(
+                        (context) => [
+                          const PopupMenuItem(
                             value: _BundleAction.details,
                             child: Row(
                               children: [
@@ -159,7 +171,7 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                               ],
                             ),
                           ),
-                          PopupMenuItem(
+                          const PopupMenuItem(
                             value: _BundleAction.cardMetric,
                             child: Row(
                               children: [
@@ -169,7 +181,12 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                               ],
                             ),
                           ),
-                          PopupMenuItem(
+                          if (SharingScope.maybeOf(context) != null)
+                            const PopupMenuItem(
+                              value: _BundleAction.share,
+                              child: Text('Teilen'),
+                            ),
+                          const PopupMenuItem(
                             value: _BundleAction.delete,
                             child: Row(
                               children: [
@@ -179,7 +196,7 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                               ],
                             ),
                           ),
-                          PopupMenuItem(
+                          const PopupMenuItem(
                             value: _BundleAction.dissolve,
                             child: Row(
                               children: [
@@ -506,4 +523,4 @@ String _formatCalculation(TaskValueBundleForDate bundle) {
   return unit.isEmpty ? formatted : '$formatted $unit';
 }
 
-enum _BundleAction { details, cardMetric, dissolve, delete }
+enum _BundleAction { details, cardMetric, dissolve, delete, share }

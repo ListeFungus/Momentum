@@ -31,10 +31,14 @@ class AufgabeHinzufuegenScreen extends StatefulWidget {
     this.creationMode = TaskCreationMode.task,
     this.template,
     this.initialProjectId,
+    this.onSaved,
+    this.lockProject = false,
     super.key,
   });
 
   final AufgabenRepository aufgabenRepository;
+  final Future<void> Function()? onSaved;
+  final bool lockProject;
   final ProjectRepository projectRepository;
   final TaskCreationMode creationMode;
   final Aufgabe? template;
@@ -391,6 +395,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
         valueUnitLabel: _usesValueCapture ? _selectedValueUnitLabel : '',
       );
 
+      await widget.onSaved?.call();
       if (mounted) {
         setState(() => _allowPop = true);
         await WidgetsBinding.instance.endOfFrame;
@@ -887,7 +892,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                                   ProjectDropdownField(
                                     projects: snapshot.data!,
                                     selectedProjectId: _selectedProjectId,
-                                    enabled: !_isSaving,
+                                    enabled: !_isSaving && !widget.lockProject,
                                     onChanged: (projectId) {
                                       setState(() {
                                         _selectedProjectId = projectId ?? '';

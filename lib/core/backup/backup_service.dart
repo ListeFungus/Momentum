@@ -1,10 +1,11 @@
 import 'dart:convert';
-import 'package:momentum/features/calendar/data/calendar_planning.dart';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/native.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/database/personal_tables.dart';
+import 'package:momentum/features/calendar/data/calendar_planning.dart';
 
 class BackupException implements Exception {
   const BackupException(this.message);
@@ -30,19 +31,22 @@ class BackupService {
   Future<Uint8List> export() async {
     final tables = await _database.transaction(() async {
       final result = <String, List<Map<String, Object?>>>{};
-      for (final table in _database.allTables) {
+      for (final name in personalTables.keys) {
         final rows =
-            await _database
-                .customSelect('SELECT * FROM "${table.actualTableName}"')
-                .get();
-        result[table.actualTableName] = rows.map((row) => row.data).toList();
+            await _database.customSelect('SELECT * FROM "$name"').get();
+        result[name] = rows.map((row) => row.data).toList();
       }
       return result;
     });
+    return encode(PreparedBackup._(DateTime.now().toUtc(), tables));
+  }
+
+  /// Encodes the validated, migrated personal tables for account import.
+  static Uint8List encode(PreparedBackup backup) {
     final payload = jsonEncode({
-      'schemaVersion': _database.schemaVersion,
-      'createdAt': DateTime.now().toUtc().toIso8601String(),
-      'tables': tables,
+      'schemaVersion': personalSchemaVersion,
+      'createdAt': backup.createdAt.toUtc().toIso8601String(),
+      'tables': backup._tables,
     });
     final bytes = Uint8List.fromList(
       utf8.encode(
@@ -84,57 +88,27 @@ class BackupService {
       }
       final content = jsonDecode(payload) as Map<String, dynamic>;
       final schema = content['schemaVersion'];
-      if (schema != 22 &&
-          schema != 23 &&
-          schema != 24 &&
-          schema != 25 &&
-          schema != scratch.schemaVersion) {
+      if (schema is! int || schema < 22 || schema > personalSchemaVersion) {
         throw const BackupException(
           'Die Datenversion dieser Sicherung passt nicht zu dieser App-Version. Der aktuelle Bestand bleibt erhalten.',
         );
       }
       final createdAt = DateTime.parse(content['createdAt'] as String);
       final rawTables = content['tables'] as Map<String, dynamic>;
-      final expected = scratch.allTables.map((t) => t.actualTableName).toSet();
-      final sourceTables = {...expected};
-      if (schema < 26) {
-        sourceTables.removeAll({
-          'task_display_groups',
-          'task_display_group_members',
-        });
-      }
-      if (schema < 24) {
-        sourceTables.remove('calendar_settings');
-      }
-      if (schema < 25) sourceTables.remove('task_type_changes');
-      if (schema == 22) {
-        sourceTables.removeAll({
-          'card_display_settings',
-          'card_expansion_preferences',
-        });
-      }
+      final sourceTables = {
+        for (final entry in personalTables.entries)
+          if (entry.value <= schema) entry.key,
+      };
       if (rawTables.length != sourceTables.length ||
           !sourceTables.containsAll(rawTables.keys)) {
         throw const BackupException(
           'Die Sicherung enthält nicht alle benötigten Datenbereiche.',
         );
       }
-      // Schema 23 only adds presentation preferences. Empty tables resolve to
-      // compact/multiple defaults, including when replacing existing preferences.
-      if (schema == 22) {
-        rawTables['card_display_settings'] = <dynamic>[];
-        rawTables['card_expansion_preferences'] = <dynamic>[];
-      }
       final tables = <String, List<Map<String, Object?>>>{};
-      if (schema < 26) {
-        rawTables['task_display_groups'] = <dynamic>[];
-        rawTables['task_display_group_members'] = <dynamic>[];
-      }
-      if (schema < 25) rawTables['task_type_changes'] = <dynamic>[];
-      if (schema < 24) {
-        rawTables['calendar_settings'] = <dynamic>[];
-      }
-      for (final name in expected) {
+      for (final name in personalTables.keys) {
+        tables[name] = [];
+        if (!sourceTables.contains(name)) continue;
         final currentColumns =
             await scratch.customSelect('PRAGMA table_info("$name")').get();
         final hasPlanning = {
@@ -155,7 +129,6 @@ class BackupService {
                 )
                 .toList();
         final rows = rawTables[name] as List<dynamic>;
-        tables[name] = [];
         for (final rawRow in rows) {
           final row = Map<String, Object?>.from(rawRow as Map);
           if (row.length != columns.length) {
@@ -236,9 +209,19 @@ class BackupService {
   }
 
   Future<void> restore(PreparedBackup backup) async {
+    if (_database.isAccountDatabase) {
+      throw const BackupException(
+        'Eine Sicherung kann im lokalen Bereich wiederhergestellt werden. '
+        'Melde dich dafür zuerst ab.',
+      );
+    }
     try {
       await _replace(_database, backup);
-      _database.markTablesUpdated(_database.allTables.toSet());
+      _database.markTablesUpdated(
+        _database.allTables
+            .where((table) => personalTables.containsKey(table.actualTableName))
+            .toSet(),
+      );
     } catch (_) {
       throw const BackupException(
         'Wiederherstellung fehlgeschlagen. Der vorherige Datenbestand wurde beibehalten.',
@@ -300,13 +283,10 @@ class BackupService {
   Future<void> _replace(AppDatabase database, PreparedBackup backup) async {
     await database.transaction(() async {
       await database.customStatement('PRAGMA defer_foreign_keys = ON');
-      for (final table in database.allTables.toList().reversed) {
-        await database.customStatement(
-          'DELETE FROM "${table.actualTableName}"',
-        );
+      for (final name in personalTables.keys.toList().reversed) {
+        await database.customStatement('DELETE FROM "$name"');
       }
-      for (final table in database.allTables) {
-        final name = table.actualTableName;
+      for (final name in personalTables.keys) {
         for (final row in backup._tables[name]!) {
           final columns = row.keys.map((key) => '"$key"').join(', ');
           final placeholders = List.filled(row.length, '?').join(', ');

@@ -39,7 +39,7 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Aufgaben & Habits'), findsOneWidget);
+    expect(find.text('Aufgaben und Habits'), findsOneWidget);
     expect(find.text('Aufgaben'), findsOneWidget);
     expect(find.text('Projekte'), findsOneWidget);
     expect(find.text('Kalender'), findsOneWidget);

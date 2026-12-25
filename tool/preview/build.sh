@@ -33,12 +33,12 @@ fi
 
 # A native/dependency/asset change requires a new base APK. Flutter-only
 # commits keep the same release version and produce patches for installed apps.
-native_commit=$(git log --first-parent -1 --format=%H -- android assets pubspec.yaml pubspec.lock tool/preview .github/workflows/mobile-preview.yml)
+native_commit=$(git log --first-parent -1 --format=%H -- android assets pubspec.yaml pubspec.lock tool/preview .github/workflows/mobile-preview.yml ':(exclude)tool/preview/build.sh')
 number=$((100000 + $(git rev-list --first-parent --count "$native_commit")))
 version="1.0.0+${number}"
 releases=$(shorebird_json releases list --platform android)
 if jq -e --arg version "$version" 'any(.data.releases[]; .version == $version and .platforms.android.status == "active")' <<< "$releases" >/dev/null; then
-  shorebird patch android --release-version="$version" "${flags[@]}" -- --dart-define=MOMENTUM_SPARK=true --build-name=1.0.0 --build-number="$number"
+  shorebird patch android --release-version="$version" -- "${flags[@]}" --dart-define=MOMENTUM_SPARK=true --build-name=1.0.0 --build-number="$number"
   echo 'Dart-Patch bereit.' >> "$GITHUB_STEP_SUMMARY"
 else
   shorebird release android --artifact apk --flutter-version=3.29.3 "${flags[@]}" -- --dart-define=MOMENTUM_SPARK=true --build-name=1.0.0 --build-number="$number"

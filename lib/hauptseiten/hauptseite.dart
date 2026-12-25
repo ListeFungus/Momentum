@@ -181,7 +181,7 @@ class _HauptseiteState extends State<Hauptseite> {
                   when MediaQuery.sizeOf(context).width < 400 ||
                       MediaQuery.textScalerOf(context).scale(1) > 1.25 =>
                 'Aufgaben',
-              0 => 'Aufgaben & Habits',
+              0 => 'Aufgaben und Habits',
               1 => 'Kalender',
               _ => 'Projekte',
             }),

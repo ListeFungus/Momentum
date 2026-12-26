@@ -1,7 +1,12 @@
 part of '../workout_tracking.dart';
 
 class _Library extends StatefulWidget {
-  const _Library(this.diary, {required this.onSelected, this.picking = false});
+  const _Library(
+    this.diary, {
+    super.key,
+    required this.onSelected,
+    this.picking = false,
+  });
   final Diary diary;
   final bool picking;
   final void Function(Exercise) onSelected;
@@ -9,20 +14,46 @@ class _Library extends StatefulWidget {
   State<_Library> createState() => _LibraryState();
 }
 
-class _LibraryState extends State<_Library> {
+class _LibraryState extends State<_Library>
+    with WidgetsBindingObserver, _KeyboardAware<_Library> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
   final search = TextEditingController();
-  String query = '';
-  String filter = '';
+  final scroll = ScrollController();
+  String query = '', filter = '', movement = '';
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     search.dispose();
+    scroll.dispose();
     super.dispose();
   }
 
+  void searchFor(String value) {
+    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() => query = value.trim());
+  }
+
+  void selectMove(String code) {
+    FocusScope.of(context).unfocus();
+    setState(() => movement = code);
+  }
+
   Future<void> create() async {
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
     final exercise = await _open<Exercise>(
       context,
-      _ExerciseForm(widget.diary, name: query),
+      _ExerciseForm(
+        widget.diary,
+        name: query,
+        initialMove: movement.replaceAll('?', ''),
+        initialType: kinds.containsKey(filter) ? filter : '',
+      ),
     );
     if (!mounted || exercise == null) return;
     if (widget.picking) {
@@ -31,8 +62,11 @@ class _LibraryState extends State<_Library> {
     }
     search.clear();
     setState(() {
-      filter = '';
       query = '';
+      if (!exercise.matchesSearch('', movement: movement)) movement = '';
+      if (kinds.containsKey(filter) && !exercise.types.contains(filter)) {
+        filter = '';
+      }
     });
     _message(context, '${exercise.name} gespeichert.');
   }
@@ -45,28 +79,41 @@ class _LibraryState extends State<_Library> {
             .where(
               (e) =>
                   (filter.isEmpty ||
-                      filter == 'mine' &&
-                          e.id.startsWith('library.') == false ||
+                      filter == 'mine' && !e.id.startsWith('library.') ||
                       e.types.contains(filter)) &&
-                  ('${e.name} ${e.subtitle} ${e.note}').toLowerCase().contains(
-                    query.toLowerCase(),
-                  ),
+                  e.matchesSearch(query, movement: movement),
             )
             .toList()
           ..sort(
             (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
           );
+    final types = {
+      '': 'Alle Arten',
+      'mine': 'Eigene Übungen',
+      for (final k in kinds.keys)
+        if (filter == k || all.any((e) => e.types.contains(k))) k: kinds[k]!,
+    };
+    final active = movement.isNotEmpty || filter.isNotEmpty;
+    final typing = query.isNotEmpty && keyboardVisible;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
           child: TextField(
             controller: search,
-            onChanged: (v) => setState(() => query = v.trim()),
+            maxLength: 100,
+            buildCounter:
+                (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) => null,
+            onChanged: searchFor,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search_rounded),
-              hintText: 'Übung oder Muskel suchen',
+              hintText: 'Übung, Muskel oder Bewegung',
               suffixIcon:
                   query.isEmpty
                       ? null
@@ -75,39 +122,16 @@ class _LibraryState extends State<_Library> {
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           search.clear();
-                          setState(() => query = '');
+                          searchFor('');
                         },
                       ),
             ),
           ),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              for (final pair
-                  in {
-                    '': 'Alle',
-                    'mine': 'Eigene',
-                    for (final k in kinds.keys)
-                      if (all.any((e) => e.types.contains(k))) k: kinds[k]!,
-                  }.entries)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    showCheckmark: false,
-                    selected: filter == pair.key,
-                    label: Text(pair.value),
-                    onSelected: (_) => setState(() => filter = pair.key),
-                  ),
-                ),
-            ],
-          ),
-        ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             itemCount: results.length + 1,
             itemBuilder: (context, i) {
@@ -115,23 +139,130 @@ class _LibraryState extends State<_Library> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (results.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 18, bottom: 6),
-                        child: _detail(
-                          context,
-                          'Keine passende Übung. Ändere die Suche oder lege eine eigene an.',
-                        ),
-                      ),
-                    if (widget.picking || results.isEmpty)
+                    if (typing && active)
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
-                          onPressed: create,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Eigene Übung erstellen'),
+                          icon: const Icon(Icons.tune_rounded),
+                          onPressed: () => FocusScope.of(context).unfocus(),
+                          label: Text(
+                            [
+                              if (movement.isNotEmpty)
+                                movementLabel(movement.replaceAll('?', '')),
+                              if (movement.endsWith('?')) 'Offen',
+                              if (filter.isNotEmpty) types[filter]!,
+                            ].join(' · '),
+                          ),
                         ),
                       ),
+                    if (!typing) ...[
+                      Wrap(
+                        spacing: 8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (movement.isEmpty)
+                            Text('Bewegung', style: context.fonts.titleMedium)
+                          else
+                            _SelectedMovement(movement, () => selectMove('')),
+                          PopupMenuButton<String>(
+                            tooltip: 'Trainingsart oder eigene Übungen',
+                            initialValue: filter,
+                            onSelected: (v) => setState(() => filter = v),
+                            itemBuilder:
+                                (_) => [
+                                  for (final v in types.entries)
+                                    CheckedPopupMenuItem(
+                                      value: v.key,
+                                      checked: filter == v.key,
+                                      child: Text(v.value),
+                                    ),
+                                ],
+                            child: Semantics(
+                              container: true,
+                              button: true,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        types[filter]!,
+                                        style: context.fonts.labelLarge
+                                            ?.copyWith(
+                                              color: context.colors.primary,
+                                            ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.expand_more_rounded,
+                                      color: context.colors.primary,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (movement.isEmpty)
+                        _MovementFamilies(selectMove)
+                      else
+                        _MovementLevels(
+                          movement,
+                          selectMove,
+                          filter: true,
+                          includeOpen:
+                              (k) =>
+                                  movement == '$k?' ||
+                                  all.any((e) => e.moves.contains(k)),
+                        ),
+                      const Divider(height: 22),
+                    ],
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _count(results.length, 'Übung', 'Übungen'),
+                            style: context.fonts.titleMedium,
+                          ),
+                        ),
+                        if (results.isEmpty ||
+                            !typing &&
+                                (widget.picking || active || query.isNotEmpty))
+                          TextButton.icon(
+                            onPressed: create,
+                            icon: const Icon(Icons.add),
+                            label: const Text('Eigene Übung erstellen'),
+                          ),
+                      ],
+                    ),
+                    if (results.isEmpty) ...[
+                      _gap,
+                      _detail(context, 'Keine passende Übung gefunden.'),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () {
+                            search.clear();
+                            setState(() {
+                              movement = '';
+                              filter = '';
+                              query = '';
+                            });
+                          },
+                          child: const Text('Alle Übungen zeigen'),
+                        ),
+                      ),
+                    ],
+                    _sm,
                   ],
                 );
               }
@@ -160,7 +291,7 @@ class _ExerciseTile extends StatelessWidget {
     title: Text(e.name, style: context.fonts.titleMedium),
     subtitle: Text(
       e.subtitle.isEmpty ? modes[e.mode]! : e.subtitle,
-      maxLines: 2,
+      maxLines: 3,
       overflow: TextOverflow.ellipsis,
     ),
     trailing: Icon(
@@ -203,7 +334,7 @@ class _ExerciseDetail extends StatelessWidget {
                       for (final pair
                           in {
                             'Trainingsart': e.types.map((k) => kinds[k]),
-                            'Bewegungen': e.moves.map((k) => movements[k]),
+                            'Bewegungen': e.moves.map(movementLabel),
                             'Muskeln': e.areas.map((k) => muscles[k]),
                           }.entries)
                         if (pair.value.isNotEmpty) ...[
@@ -277,11 +408,13 @@ class _ExerciseForm extends StatefulWidget {
     this.diary, {
     this.original,
     this.name = '',
+    this.initialMove = '',
+    this.initialType = '',
     this.snapshot = false,
   });
   final Diary diary;
   final Exercise? original;
-  final String name;
+  final String name, initialMove, initialType;
   final bool snapshot;
   @override
   State<_ExerciseForm> createState() => _ExerciseFormState();
@@ -293,9 +426,15 @@ class _ExerciseFormState extends State<_ExerciseForm> {
   late String name = old?.name ?? widget.name;
   late String note = old?.note ?? '';
   late String mode = old?.mode ?? 'done';
-  late final moves = [...?old?.moves],
+  late final moves = [
+        ...?old?.moves,
+        if (widget.initialMove != '') widget.initialMove,
+      ],
       areas = [...?old?.areas],
-      types = [...?old?.types];
+      types = [
+        ...?old?.types,
+        if (widget.initialType != '') widget.initialType,
+      ];
   bool dirty = false;
   void save() {
     if (!form.currentState!.validate()) return;
@@ -435,8 +574,16 @@ class _ExerciseFormState extends State<_ExerciseForm> {
                             ? 'Der Name reicht. Jede weitere Angabe hilft dir später beim Filtern.'
                             : 'Änderungen gelten ab dem nächsten Hinzufügen. Dein Verlauf bleibt erhalten.',
                       ),
+                      _MovementEditor(moves, (next) {
+                        FocusScope.of(context).unfocus();
+                        setState(() {
+                          dirty = true;
+                          moves
+                            ..clear()
+                            ..addAll(next);
+                        });
+                      }),
                       section('Trainingsart', kinds, types),
-                      section('Bewegungen', movements, moves),
                       section('Muskeln', muscles, areas),
                       _gap,
                       TextFormField(

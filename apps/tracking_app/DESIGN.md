@@ -23,6 +23,12 @@ Die untere Navigation verbindet Überblick, Übungen und Verlauf. Training start
 - Maximal 680 dp Inhaltsbreite, regulär 20 dp Seitenabstand. Auswahlfelder umbrechen lassen. Die Haupthandlung hat mindestens 54 dp Höhe und 16 dp Eckenradius. Eingabefelder haben 12 dp Radius. Die untere Navigation ist 72 dp hoch.
 - Das Package bezieht Farben und Schriften aus dem umgebenden Theme. Änderungen für beide Apps folgen dem [Vorschlag zur gemeinsamen Gestaltung](../../docs/workout_tracking/design.md). Eine Änderung am lokalen Host-Theme wirkt derzeit nur in der Einzel-App.
 
+## Bewegungsauswahl ab 0.1.1
+
+Die fünf Hauptgruppen stehen im ersten Blickfeld. „Weitere“ öffnet die übrigen Gruppen an Ort und Stelle. Beim Antippen tritt die gewählte Bewegung an die Stelle der Gruppenliste. Jeweils nur die passenden Unterteilungen werden eingeblendet. „Alle“ weitet die Suche auf die ganze Gruppe aus. In der Erstellung bleibt auch eine reine Obergruppe möglich. Die Detailauswahl verwendet denselben Wortlaut in Bibliothek, Training und Verlauf.
+
+Bei eingegebenem Suchtext und geöffneter Tastatur haben die Treffer Vorrang. Die aktuelle Einschränkung bleibt in einer kompakten Zeile sichtbar. Antippen schließt die Tastatur und bringt die vollständigen Filter zurück.
+
 ## Gegenprobe bei Änderungen
 
 Leere und befüllte Ansicht, Entwurf, Korrektur, Tastatur, Hell und Dunkel sowie 320 dp mit 150 % Schrift prüfen. Auch den Weg von einem gefilterten Eintrag bis zur vollständigen Einheit testen.

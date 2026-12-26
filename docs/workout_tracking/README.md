@@ -6,7 +6,7 @@ Struktur gilt die jüngere Entscheidung für ein eigenes Flutter-Package.
 Die ursprünglichen Ideen in Abschnitt 2 des Masterplans sind keine Freigabe
 für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 
-## Jetzt testbar · Android 0.1.0
+## Jetzt testbar · Android 0.1.1
 
 Der anschließende Auftrag gibt die erste eigenständige App mit groben
 Kategorien frei. Vorrang hat „Zuerst sehen, was lange zurückliegt“.
@@ -21,10 +21,43 @@ Die Nummern der fachlichen Entwürfe sind unabhängig von der App-Version.
   Der Streifen zeigt die letzten 14 Tage. „Links“ und „Dehnen“ müssen gemeinsam
   zu einer Übung passen. Eine zweite Übung derselben Einheit genügt dafür nicht.
   Beim Öffnen eines Treffers bleibt die vollständige Einheit erreichbar.
-- Die gröberen Gruppen sind der Einstieg. Einzelmuskeln, Bewegungsrichtungen,
+- 0.1.1 ergänzt die unten beschriebenen Bewegungsmuster für Suche, Erstellung,
+  laufende Einheiten und den Rückblick. Einzelmuskeln, weitere Gelenkaktionen,
   Rollen und Arbeitsformen, Planfunktionen, Therapie, Habit-Anbindung und Cloud
   bleiben eigene Ausbauschritte. Keine automatische Schätzung von Belastung.
   Die Reihenfolge und der konkrete Zuschnitt dieser Ausbauschritte sind offen.
+
+## Bewegungsauswahl in 0.1.1
+
+Die gewünschte Unterteilung von Drücken und Ziehen nach Richtung gilt auch
+direkt im Training. Grundlage sind [Anatomie und Bewegung](anatomie_und_bewegung.md)
+und die [Beispiele aus dem Kurs](bewegungsmuster_kraftkurs.md).
+Die folgende Auswahl ist der erste umgesetzte Teil des Katalogs.
+
+| Gruppe | Verfeinerung | Beispiele |
+|---|---|---|
+| Drücken | Horizontal, vertikal, schräg | Bankdrücken, Schulterdrücken |
+| Ziehen | Horizontal, vertikal, schräg | Rudern am Kabel, Klimmzug |
+| Heben | Hüftknick | Kreuzheben |
+| Beugen | Kniebeuge, Stufe, Ausfallschritt | Kniebeuge, Ausfallschritt |
+| Core | Bewegen oder stabilisieren, dann Beugung, Streckung, Seitneigung oder Rotation bzw. Widerstand dagegen | BWS strecken, Unterarmstütz, Antirotation |
+| Weitere | Tragen, Greifen, Fortbewegen, Springen, Drehen, Gelenkbewegung | Bestehende Obergruppen bleiben erhalten |
+
+**Technische Entscheidungen.** Das [Modell](../../packages/workout_tracking/lib/src/model.dart)
+speichert pro Zuordnung den genauesten ausgewählten Pfad. Ein Eintrag
+`push.horizontal` zählt unter Drücken und horizontalem Drücken. Zwei passende
+Übungen derselben Einheit ergeben einen Treffer je Obergruppe. Die Körperseite
+bleibt ein Merkmal des Eintrags. Bei kombinierten Übungen gehören Richtung und
+Bewegung immer zum selben Pfad. Das [gemeinsame Auswahlfeld](../../packages/workout_tracking/lib/src/movement_picker.dart)
+wird in Bibliothek, Training, Bearbeitung und Rückblick verwendet.
+
+**Update von 0.1.0.** Vorhandene grobe Zuordnungen bleiben gültig. Ein alter
+Eintrag `push` erscheint bei „Alle“ und „Offen“. Keine Richtung wird aus dem
+Namen geraten. Bei unveränderten Vorlagen verwenden neue Einträge die neu
+klassifizierte Fassung. Eigene Änderungen an Vorlagen und frühere Einheiten
+behalten ihren Stand. Bei Bedarf die Zuordnung in der jeweiligen Ausführung
+bearbeiten. SQLite bleibt auf Schema 2, die Sicherung auf Format 1. Neue
+Bewegungscodes erfordern beim Einlesen mindestens die App-Version 0.1.1.
 
 ## Fachlicher Einstieg
 

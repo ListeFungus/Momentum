@@ -1,6 +1,12 @@
-# Workout-Tracking für Android · 0.1.0
+# Workout-Tracking für Android · 0.1.1
 
 Die App läuft eigenständig neben Momentum. [Überblick und Entscheidungen](../../docs/workout_tracking/README.md) · [Produkt](PRODUCT.md) · [Design](DESIGN.md) · [Praxistest](../../docs/workout_tracking/ux_pruefung_0_1.md).
+
+## Nach Bewegung suchen
+
+Unter **Übungen** oder im Training über **Übung hinzufügen** zuerst die Bewegung antippen. Unter **Drücken** erscheinen alle Druckübungen. **Horizontal** zeigt zum Beispiel Bankdrücken und Liegestütz, **Vertikal** zeigt Schulterdrücken. Die Richtung bezieht sich auf den Rumpf. **Alle** kehrt zur Obergruppe zurück. Das Kreuz an der Bewegung entfernt den Filter. Du kannst direkt „vertikal ziehen“ eingeben oder den Filter mit einem Muskel und einer Trainingsart kombinieren.
+
+**Eigene Übung erstellen** übernimmt die Auswahl. Eine genauere Richtung ist freiwillig. Tippe die gewählte Richtung erneut an, um nur die Obergruppe zu behalten. Über **Weitere Bewegung** kannst du mehrere Muster zuordnen. In **Am längsten her** öffnet ein Tipp auf die Bewegung ihre Unterteilung. **Offen** zeigt nur grob erfasste Einträge.
 
 ## Erste Einheit
 

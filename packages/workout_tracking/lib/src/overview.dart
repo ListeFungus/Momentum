@@ -296,7 +296,7 @@ class _OverviewState extends State<_Overview> {
   }
 }
 
-class _Matches extends StatelessWidget {
+class _Matches extends StatefulWidget {
   const _Matches(
     this.diary,
     this.id,
@@ -309,64 +309,89 @@ class _Matches extends StatelessWidget {
   final String id, side, type, label;
   final Group group;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(label)),
-    body: SafeArea(
-      child: _narrow(
-        ListenableBuilder(
-          listenable: diary,
-          builder: (c, _) {
-            final hits =
-                recency(
-                  diary.data,
-                  group,
-                  type: type,
-                  side: side,
-                ).where((e) => e.id == id).firstOrNull;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: _insets,
-                  child: _detail(
-                    c,
-                    [
-                      if (type != '') kinds[type]!,
-                      if (side != '') sides[side]!,
-                      _count(
-                        hits?.days.length ?? 0,
-                        'Trainingstag',
-                        'Trainingstage',
+  State<_Matches> createState() => _MatchesState();
+}
+
+class _MatchesState extends State<_Matches> {
+  late String movement = widget.group == Group.movement ? widget.id : '';
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    return Scaffold(
+      appBar: AppBar(title: Text(w.label)),
+      body: SafeArea(
+        child: _narrow(
+          ListenableBuilder(
+            listenable: w.diary,
+            builder: (c, _) {
+              final hits =
+                  recency(
+                    w.diary.data,
+                    w.group,
+                    type: w.type,
+                    side: w.side,
+                    movement: movement,
+                  ).where((e) => e.id == w.id).firstOrNull;
+              return _History(
+                w.diary,
+                only: hits?.hits ?? const [],
+                match:
+                    (a) => matchingLabels(
+                      a,
+                      w.group,
+                      type: w.type,
+                      side: w.side,
+                      movement: movement,
+                    ).containsKey(w.id),
+                header: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (movement.isNotEmpty &&
+                        movementChildren(w.id).isNotEmpty) ...[
+                      _MovementLevels(
+                        movement,
+                        (v) => setState(() => movement = v),
+                        filter: true,
+                        includeOpen:
+                            (k) =>
+                                movement == '$k?' ||
+                                w.diary.data.history.any(
+                                  (s) => s.entries.any(
+                                    (a) => matchingLabels(
+                                      a,
+                                      w.group,
+                                      type: w.type,
+                                      side: w.side,
+                                      movement: '$k?',
+                                    ).containsKey(w.id),
+                                  ),
+                                ),
                       ),
-                      'Zum Prüfen das Training öffnen',
-                    ].join(' · '),
-                  ),
+                      _gap,
+                    ],
+                    _detail(
+                      c,
+                      [
+                        if (w.type != '') kinds[w.type]!,
+                        if (w.side != '') sides[w.side]!,
+                        _count(
+                          hits?.days.length ?? 0,
+                          'Trainingstag',
+                          'Trainingstage',
+                        ),
+                        if (hits != null)
+                          _age(hits.hits.first.day, DateTime.now()),
+                      ].join(' · '),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child:
-                      hits == null
-                          ? const Center(
-                            child: Text('Kein Eintrag mehr vorhanden.'),
-                          )
-                          : _History(
-                            diary,
-                            only: hits.hits,
-                            match:
-                                (a) => matchingLabels(
-                                  a,
-                                  group,
-                                  type: type,
-                                  side: side,
-                                ).containsKey(id),
-                          ),
-                ),
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Week extends StatelessWidget {

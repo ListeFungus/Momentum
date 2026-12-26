@@ -4,6 +4,7 @@ import 'src/model.dart';
 export 'src/model.dart';
 part 'src/overview.dart';
 part 'src/exercises.dart';
+part 'src/movement_picker.dart';
 part 'src/session.dart';
 part 'src/backup.dart';
 
@@ -135,9 +136,29 @@ class WorkoutTrackingView extends StatefulWidget {
   State<WorkoutTrackingView> createState() => _WorkoutTrackingViewState();
 }
 
+// Scaffold consumes viewInsets before they reach its body. Read the
+// native view so the search also works inside the training route.
+mixin _KeyboardAware<T extends StatefulWidget>
+    on State<T>, WidgetsBindingObserver {
+  bool keyboardVisible = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    keyboardVisible = View.of(context).viewInsets.bottom > 0;
+  }
+
+  @override
+  void didChangeMetrics() {
+    final visible = View.of(context).viewInsets.bottom > 0;
+    if (visible != keyboardVisible) setState(() => keyboardVisible = visible);
+  }
+}
+
 class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, _KeyboardAware<WorkoutTrackingView> {
   int page = 0;
+  final libraryKey = GlobalKey<_LibraryState>();
   Diary get diary => widget.diary;
   Timer? timer;
   void tick() {
@@ -187,7 +208,7 @@ class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
     listenable: diary,
     builder: (context, _) {
       final d = diary.data;
-      final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+      final keyboard = keyboardVisible;
       return Column(
         children: [
           Expanded(
@@ -208,8 +229,7 @@ class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
                           IconButton(
                             icon: const Icon(Icons.add_rounded),
                             tooltip: 'Übung erstellen',
-                            onPressed:
-                                () => _open(context, _ExerciseForm(diary)),
+                            onPressed: () => libraryKey.currentState?.create(),
                           ),
                         IconButton(
                           onPressed: () => _open(context, _BackupPage(diary)),
@@ -226,6 +246,7 @@ class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
                         _Overview(diary, start),
                         _Library(
                           diary,
+                          key: libraryKey,
                           onSelected:
                               (e) => _open(
                                 context,
@@ -286,8 +307,9 @@ class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
 }
 
 class _History extends StatelessWidget {
-  const _History(this.diary, {this.only, this.match});
+  const _History(this.diary, {this.only, this.match, this.header});
   final bool Function(Activity)? match;
+  final Widget? header;
   final Diary diary;
   final List<Session>? only;
   @override
@@ -297,20 +319,27 @@ class _History extends StatelessWidget {
       return ListView(
         padding: _insets,
         children: [
-          _title(context, 'Dein Trainingstagebuch'),
-          _detail(
-            context,
-            'Sobald du ein Training abschließt, kannst du hier Übungen, Sätze und das Datum nachträglich ändern.',
-          ),
+          if (header != null) ...[
+            header!,
+            _gap,
+            _detail(context, 'Keine Trainingstage für diese Auswahl.'),
+          ] else ...[
+            _title(context, 'Dein Trainingstagebuch'),
+            _detail(
+              context,
+              'Sobald du ein Training abschließt, kannst du hier Übungen, Sätze und das Datum nachträglich ändern.',
+            ),
+          ],
         ],
       );
     }
     return ListView.separated(
       padding: _insets,
-      itemCount: list.length,
+      itemCount: list.length + (header == null ? 0 : 1),
       separatorBuilder: (_, i) => const Divider(height: 22),
       itemBuilder: (context, i) {
-        final s = list[i];
+        if (header != null && i == 0) return header!;
+        final s = list[header == null ? i : i - 1];
         return ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(

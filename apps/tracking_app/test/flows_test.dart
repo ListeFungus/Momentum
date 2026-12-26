@@ -80,15 +80,15 @@ void main() {
     expect(find.text('Sicherung speichern'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
-  test('Vorlagen haben eine eigene erste Revision', () {
+  test('Änderungen bauen auf der aktuellen Vorlagenrevision auf', () {
     final store = LocalStore(sqlite3.openInMemory());
     addTearDown(store.db.dispose);
     final d = Diary(store);
     final first = library.first;
     d.saveExercise(Exercise(first.id, 'Bankdrücken eng'));
-    expect(d.data.exercises.first.revision, 2);
+    expect(d.data.exercises.first.revision, first.revision + 1);
     d.saveExercise(Exercise(first.id, 'Bankdrücken breit'));
-    expect(store.load().exercises.first.revision, 3);
+    expect(store.load().exercises.first.revision, first.revision + 2);
     d.removeExercise(first.id);
     expect(store.load().exercises.first.id, isNot(first.id));
   });

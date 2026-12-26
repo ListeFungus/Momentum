@@ -25,6 +25,76 @@ const movements = {
   'rotate': 'Drehen',
   'joint': 'Gelenkbewegung',
 };
+
+// Each stored code is one full path. The original codes stay valid on
+// their own, also in older snapshots with no direction recorded.
+const movementParts = {
+  ...movements,
+  'push.horizontal': 'Horizontal',
+  'push.vertical': 'Vertikal',
+  'push.diagonal': 'Schräg',
+  'pull.horizontal': 'Horizontal',
+  'pull.vertical': 'Vertikal',
+  'pull.diagonal': 'Schräg',
+  'hinge.hip': 'Hüftknick',
+  'squat.squat': 'Kniebeuge',
+  'squat.step': 'Stufe',
+  'squat.lunge': 'Ausfallschritt',
+  'core.move': 'Bewegen',
+  'core.move.flexion': 'Beugung',
+  'core.move.extension': 'Streckung',
+  'core.move.lateral': 'Seitneigung',
+  'core.move.rotation': 'Rotation',
+  'core.resist': 'Stabilisieren',
+  'core.resist.flexion': 'Gegen Beugung',
+  'core.resist.extension': 'Gegen Streckung',
+  'core.resist.lateral': 'Gegen Seitneigung',
+  'core.resist.rotation': 'Antirotation',
+};
+
+String movementRoot(String code) => code.split('.').first;
+Iterable<String> movementPath(String code) sync* {
+  final parts = code.split('.');
+  for (int n = 1; n <= parts.length; n++) {
+    yield parts.take(n).join('.');
+  }
+}
+
+String movementLabel(String code) =>
+    movementPath(code).map((part) => movementParts[part]!).join(' › ');
+bool underMovement(String code, String parent) =>
+    parent.isEmpty || code == parent || code.startsWith('$parent.');
+
+Iterable<String> movementChildren(String parent) => movementParts.keys.where(
+  (code) =>
+      code.startsWith('$parent.') && code.lastIndexOf('.') == parent.length,
+);
+
+// '?' is a filter for a missing refinement, never a storable code.
+bool movementMatches(String code, String filter) =>
+    filter.endsWith('?')
+        ? code == filter.substring(0, filter.length - 1)
+        : underMovement(code, filter);
+
+List<String> _moveCodes(dynamic value) {
+  final codes = _codes(value, movementParts);
+  for (final code in codes) {
+    check(!codes.any((other) => other != code && underMovement(other, code)));
+  }
+  return codes;
+}
+
+String _searchText(String text) =>
+    text
+        .toLowerCase()
+        .replaceAll('ä', 'ae')
+        .replaceAll('ö', 'oe')
+        .replaceAll('ü', 'ue')
+        .replaceAll('ß', 'ss')
+        .replaceAll(RegExp(r'[\s›→·,./–-]+'), ' ')
+        .trim();
+
+final _movementWords = movementParts.values.map(_searchText).toSet();
 const muscles = {
   'chest': 'Brust',
   'back': 'Rücken',
@@ -135,15 +205,43 @@ class Exercise {
       _text(j['name'], 100),
       mode: j['mode'],
       note: _text(j['note'], 1000, empty: true),
-      moves: _codes(j['moves'], movements),
+      moves: _moveCodes(j['moves']),
       areas: _codes(j['areas'], muscles),
       types: _codes(j['types'], kinds),
       revision: j['revision'],
     );
   }
+  // Match direction and family on the same path even for mixed exercises.
+  bool matchesSearch(String query, {String movement = ''}) {
+    final paths = moves.where((code) => movementMatches(code, movement));
+    if (movement.isNotEmpty && paths.isEmpty) return false;
+    final text = _searchText(query);
+    if (text.isEmpty) return true;
+    final common = _searchText(
+      [
+        name,
+        note,
+        ...types.map((k) => kinds[k]!),
+        ...areas.map((k) => muscles[k]!),
+      ].join(' '),
+    );
+    final words = text.split(RegExp(r'\s+'));
+    final labels = paths.isEmpty ? [''] : paths.map(movementLabel);
+    final paired = words.where(_movementWords.contains).toSet().length >= 2;
+    return labels.any((label) {
+      final path = _searchText(label);
+      return words.every((word) {
+        if (paired && _movementWords.contains(word)) {
+          return path.split(' ').contains(word);
+        }
+        return common.contains(word) || path.contains(word);
+      });
+    });
+  }
+
   String get subtitle => [
+    ...moves.map(movementLabel),
     ...types.map((k) => kinds[k]!),
-    ...moves.map((k) => movements[k]!),
     ...areas.map((k) => muscles[k]!),
   ].join(' · ');
 }
@@ -160,31 +258,52 @@ Exercise _seed(
   name,
   mode: mode,
   moves: move.isEmpty ? [] : [move],
+  revision: move.contains('.') ? 2 : 1,
   areas: area.isEmpty ? [] : area.split(' '),
   types: [type],
 );
 final library = [
-  _seed('bench', 'Bankdrücken', 'push', 'chest shoulders triceps'),
-  _seed('row', 'Rudern am Kabel', 'pull', 'back biceps'),
-  _seed('squat', 'Kniebeuge', 'squat', 'quads glutes'),
-  _seed('deadlift', 'Kreuzheben', 'hinge', 'glutes hams back'),
-  _seed('pushup', 'Liegestütz', 'push', 'chest shoulders triceps', 'count'),
-  _seed('pullup', 'Klimmzug', 'pull', 'back biceps', 'count'),
-  _seed('pulldown', 'Latzug', 'pull', 'back biceps'),
-  _seed('press', 'Schulterdrücken', 'push', 'shoulders triceps'),
+  _seed('bench', 'Bankdrücken', 'push.horizontal', 'chest shoulders triceps'),
+  _seed('row', 'Rudern am Kabel', 'pull.horizontal', 'back biceps'),
+  _seed('squat', 'Kniebeuge', 'squat.squat', 'quads glutes'),
+  _seed('deadlift', 'Kreuzheben', 'hinge.hip', 'glutes hams back'),
+  _seed(
+    'pushup',
+    'Liegestütz',
+    'push.horizontal',
+    'chest shoulders triceps',
+    'count',
+  ),
+  _seed('pullup', 'Klimmzug', 'pull.vertical', 'back biceps', 'count'),
+  _seed('pulldown', 'Latzug', 'pull.vertical', 'back biceps'),
+  _seed('press', 'Schulterdrücken', 'push.vertical', 'shoulders triceps'),
   _seed('curl', 'Bizepscurl', 'joint', 'biceps'),
   _seed('triceps', 'Trizepsstrecken', 'joint', 'triceps'),
-  _seed('lunge', 'Ausfallschritt', 'squat', 'quads glutes', 'count'),
+  _seed('lunge', 'Ausfallschritt', 'squat.lunge', 'quads glutes', 'count'),
   _seed('calf', 'Wadenheben', 'joint', 'calves'),
   _seed('bridge', 'Beckenheben', '', 'glutes hams', 'count'),
-  _seed('plank', 'Unterarmstütz', 'core', 'abs', 'time', 'stability'),
-  _seed('side', 'Seitstütz', 'core', 'abs', 'time', 'stability'),
+  _seed(
+    'plank',
+    'Unterarmstütz',
+    'core.resist.extension',
+    'abs',
+    'time',
+    'stability',
+  ),
+  _seed('side', 'Seitstütz', 'core.resist.lateral', 'abs', 'time', 'stability'),
   _seed('carry', 'Farmer’s Walk', 'carry', 'forearms', 'distance'),
   _seed('calfstretch', 'Wadendehnung', '', 'calves', 'time', 'stretch'),
   _seed('hipstretch', 'Hüftbeuger dehnen', '', 'hips', 'time', 'stretch'),
   _seed('cheststretch', 'Brust dehnen', '', 'chest', 'time', 'stretch'),
   _seed('hams', 'Oberschenkel hinten dehnen', '', 'hams', 'time', 'stretch'),
-  _seed('tspine', 'BWS strecken', 'core', 'back', 'count', 'mobility'),
+  _seed(
+    'tspine',
+    'BWS strecken',
+    'core.move.extension',
+    'back',
+    'count',
+    'mobility',
+  ),
   _seed('walk', 'Gehen', 'locomotion', '', 'distance', 'endurance'),
   _seed('run', 'Laufen', 'locomotion', '', 'distance', 'endurance'),
   _seed('cycle', 'Radfahren', 'locomotion', '', 'distance', 'endurance'),
@@ -400,8 +519,11 @@ class Journal {
   Session? get draft => sessions.where((s) => !s.finished).firstOrNull;
   List<Session> get history => sessions.where((s) => s.finished).toList();
   Journal update(String key, Object? value) {
-    final revision =
-        (records[key]?.revision ?? (key.startsWith('e.library.') ? 1 : 0)) + 1;
+    final base =
+        key.startsWith('e.library.')
+            ? library.where((e) => 'e.${e.id}' == key).firstOrNull?.revision
+            : null;
+    final revision = (records[key]?.revision ?? base ?? 0) + 1;
     if (value is Exercise) {
       value = Exercise.read({...value.toJson(), 'revision': revision});
     }
@@ -473,6 +595,7 @@ Map<String, String> matchingLabels(
   Group group, {
   String type = '',
   String side = '',
+  String movement = '',
 }) {
   final e = a.exercise;
   if (type.isNotEmpty && !e.types.contains(type)) return {};
@@ -482,7 +605,11 @@ Map<String, String> matchingLabels(
   }
   return switch (group) {
     Group.exercise => {e.id: e.name},
-    Group.movement => {for (final k in e.moves) k: movements[k]!},
+    Group.movement => {
+      for (final k in e.moves)
+        if (movementMatches(k, movement))
+          movementRoot(k): movements[movementRoot(k)]!,
+    },
     Group.area => {for (final k in e.areas) k: muscles[k]!},
     Group.kind => {for (final k in e.types) k: kinds[k]!},
   };
@@ -493,13 +620,20 @@ List<Recency> recency(
   Group group, {
   String type = '',
   String side = '',
+  String movement = '',
 }) {
   final hits = <String, List<Session>>{};
   final names = <String, String>{};
   for (final s in data.history) {
     final seen = <String>{};
     for (final a in s.entries) {
-      final tags = matchingLabels(a, group, side: side, type: type);
+      final tags = matchingLabels(
+        a,
+        group,
+        side: side,
+        type: type,
+        movement: movement,
+      );
       for (final t in tags.entries) {
         if (seen.add(t.key)) {
           names.putIfAbsent(t.key, () => t.value);

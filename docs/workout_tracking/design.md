@@ -38,5 +38,6 @@ Apps brauchen ein Update. Eine Änderung wird nicht über Firebase verteilt.
    Design, schmale Displays und große Schrift in beiden Apps testen.
 
 Bis dahin bleibt die zentrale Momentum-Datei unverändert. Die Einzel-App
-verwendet ein minimales Material-Theme. Die Widget-Tests belegen, dass die
+verwendet ihr [lokales Material-Theme](../../apps/tracking_app/DESIGN.md).
+Die Widget-Tests belegen, dass die
 Einbettung Farbe und Schriftgröße vorgibt und die App dem Systemmodus folgt.

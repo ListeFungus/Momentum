@@ -6,6 +6,26 @@ Struktur gilt die jüngere Entscheidung für ein eigenes Flutter-Package.
 Die ursprünglichen Ideen in Abschnitt 2 des Masterplans sind keine Freigabe
 für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 
+## Jetzt testbar · Android 0.1.0
+
+Der anschließende Auftrag gibt die erste eigenständige App mit groben
+Kategorien frei. Vorrang hat „Zuerst sehen, was lange zurückliegt“.
+[Bedienung, Installation, Updates und Datensicherung](../../apps/tracking_app/README.md)
+sowie [Prüfung der Oberfläche](ux_pruefung_0_1.md) beschreiben den umgesetzten Stand.
+Die Nummern der fachlichen Entwürfe sind unabhängig von der App-Version.
+
+- Fertig sind die freie Einheit mit einem fortsetzbaren Entwurf, 25 Vorlagen,
+  eigene Übungen, optionale Zuordnungen, Verlauf und Korrekturen.
+- „Am längsten her“ ordnet je Bewegung, Muskelbereich, Übung oder Trainingsart
+  nach dem letzten erfassten Tag. Der Suchzeitraum umfasst die ganze Historie.
+  Der Streifen zeigt die letzten 14 Tage. „Links“ und „Dehnen“ müssen gemeinsam
+  zu einer Übung passen. Eine zweite Übung derselben Einheit genügt dafür nicht.
+  Beim Öffnen eines Treffers bleibt die vollständige Einheit erreichbar.
+- Die gröberen Gruppen sind der Einstieg. Einzelmuskeln, Bewegungsrichtungen,
+  Rollen und Arbeitsformen, Planfunktionen, Therapie, Habit-Anbindung und Cloud
+  bleiben eigene Ausbauschritte. Keine automatische Schätzung von Belastung.
+  Die Reihenfolge und der konkrete Zuschnitt dieser Ausbauschritte sind offen.
+
 ## Fachlicher Einstieg
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
@@ -69,10 +89,10 @@ Die Entwürfe enthalten Vorschläge und sind kein Umsetzungsauftrag.
   in seine Navigation aufnehmen. Die Einzel-App bleibt eigenständig lauffähig.
 - Das Package kennt weder Momentum noch die Android-App. Es bekommt Theme und
   Navigation über den Widget-Baum. Die App besitzt `MaterialApp`, `Scaffold` und
-  den Prozessstart. Der Platzhalter ist der gesamte aktuelle Funktionsumfang.
+  den Prozessstart. Es stellt außerdem den Speicher für das Modul bereit.
 - Abgeleitete technische Wahl für die erste Testumgebung: Android, eigene
-  Entwicklungs-ID `de.upgear.tracking_app`, Flutter 3.29.3 / Dart 3.7.2 wie im
-  bestehenden Projekt. Vor Store-Registrierung die endgültige ID festlegen.
+  ID `de.upgear.tracking_app` und separate Debug-ID mit Suffix `.debug`.
+  Für Updates ID und Signierschlüssel beibehalten. Flutter 3.29.3 / Dart 3.7.2.
   Die lokale Pfadabhängigkeit benötigt weder Veröffentlichung noch einen
   gemeinsamen Pub-Workspace. Das Root-Pubspec bleibt unverändert.
 - Gemeinsames Design ist [geplant](design.md). Noch kein ausgelagertes Theme.
@@ -84,7 +104,7 @@ Die Repository-Wurzel des Tracking-Worktrees in VS Code öffnen. In PowerShell
 einmal die Abhängigkeiten auflösen und anschließend **Workout-Tracking** oder
 **Momentum** unter „Ausführen und Debuggen“ wählen. Vor F5 das Android-Gerät
 über „Flutter: Select Device“ auswählen. Die Auswahl „Momentum“ startet den
-Stand dieses Worktrees. Die laufende Firebase-Entwicklung liegt separat.
+Stand dieses Worktrees. Die Einzel-App startet ohne Firebase.
 
 ```powershell
 flutter pub get
@@ -120,18 +140,37 @@ Firebase-Sharing-Branches prüfen. Keine Firebase-Konfiguration kopieren und
 keine vorhandenen Tabellen, Backups oder Cloud-Regeln für das Fundament ändern.
 
 Getrennte Android-IDs bedeuten getrennte Datenbereiche. Gemeinsamer Quellcode
-überträgt keine Daten. Vor dem ersten dauerhaften Speichern das fachliche
-Modell, stabile IDs, Konto-/Gerätezuordnung, lokale Speicherung, Löschungen,
-Konflikte und einen Weg für spätere Übernahme oder Synchronisierung klären.
-Erst dann benötigte Schnittstellen im Modul definieren und je Host bereitstellen.
+überträgt keine Daten. Version 0.1 speichert pro Installation ein Tagebuch.
+Die folgenden technischen Festlegungen dienen der ersten Version.
+
+- [Modell](../../packages/workout_tracking/lib/src/model.dart) mit stabilen IDs,
+  Revisionen, UTC-Änderungszeit, Löschmarkierungen und lokalem Trainingstag.
+  Einträge tragen ihr damaliges Übungsprofil. Spätere Änderungen der Vorlage
+  ändern die erfasste Einheit nicht. Vorhandene Bibliotheks-IDs und
+  Klassifikationscodes niemals für eine andere Bedeutung wiederverwenden.
+- [SQLite](../../apps/tracking_app/lib/local_store.dart) hinter `WorkoutStore`.
+  Schema 2 erweitert Schema 1 transaktional um einen Rücksprung vor dem Import.
+  Unbekannte Versionen und fehlerhafte Datensätze verhindern das Öffnen.
+  Kein Rücksetzen auf eine leere Datenbank. Vor Änderungen Migrationen mit
+  Altbeständen und einem unterbrochenen Schreibvorgang prüfen.
+- JSON-Sicherung `momentum.workout`, Format 1. Die SHA-256-Prüfsumme erkennt
+  versehentliche Änderungen. Die Datei enthält Klartext. Beim Einlesen zuerst
+  Format, Felder, Schlüssel und Zusammenhänge prüfen, erst nach Bestätigung
+  ersetzen. Bei neuen Feldern die bisher strikte Prüfung durch versionierte
+  Leser ergänzen und alte Sicherungen weiter unterstützen.
+- Vor der ersten Cloud-Anbindung Konto- und Gerätezuordnung, Konflikte,
+  Löschungen, doppelte Importe und Rechte klären. Der erste Umzug muss zuerst
+  mit einer Kopie einschließlich eigener Übungen und Entwurf geprüft werden.
+  Die bestehende Momentum-Sicherung umfasst die Einzel-App nicht.
+
 Nach M-005 bleiben Trainingsrohdaten beim Workout, Planung und Erledigung bei
 Aufgaben/Habits. Verbindungen explizit abbilden, keine fremden Tabellen ändern.
 
 ## Git und Planung
 
 - `git status -sb` und `git worktree list` vor jeder Arbeit prüfen.
-  Ausgangsbranch des Fundaments ist `tracking/foundation` ab `momentum/main`.
-  Bis zur Zusammenführung darauf aufbauende Arbeit koordinieren. Danach kurze
+  `tracking/v0.1` enthält `tracking/foundation` und den Stand `d48d7a9` von `main`.
+  Vor einem PR den aktuellen Stand von `momentum/main` prüfen. Danach kurze
   Branches `tracking/<thema>` von aktuellem `momentum/main` und zeitnahe PRs.
   Kein dauerhaft paralleler Entwicklungszweig. Bei gleichzeitiger Arbeit z. B.
   `git fetch momentum main`, dann
@@ -165,7 +204,10 @@ Bearbeitungsstand ausschließlich auf GitHub pflegen.
 Bei offenen Punkten `needs-triage`. Eine Geräteabnahme bleibt bis zur
 tatsächlichen Prüfung offen. Keine automatische Schließung durch einen PR.
 
-## Technische Prüfung des Fundaments am 23.12.2026
+## Historischer Test des Platzhalters am 23.12.2026
+
+Die folgenden Angaben betreffen allein das frühere Fundament. Für aktuelle
+Builds gilt die [Anleitung zu 0.1](../../apps/tracking_app/README.md).
 
 Auf Basis von `45cfc49` bestanden die statische Analyse und 269 Momentum-Tests
 sowie je ein Widget-Test für Package und App. Die bestehenden Backup-Tests

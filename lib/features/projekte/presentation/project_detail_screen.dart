@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/theme/hex_color.dart';
+import 'package:momentum/features/account/presentation/content_transfer_dialog.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/core/date/calendar_days.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
@@ -65,6 +67,30 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               child: Scaffold(
                 appBar: AppBar(
                   title: Text(detail?.project.name ?? 'Projekt'),
+                  actions: [
+                    if (detail != null &&
+                        detail.project.trashedAt == null &&
+                        SharingScope.maybeOf(context) != null)
+                      IconButton(
+                        tooltip: 'Projekt teilen',
+                        icon: const Icon(Icons.person_add_alt_1_outlined),
+                        onPressed: () async {
+                          if (!await _drafts.confirm(context) ||
+                              !context.mounted) {
+                            return;
+                          }
+                          await SharingScope.share(
+                            context,
+                            kind: 'project',
+                            id: projectId,
+                            title: detail.project.name,
+                            summary:
+                                '${detail.singleTaskCount} Aufgaben · '
+                                '${detail.habitCount} Habits · ${detail.bundles.length} Bündel',
+                          );
+                        },
+                      ),
+                  ],
                   bottom: const TabBar(
                     tabs: [Tab(text: 'Übersicht'), Tab(text: 'Analyse')],
                   ),
@@ -81,7 +107,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             detail.project.trashedAt != null
                         ? null
                         : FloatingActionButton.extended(
-                          onPressed: () => _showAddContent(context),
+                          onPressed:
+                              () =>
+                                  _showAddContent(context, detail.project.name),
                           icon: const Icon(Icons.add),
                           label: const Text('Inhalt hinzufügen'),
                         ),
@@ -93,8 +121,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     );
   }
 
-  Future<void> _showAddContent(BuildContext context) async {
+  Future<void> _showAddContent(BuildContext context, String projectName) async {
     if (!await _drafts.confirm(context) || !context.mounted) return;
+    final sharing = SharingScope.maybeOf(context);
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -102,6 +131,26 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           (sheetContext) => SafeArea(
             child: Wrap(
               children: [
+                if (sharing != null)
+                  ListTile(
+                    leading: const Icon(Icons.copy_all_outlined),
+                    title: const Text(
+                      'Vorhandenen Inhalt kopieren oder übertragen',
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      showDialog<void>(
+                        context: context,
+                        builder:
+                            (_) => ContentTransferDialog(
+                              scope: sharing,
+                              owner: sharing.sync.uid,
+                              project: projectId,
+                              projectName: projectName,
+                            ),
+                      );
+                    },
+                  ),
                 ListTile(
                   leading: const Icon(Icons.add_task),
                   title: const Text('Aufgabe oder Habit erstellen'),

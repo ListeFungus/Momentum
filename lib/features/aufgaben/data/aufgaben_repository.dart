@@ -46,6 +46,7 @@ import 'package:momentum/features/aufgaben/data/task_value_analytics_summary.dar
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
 import 'package:momentum/features/aufgaben/data/task_value_unit.dart';
 import 'package:uuid/uuid.dart';
+import 'package:momentum/features/aufgaben/data/task_occurrence_identity.dart';
 
 class AufgabenRepository {
   TaskDisplayGroupService get displayGroups =>
@@ -3976,7 +3977,13 @@ class AufgabenRepository {
         .into(_database.taskEntries)
         .insertOnConflictUpdate(
           TaskEntriesCompanion.insert(
-            id: existingEntry?.id ?? _uuid.v4(),
+            id:
+                existingEntry?.id ??
+                newTaskOccurrenceId(
+                  taskId,
+                  date,
+                  synchronized: _database.isAccountDatabase,
+                ),
             taskId: taskId,
             taskDefinitionVersionId: Value(definitionVersionId),
             scheduledDate: date,
@@ -4066,7 +4073,13 @@ class AufgabenRepository {
         .into(_database.taskEntries)
         .insertOnConflictUpdate(
           TaskEntriesCompanion.insert(
-            id: existingEntry?.id ?? _uuid.v4(),
+            id:
+                existingEntry?.id ??
+                newTaskOccurrenceId(
+                  task.id,
+                  date,
+                  synchronized: _database.isAccountDatabase,
+                ),
             taskId: task.id,
             taskDefinitionVersionId: Value(definitionVersionId),
             scheduledDate: date,
@@ -4150,7 +4163,13 @@ class AufgabenRepository {
         .into(_database.taskEntries)
         .insertOnConflictUpdate(
           TaskEntriesCompanion.insert(
-            id: existingEntry?.id ?? _uuid.v4(),
+            id:
+                existingEntry?.id ??
+                newTaskOccurrenceId(
+                  task.id,
+                  date,
+                  synchronized: _database.isAccountDatabase,
+                ),
             taskId: task.id,
             taskDefinitionVersionId: Value(definitionVersionId),
             scheduledDate: date,
@@ -4237,7 +4256,13 @@ class AufgabenRepository {
       date,
       existingEntry,
     );
-    final entryId = existingEntry?.id ?? _uuid.v4();
+    final entryId =
+        existingEntry?.id ??
+        newTaskOccurrenceId(
+          task.id,
+          date,
+          synchronized: _database.isAccountDatabase,
+        );
     final definitionVersionId = await _definitionVersionIdForEntry(
       task.id,
       date,
@@ -4311,7 +4336,12 @@ class AufgabenRepository {
           .into(_database.taskEntryValues)
           .insertOnConflictUpdate(
             TaskEntryValuesCompanion.insert(
-              id: existingValue?.id ?? _uuid.v4(),
+              id:
+                  existingValue?.id ??
+                  newTaskValueId(
+                    entryId,
+                    synchronized: _database.isAccountDatabase,
+                  ),
               entryId: entryId,
               valueType: valueType,
               numberValue: Value(numberValue),
@@ -4341,7 +4371,13 @@ class AufgabenRepository {
       date,
       existingEntry,
     );
-    final entryId = existingEntry?.id ?? _uuid.v4();
+    final entryId =
+        existingEntry?.id ??
+        newTaskOccurrenceId(
+          taskId,
+          date,
+          synchronized: _database.isAccountDatabase,
+        );
     final definitionVersionId =
         existingEntry?.taskDefinitionVersionId ??
         await _definitionVersionIdForEntry(taskId, date);
@@ -4708,7 +4744,11 @@ class AufgabenRepository {
       if (normalizedDueDate == null) {
         return null;
       }
-      final id = _uuid.v4();
+      final id = newTaskOccurrenceId(
+        task.id,
+        normalizedDueDate,
+        synchronized: _database.isAccountDatabase,
+      );
       await _database
           .into(_database.taskEntries)
           .insert(
@@ -4854,7 +4894,11 @@ class AufgabenRepository {
             .into(_database.taskEntries)
             .insert(
               TaskEntriesCompanion.insert(
-                id: _uuid.v4(),
+                id: newTaskOccurrenceId(
+                  taskId,
+                  initialEntryDate,
+                  synchronized: _database.isAccountDatabase,
+                ),
                 taskId: taskId,
                 taskDefinitionVersionId: Value(definitionVersionId),
                 scheduledDate: initialEntryDate,

@@ -11,9 +11,9 @@ import 'package:momentum/features/aufgaben/data/task_definition_resolver.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
 import 'package:momentum/features/aufgaben/data/task_entries_tabelle.dart';
 import 'package:momentum/features/aufgaben/data/task_lifecycle_service.dart';
+import 'package:momentum/features/aufgaben/data/task_occurrence_identity.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
-import 'package:uuid/uuid.dart';
 
 class TaskInstanceScheduler {
   TaskInstanceScheduler(this._database, {DateTime Function()? now})
@@ -27,7 +27,6 @@ class TaskInstanceScheduler {
   final TaskDefinitionResolver _definitionResolver;
   final TaskLifecycleService _lifecycleService;
   final DateTime Function() _now;
-  final Uuid _uuid = const Uuid();
   Future<void>? _pendingEnsure;
   Zone? _pendingZone;
   DateTime? _lastPreparedDate;
@@ -142,8 +141,8 @@ class TaskInstanceScheduler {
                       ) &
                       _database.taskEntries.scheduledDate.isSmallerOrEqualValue(
                         rangeEnd,
-                  ) &
-                  _database.taskEntries.taskId.isIn(activeTaskIds),
+                      ) &
+                      _database.taskEntries.taskId.isIn(activeTaskIds),
                 ))
               .get();
       final existingEntryDays = <String, Set<String>>{};
@@ -604,7 +603,11 @@ class TaskInstanceScheduler {
           .into(_database.taskEntries)
           .insert(
             TaskEntriesCompanion.insert(
-              id: _uuid.v4(),
+              id: newTaskOccurrenceId(
+                task.id,
+                date,
+                synchronized: _database.isAccountDatabase,
+              ),
               taskId: task.id,
               taskDefinitionVersionId: Value(
                 await _definitionVersionWriter.versionIdForScheduledDate(

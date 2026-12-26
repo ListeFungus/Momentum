@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:momentum/features/aufgaben/data/task_display_group_tables.dart';
 import 'package:momentum/features/aufgaben/data/task_type_changes_table.dart';
 import 'package:momentum/features/calendar/data/calendar_settings_table.dart';
@@ -6,6 +8,8 @@ import 'package:momentum/core/settings/card_display_tables.dart';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:momentum/core/database/account_change_journal.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_tabelle.dart';
 import 'package:momentum/features/aufgaben/data/missed_policy.dart';
 import 'package:momentum/features/aufgaben/data/post_buffer_behavior.dart';
@@ -53,11 +57,56 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(driftDatabase(name: 'momentum'));
+  AppDatabase()
+    : _journalEnabled = false,
+      super(driftDatabase(name: 'momentum'));
 
-  AppDatabase.forTesting(super.e);
+  AppDatabase.forAccount(String uid)
+    : _journalEnabled = true,
+      super(driftDatabase(name: _accountName(uid)));
 
-  AppDatabase.withExecutor(super.e);
+  AppDatabase.forTesting(super.e, {bool account = false})
+    : _journalEnabled = account;
+
+  AppDatabase.withExecutor(super.e) : _journalEnabled = false;
+
+  final bool _journalEnabled;
+  bool get isAccountDatabase => _journalEnabled;
+
+  static String _accountName(String uid) =>
+      'momentum-account-${sha256.convert(utf8.encode(uid))}';
+
+  static Future<void> eraseClosedAccount(String uid) async {
+    final root = await getApplicationDocumentsDirectory();
+    final file = '${root.path}/${_accountName(uid)}.sqlite';
+    for (final suffix in ['', '-wal', '-shm', '-journal']) {
+      final target = File('$file$suffix');
+      if (await target.exists()) await target.delete();
+    }
+    final support = await getApplicationSupportDirectory();
+    final account = sha256.convert(utf8.encode(uid));
+    final folder = Directory('${support.path}/account-imports/$account');
+    if (await folder.exists()) await folder.delete(recursive: true);
+  }
+
+  AccountChangeJournal? _journal;
+
+  Future<AccountChangeJournal> accountJournal() async {
+    if (!_journalEnabled) {
+      throw StateError('Only account databases have a change journal.');
+    }
+    await customSelect('SELECT 1').getSingle();
+    return _journal!;
+  }
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function() action, {
+    bool requireNew = false,
+  }) => super.transaction(() {
+    final journal = _journal;
+    return journal == null ? action() : journal.group(action);
+  }, requireNew: requireNew);
 
   @override
   int get schemaVersion => 26;
@@ -336,6 +385,11 @@ class AppDatabase extends _$AppDatabase {
         await customStatement('PRAGMA foreign_keys = ON');
         if (details.versionNow >= 21) {
           await _ensureProjectAssignmentIndexes();
+        }
+        if (_journalEnabled) {
+          final journal = AccountChangeJournal(this);
+          await journal.install();
+          _journal = journal;
         }
       },
     );

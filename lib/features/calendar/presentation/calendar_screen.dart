@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/features/account/presentation/shared_access_screen.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_description_text.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
@@ -841,6 +843,37 @@ class _CalendarScreenState extends State<CalendarScreen> {
               },
               child: const Text('Heute'),
             ),
+            if (SharingScope.maybeOf(context) != null)
+              IconButton(
+                tooltip: 'Gemeinsame Inhalte am gewählten Tag',
+                icon: const Icon(Icons.group_outlined),
+                onPressed:
+                    () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder:
+                          (_) => SafeArea(
+                            child: FractionallySizedBox(
+                              heightFactor: 0.75,
+                              child: ListView(
+                                padding: const EdgeInsets.all(16),
+                                children: [
+                                  Text(calendarDate(selected)),
+                                  SharedDayList(
+                                    date: selected,
+                                    habitsOnly:
+                                        filter.habits &&
+                                        !filter.tasks &&
+                                        !filter.trackers,
+                                    visible: true,
+                                    onOutgoing: (_) {},
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                    ),
+              ),
             IconButton(
               tooltip: 'Nächster Zeitraum',
               onPressed: () => _step(1),

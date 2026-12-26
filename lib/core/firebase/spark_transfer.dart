@@ -15,12 +15,25 @@ extension SparkTransfer on Spark {
     final path = 'spark/${g['owner']}/contributions/$id';
     final receipt = '$home/receipts/$id';
     if (await db.get(receipt) != null) return {};
+    final projectEdit = input['action'] == 'editProject';
+    if (projectEdit &&
+        (g['kind'] != 'project' ||
+            g['rights']['edit'] != true ||
+            input['projectId'] != g['objectId'] ||
+            input['grantVersion'] != g['version'])) {
+      reject('permission-denied');
+    }
     final edit = input['action'] == 'edit' || input['action'] == 'remove';
     await db.commit([
       db.put(
         path,
         {
-          'action': edit ? input['action'] : 'create',
+          'action':
+              projectEdit
+                  ? 'editProject'
+                  : edit
+                  ? input['action']
+                  : 'create',
           'creator': uid,
           'grant': grant.id,
           'version': g['version'],
@@ -46,7 +59,43 @@ extension SparkTransfer on Spark {
     final changes = <Json>[];
     try {
       final payload = jsonDecode(p['payload']);
-      if (p['action'] == 'edit' || p['action'] == 'remove') {
+      if (p['action'] == 'editProject') {
+        // A contribution can change visible fields only, never ownership,
+        // membership, ordering or lifecycle state.
+        final id = identifier(p['project']);
+        final grant = (await db.require(_grant(p['grant']))).data;
+        if (grant['owner'] != uid ||
+            grant['recipient'] != p['creator'] ||
+            grant['status'] != 'accepted' ||
+            grant['kind'] != 'project' ||
+            grant['objectId'] != id ||
+            grant['rights']['edit'] != true ||
+            grant['version'] != p['version']) {
+          reject();
+        }
+        final old =
+            (await db.require(row('projects', [id]))).data['data'] as Json;
+        if (old['trashed_at'] != null || old['deleted_at'] != null) reject();
+        final fields = payload as Json;
+        final name = (fields['name'] as String?)?.trim();
+        final color = fields['color_hex'] as String?;
+        final description = (fields['description'] as String?)?.trim();
+        if (name != null && (name.isEmpty || name.length > 200) ||
+            color != null && !RegExp(r'^#[a-fA-F0-9]{6}$').hasMatch(color) ||
+            description != null && description.length > 10000) {
+          reject();
+        }
+        changes.add(
+          _change('projects', {
+            ...old,
+            if (name != null) 'name': name,
+            if (color != null) 'color_hex': color,
+            if (description != null) 'description': description,
+            'revision': (old['revision'] as int? ?? 0) + 1,
+            'updated_at': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          }, old),
+        );
+      } else if (p['action'] == 'edit' || p['action'] == 'remove') {
         final id = identifier(p['task']);
         final remove = p['action'] == 'remove';
         final name = remove ? 'remove' : (payload['name'] as String).trim();

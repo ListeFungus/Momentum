@@ -274,7 +274,7 @@ service cloud.firestore {
       return via(g) && d.version==g.version && d.creator==me() && d.changed==request.time &&
        d.keys().hasOnly(['grant','version','creator','changed','action','payload','project','task']) &&
        d.payload is string && d.payload.size()<600000 &&
-       (d.action=='create' ? g.kind=='project' && g.rights.create && d.project==g.objectId && get(project(o,d.project)).data.active :
+       (d.action in ['create','editProject'] ? g.kind=='project' && (d.action=='create' ? g.rights.create : g.rights.edit) && d.project==g.objectId && get(project(o,d.project)).data.active :
         fits(g,o,d.task,link(o,d.task)) && ((d.action=='edit' && g.rights.edit) || (d.action=='remove' && g.kind=='project' && g.rights.removeOwn && get(/databases/$(database)/documents/spark/$(o)/items/$(d.task)).data.creator==me())));
     }
     allow read,delete: if mine();

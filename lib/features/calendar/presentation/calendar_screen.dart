@@ -859,14 +859,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 padding: const EdgeInsets.all(16),
                                 children: [
                                   Text(calendarDate(selected)),
-                                  SharedDayList(
+                                  _SharedCalendarDay(
                                     date: selected,
-                                    habitsOnly:
-                                        filter.habits &&
-                                        !filter.tasks &&
-                                        !filter.trackers,
-                                    visible: true,
-                                    onOutgoing: (_) {},
+                                    filter: filter,
                                   ),
                                 ],
                               ),
@@ -982,4 +977,82 @@ class _CalendarScreenState extends State<CalendarScreen> {
           body: content,
         );
   }
+}
+
+class _SharedCalendarDay extends StatefulWidget {
+  const _SharedCalendarDay({required this.date, required this.filter});
+  final DateTime date;
+  final CalendarFilter filter;
+
+  @override
+  State<_SharedCalendarDay> createState() => _SharedCalendarDayState();
+}
+
+class _SharedCalendarDayState extends State<_SharedCalendarDay> {
+  String? _owner;
+  String? _project;
+  @override
+  Widget build(BuildContext context) => SharedDayBuilder(
+    date: widget.date,
+    builder: (context, day) {
+      final entries = day.items.where((item) {
+        if (item['mode'] == 'value' &&
+            item['task']?['value_commitment'] == 'pure_tracking') {
+          return widget.filter.trackers;
+        }
+        if (item['kind'] == 'bundle') {
+          return widget.filter.trackers || widget.filter.habits;
+        }
+        return item['taskType'] == 'habit'
+            ? widget.filter.habits
+            : widget.filter.tasks;
+      });
+      final people = {
+        for (final item in entries)
+          item['owner'] as String: item['person'] as String,
+      };
+      final projects = {
+        for (final item in entries)
+          if (item['project'] != null)
+            SharedDay.projectKey(item): item['projectName'] as String,
+      };
+      final owner = people.containsKey(_owner) ? _owner : null;
+      final project = projects.containsKey(_project) ? _project : null;
+      final visible = entries.where(
+        (item) =>
+            (owner == null || item['owner'] == owner) &&
+            (project == null || SharedDay.projectKey(item) == project),
+      );
+      Widget filter(
+        String label,
+        String? selected,
+        Map<String, String> values,
+        ValueChanged<String?> edit,
+      ) => DropdownButton<String>(
+        value: selected ?? '',
+        isExpanded: true,
+        items: [
+          DropdownMenuItem(value: '', child: Text(label)),
+          for (final e in values.entries)
+            DropdownMenuItem(
+              value: e.key,
+              child: Text(e.value, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (v) => setState(() => edit(v == '' ? null : v)),
+      );
+      return Column(
+        children: [
+          if (day.notice != null) day.notice!,
+          if (people.length > 1)
+            filter('Alle Personen', owner, people, (v) => _owner = v),
+          if (projects.isNotEmpty)
+            filter('Alle Projekte', project, projects, (v) => _project = v),
+          if (visible.isEmpty && day.notice == null)
+            const Text('Keine gemeinsamen Einträge für diese Auswahl.'),
+          for (final item in visible) day.task(item),
+        ],
+      );
+    },
+  );
 }

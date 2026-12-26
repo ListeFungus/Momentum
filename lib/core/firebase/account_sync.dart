@@ -50,6 +50,14 @@ class AccountSync extends ChangeNotifier {
   bool get deleted => _deleted;
 
   void markDeleted() => _deleted = true;
+  int _dayRevision = 0;
+  int get dayRevision => _dayRevision;
+  void _entryChanged({bool invalidate = false}) {
+    if (invalidate) _sharedDays.clear();
+    _dayRevision++;
+    if (!_closed) notifyListeners();
+  }
+
   int? get sharingRevision => _sharingRevision;
 
   int? calibratedCaptureTime() {
@@ -176,9 +184,16 @@ class AccountSync extends ChangeNotifier {
       throw StateError('The account is unavailable.');
     }
     await journal.queueRequest(operation, payload);
+    if (payload['entryId'] != null) _entryChanged();
     await refreshPending();
     request();
   }
+
+  Future<Map<String, dynamic>> readSharedContent(
+    String action,
+    Map<String, Object?> fields,
+  ) async =>
+      _call(await firebase.ready(), 'sharing', {'action': action, ...fields});
 
   Future<Map<String, dynamic>> sharedDay(
     String date, {
@@ -187,7 +202,7 @@ class AccountSync extends ChangeNotifier {
     if (refresh) _sharedDays.remove(date);
     final revision = _sharingRevision;
     final day = await _sharedDays.putIfAbsent(date, () => _loadSharedDay(date));
-    final pending = await _journal!.pendingSharedCheckboxes();
+    final pending = await _journal!.pendingSharedEntries();
     if (_closed || revision != _sharingRevision) {
       throw StateError('Sharing access changed.');
     }
@@ -201,29 +216,46 @@ class AccountSync extends ChangeNotifier {
       ...day,
       'results': [
         for (final entry in (day['results'] as List).cast<Map>())
-          _applyQueuedCheckbox(
-            entry,
-            byEntry[(entry['owner'], entry['entry'])],
-          ),
+          _applyQueuedEntry(entry, byEntry[(entry['owner'], entry['entry'])]),
       ],
     };
   }
 
-  Map _applyQueuedCheckbox(Map entry, Map<String, dynamic>? change) {
+  Map _applyQueuedEntry(Map entry, Map<String, dynamic>? change) {
     if (change == null ||
         change['taskId'] != entry['taskId'] ||
         change['baseRevision'] != entry['revision']) {
       return entry;
     }
-    final completed = change['completed'] == true;
-    final access = completed ? 'recording' : 'correction';
+    final access = entry['status'] == 'pending' ? 'recording' : 'correction';
+    final value = change['action'] == 'recordValue';
+    final check = change['action'] == 'recordCheckbox';
+    final answer =
+        check ? (change['completed'] == true ? true : null) : change['answer'];
+    final completed = value || answer != null;
     if (change['grantId'] != entry['${access}Path'] ||
         change['grantVersion'] != entry['${access}Version']) {
       return entry;
     }
     return {
       ...entry,
-      'status': completed ? 'success' : 'pending',
+      'status':
+          !completed
+              ? 'pending'
+              : value
+              ? 'recorded'
+              : check || answer == (entry['successValue'] == 1)
+              ? 'success'
+              : 'failure',
+      'answer':
+          answer == null
+              ? null
+              : answer == true
+              ? 1
+              : 0,
+      if (value) 'pendingValue': change['value'],
+      'completionLabel': completed ? 'Du' : null,
+      'both': false,
       'captured': completed,
       'pendingSync': true,
     };
@@ -402,6 +434,7 @@ class AccountSync extends ChangeNotifier {
         await _call(clients, 'sharing', payload);
         if (!_isCurrentSession(clients)) return;
         await journal.finishRequest(operation, rejected: false);
+        if (payload['entryId'] != null) _entryChanged(invalidate: true);
       } on SparkException catch (error) {
         if (!_isCurrentSession(clients)) return;
         if (error.code != 'permission-denied' &&
@@ -414,6 +447,7 @@ class AccountSync extends ChangeNotifier {
         await journal.finishRequest(operation, rejected: true);
         _sharedDays.clear();
         await journal.invalidateSharingProjections();
+        _entryChanged(invalidate: true);
       }
     }
     if (!_isCurrentSession(clients) || _paused) return;

@@ -130,6 +130,9 @@ extension SparkSync on Spark {
                 data['trashed_at'] == null &&
                 data['deleted_at'] == null,
             'name': data?['name'] ?? '',
+            'description': data?['description'],
+            'color': data?['color_hex'],
+            'archived': data?['archived_at'] != null,
           }),
         );
       }

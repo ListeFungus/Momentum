@@ -1,5 +1,15 @@
 # Momentum – Umsetzungsstand Firebase und gemeinsame Nutzung
 
+## Gemeinsame Anzeige · 26.12.2026
+
+Auf `codex/shared-content-ux` verwenden eigene und empfangene Aufgaben in „Heute“ und „Habits“ dieselbe Zeilenanordnung. Offene und erfasste Einträge, Personen- und Projektfilter sowie der Zähler verwenden dieselbe Auswahl. Der Avatar zeigt beim Antippen Person und Rechte, ohne Bild erscheint die Initiale. Ein Auge öffnet den Eintrag, wenn die aktuelle Erfassung oder Korrektur gesperrt ist. Bearbeiten kann unabhängig davon erlaubt sein. Ein Projektzugang und eine direkte Freigabe desselben Vorkommens erzeugen weiterhin nur einen Eintrag.
+
+Empfangene Projekte erscheinen als normale Projektkarten, auch ohne heutige Aufgabe. Termine lassen sich im Projekt und im Tagesfeed erfassen. Die Karten verwenden die freigegebene Projektion, keine Kopien in den eigenen Tabellen. Die lokale Sortierung, Archivierung und Löschung bleiben beim Eigentümer. Frühere Projektionen enthalten nur den Namen. Bis zum nächsten Abgleich einer Projektänderung beim Eigentümer erscheinen sie mit Ersatzfarbe und ohne Beschreibung. Bei Änderungen werden nur die bearbeiteten Felder übertragen.
+
+**Vor einer Online-Freigabe** müssen beide Geräte die neue App-Version verwenden und die ergänzte Regel für `editProject` muss geprüft und bereitgestellt sein. Das bestehende Bearbeitungsrecht eines Projekts wird für Name, Beschreibung und Farbe verwendet. Es gibt keinen direkten Schreibzugriff auf fremde Projekte. Wie bei der Umbenennung von Aufgaben übernimmt das Eigentümerkonto den Beitrag beim nächsten Abgleich. Der Projektbeitrag prüft Freigabeversion, Mitglied und Bearbeitungsrecht erneut. Die Gastbearbeitung einer Aufgabe umfasst hier den Namen. Die vollständige Bearbeitung von Planung, Rhythmus und Messdefinition ist weiterhin offen.
+
+Lokale Nachweise stehen in `test/features/account/presentation/shared_content_test.dart`, `scripts/spark_smoke.dart` und `scripts/spark_drift_test.dart`. Die Tests prüfen unter anderem gemischte Listen, Korrekturen, Rechteentzug, Projektänderungen und den Schutz vor unzulässigen Schreibzugriffen. Die Onlineabnahme steht aus.
+
 ## Spark · 24.12.2026
 
 [Auftrag](CODEX_PROMPT.md) und [technische Hinweise](START_HERE.md) gelten für `codex/firebase-spark`. Lokaler Prüfstand 24./25.12.2026 auf Basis von `684007d`. **Die Onlineabnahme auf zwei Handys steht aus.** [Einrichtung, Build und Testanleitung](../../firebase_setup.md).

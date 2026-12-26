@@ -58,6 +58,7 @@ extension SparkSharing on Spark {
         return db.retry(() => record(input));
       case 'createProjectContent':
         return contribute(input);
+      case 'editProject':
       case 'remove':
       case 'edit':
         return editItem(input);
@@ -232,33 +233,40 @@ extension SparkSharing on Spark {
     final all =
         (await grants()).where((d) => d.data['status'] == 'accepted').toList();
     final paths = <(String, String), List<Document>>{};
-    final projects = <String, String>{};
+    final projects = <String, Json>{};
     final joined = <String, DateTime>{};
     final people = <String, String>{};
     final avatars = <String, String>{};
     for (final grant in all) {
       final g = grant.data;
       final String owner = g['owner'], id = g['objectId'];
-      if (owner == uid || single && input['owner'] != owner) continue;
-      if (!people.containsKey(owner)) {
-        people[owner] = g['senderName'];
-        if (!single && g['senderHandle'] != null) {
+      if (single && input['owner'] != owner) continue;
+      final String other = owner == uid ? g['recipient'] : owner;
+      if (!people.containsKey(other)) {
+        people[other] =
+            (owner == uid ? g['recipientName'] : g['senderName']) ?? 'Mitglied';
+        if (!single) {
           try {
+            // Recipient profiles are readable only for eligible connections.
             final profile =
-                (await this.people({
-                  'action': 'find',
-                  'handle': g['senderHandle'],
-                }))['profile'];
-            if (profile?['uid'] == owner) {
-              people[owner] = profile['name'];
+                owner == uid
+                    ? (await db.get('sparkProfiles/$other'))?.data
+                    : g['senderHandle'] == null
+                    ? null
+                    : (await this.people({
+                      'action': 'find',
+                      'handle': g['senderHandle'],
+                    }))['profile'];
+            if (profile?['uid'] == other) {
+              people[other] = profile['name'];
               if (profile['avatarVersion'] != null) {
                 final image = await this.people({
                   'action': 'getAvatar',
-                  'target': owner,
+                  'target': other,
                   'handle': profile['handle'],
                   'version': profile['avatarVersion'],
                 });
-                if (image['png'] case final String png) avatars[owner] = png;
+                if (image['png'] case final String png) avatars[other] = png;
               }
             }
           } on SparkException catch (e) {
@@ -268,6 +276,7 @@ extension SparkSharing on Spark {
           }
         }
       }
+      if (owner == uid) continue;
       void add(String task) {
         if (!single || task == input['taskId']) {
           (paths[(owner, task)] ??= []).add(grant);
@@ -279,7 +288,14 @@ extension SparkSharing on Spark {
         try {
           final project = await db.require(path);
           if (project.data['active'] != true) continue;
-          projects[grant.id] = project.data['name'];
+          projects[grant.id] = {
+            ..._grantView(grant, uid),
+            'title': project.data['name'],
+            'person': people[owner],
+            'color': project.data['color'],
+            'description': project.data['description'],
+            'archived': project.data['archived'] == true,
+          };
           for (final member in await db.query('$path/members')) {
             joined['${grant.id}/${member.id}'] = member.data['joined'] ?? _past;
             add(member.id);
@@ -306,7 +322,8 @@ extension SparkSharing on Spark {
             candidates.where((p) => p.data['kind'] == 'project').firstOrNull;
         final projectData = {
           'project': projectPath?.data['objectId'],
-          'projectName': projects[projectPath?.id],
+          'projectName': projects[projectPath?.id]?['title'],
+          'projectColor': projects[projectPath?.id]?['color'],
         };
         if (doc.data['kind'] == 'bundle') {
           final version = await bundleVersion(owner, id, day);
@@ -418,6 +435,22 @@ extension SparkSharing on Spark {
               'taskId': id,
               'taskType': task['task_type'],
               'mode': task['erfassungsmodus'],
+              'answer': record['checkbox_value'],
+              'successValue': task['success_value'],
+              if (permitted
+                      .where((p) => p.data['rights']['edit'] == true)
+                      .firstOrNull
+                  case final edit?) ...{
+                'canEdit': true,
+                'editPath': edit.id,
+                'editVersion': edit.data['version'],
+              },
+              if (task['erfassungsmodus'] == 'value') ...{
+                'task': task,
+                'record': record,
+                'value': event['value'],
+                'virtual': event['virtual'] == true,
+              },
               'grantId': permitted.first.id,
               'entry': record['id'],
               'revision': record['revision'],
@@ -473,12 +506,13 @@ extension SparkSharing on Spark {
             );
     return {
       'results': results,
+      'projects': projects.values.toList(),
       'avatars': avatars,
       'outgoing': [
         for (final g in outgoing)
           {
             ..._grantView(g, uid),
-            'person': g.data['recipientName'],
+            'person': people[g.data['recipient']],
             'both': [
               for (final e in ownEvents)
                 if (e.data['second'] != null) e.id,

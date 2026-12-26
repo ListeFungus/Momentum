@@ -6,8 +6,9 @@ class ProjectCard extends StatelessWidget {
   const ProjectCard({
     required this.project,
     required this.onOpen,
-    required this.onEdit,
-    required this.onDelete,
+    this.onEdit,
+    this.onDelete,
+    this.avatar,
     this.onArchive,
     this.archiveLabel = 'Projekt archivieren',
     super.key,
@@ -15,8 +16,9 @@ class ProjectCard extends StatelessWidget {
 
   final Project project;
   final VoidCallback onOpen;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final Widget? avatar;
   final VoidCallback? onArchive;
   final String archiveLabel;
 
@@ -63,59 +65,63 @@ class ProjectCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    PopupMenuButton<_ProjectAction>(
-                      tooltip: 'Projektoptionen',
-                      onSelected: (action) {
-                        switch (action) {
-                          case _ProjectAction.edit:
-                            onEdit();
-                          case _ProjectAction.delete:
-                            onDelete();
-                          case _ProjectAction.archive:
-                            onArchive?.call();
-                        }
-                      },
-                      itemBuilder:
-                          (context) => [
-                            if (onArchive != null)
-                              PopupMenuItem(
-                                value: _ProjectAction.archive,
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.archive_outlined),
-                                    const SizedBox(width: 12),
-                                    Text(archiveLabel),
-                                  ],
+                    if (avatar != null) avatar!,
+                    if (onEdit != null || onDelete != null || onArchive != null)
+                      PopupMenuButton<_ProjectAction>(
+                        tooltip: 'Projektoptionen',
+                        onSelected: (action) {
+                          switch (action) {
+                            case _ProjectAction.edit:
+                              onEdit?.call();
+                            case _ProjectAction.delete:
+                              onDelete?.call();
+                            case _ProjectAction.archive:
+                              onArchive?.call();
+                          }
+                        },
+                        itemBuilder:
+                            (context) => [
+                              if (onArchive != null)
+                                PopupMenuItem(
+                                  value: _ProjectAction.archive,
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.archive_outlined),
+                                      const SizedBox(width: 12),
+                                      Text(archiveLabel),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            const PopupMenuItem(
-                              value: _ProjectAction.edit,
-                              child: Row(
-                                children: [
-                                  Icon(Icons.edit_outlined),
-                                  SizedBox(width: 12),
-                                  Text('Projekt bearbeiten'),
-                                ],
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: _ProjectAction.delete,
-                              child: Row(
-                                children: [
-                                  Icon(Icons.delete_outline),
-                                  SizedBox(width: 12),
-                                  Text('In Papierkorb'),
-                                ],
-                              ),
-                            ),
-                          ],
-                      icon: Icon(Icons.more_vert, color: foregroundColor),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
+                              if (onEdit != null)
+                                const PopupMenuItem(
+                                  value: _ProjectAction.edit,
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.edit_outlined),
+                                      SizedBox(width: 12),
+                                      Text('Projekt bearbeiten'),
+                                    ],
+                                  ),
+                                ),
+                              if (onDelete != null)
+                                PopupMenuItem(
+                                  value: _ProjectAction.delete,
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.delete_outline),
+                                      SizedBox(width: 12),
+                                      Text('In Papierkorb'),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                        icon: Icon(Icons.more_vert, color: foregroundColor),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 if (hasDescription) ...[

@@ -36,6 +36,7 @@ class TaskCard extends StatelessWidget {
     this.onOpenLinkedBundleDetails,
     this.onPause,
     this.metaLabel,
+    this.avatar,
     this.recentEntries = const [],
     this.recentInterruptions = const [],
     this.historyDate,
@@ -56,6 +57,7 @@ class TaskCard extends StatelessWidget {
   final VoidCallback? onOpenLinkedBundleDetails;
   final VoidCallback? onPause;
   final String? metaLabel;
+  final Widget? avatar;
   final List<TaskEntry> recentEntries;
   final List<TaskPlanningInterruption> recentInterruptions;
   final DateTime? historyDate;
@@ -99,7 +101,6 @@ class TaskCard extends StatelessWidget {
             ? task.booleanValue == null
             : !task.isCompleted);
     final question = task.task.questionText.trim();
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
 
     Widget title = Tooltip(
       message: expanded ? 'Karte einklappen' : 'Karte aufklappen',
@@ -183,7 +184,7 @@ class TaskCard extends StatelessWidget {
       control = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _AnswerButton(
+          TaskAnswerButton(
             yes: false,
             selected: task.booleanValue == false,
             successful: task.task.successValue == false,
@@ -194,7 +195,7 @@ class TaskCard extends StatelessWidget {
                 ),
           ),
           const SizedBox(width: 8),
-          _AnswerButton(
+          TaskAnswerButton(
             yes: true,
             selected: task.booleanValue == true,
             successful: task.task.successValue == true,
@@ -220,35 +221,21 @@ class TaskCard extends StatelessWidget {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stacked = constraints.maxWidth < 345 || textScale > 1.3;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(minHeight: veryCompact ? 48 : 56),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 3,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: projectColor,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(child: title),
-                    if (!stacked) ...[const SizedBox(width: 9), control],
-                  ],
-                ),
-              ),
-              if (stacked)
-                Align(alignment: Alignment.centerRight, child: control),
-              if (expanded) ...[
+    return TaskChecklistRow(
+      title: title,
+      avatar: avatar,
+      control: control,
+      veryCompact: veryCompact,
+      projectColor: projectColor,
+      minInlineWidth:
+          isValue && avatar != null
+              ? 395
+              : isValue || isBoolean || resolvedWithoutInput
+              ? 345
+              : 0,
+      details:
+          expanded
+              ? [
                 Divider(color: palette.line, height: 16),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 0, 10),
@@ -338,11 +325,8 @@ class TaskCard extends StatelessWidget {
                     ],
                   ),
                 ),
-              ],
-            ],
-          ),
-        );
-      },
+              ]
+              : const [],
     );
   }
 
@@ -468,8 +452,9 @@ class TaskCard extends StatelessWidget {
   );
 }
 
-class _AnswerButton extends StatelessWidget {
-  const _AnswerButton({
+class TaskAnswerButton extends StatelessWidget {
+  const TaskAnswerButton({
+    super.key,
     required this.yes,
     required this.selected,
     required this.successful,
@@ -673,4 +658,64 @@ enum _TaskAction {
   share,
   reminder,
   delete,
+}
+
+/// Shared layout keeps controls and avatar targets aligned across ownership.
+class TaskChecklistRow extends StatelessWidget {
+  const TaskChecklistRow({
+    required this.title,
+    required this.projectColor,
+    required this.control,
+    required this.veryCompact,
+    required this.minInlineWidth,
+    required this.details,
+    this.avatar,
+    super.key,
+  });
+  final Widget title, control;
+  final Widget? avatar;
+  final Color projectColor;
+  final bool veryCompact;
+  final double minInlineWidth;
+  final List<Widget> details;
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            textScale > 1.3 || constraints.maxWidth < minInlineWidth;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 8, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: veryCompact ? 48 : 56),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 3,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: projectColor,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(child: title),
+                    if (avatar != null) avatar!,
+                    if (!stacked) ...[const SizedBox(width: 9), control],
+                  ],
+                ),
+              ),
+              if (stacked)
+                Align(alignment: Alignment.centerRight, child: control),
+              ...details,
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

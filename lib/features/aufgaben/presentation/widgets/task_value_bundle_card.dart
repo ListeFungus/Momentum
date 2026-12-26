@@ -21,9 +21,11 @@ class TaskValueBundleCard extends StatefulWidget {
     required this.onConfigureCardMetric,
     required this.onDissolve,
     required this.onDelete,
+    this.avatar,
     super.key,
   });
 
+  final Widget? avatar;
   final TaskValueBundleForDate bundle;
   final DateTime scheduledDate;
   final FutureOr<void> Function(TaskForDate task, TaskValueInput value)
@@ -129,6 +131,7 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                       ),
                     ),
                   ),
+                  if (widget.avatar != null) widget.avatar!,
                   toggle,
                   PopupMenuButton<_BundleAction>(
                     tooltip: 'Bündeloptionen',

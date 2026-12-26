@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/features/account/presentation/shared_access_screen.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
@@ -82,111 +83,136 @@ class _ProjectList extends StatelessWidget {
         }
 
         final projects = snapshot.data!;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (projects.length > 1)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                child: Text(
-                  'Zum Sortieren eine Projektkarte gedrückt halten und verschieben.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            if (projects.isEmpty)
-              Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
+        return SharedDayBuilder(
+          date: DateTime.now(),
+          builder: (context, day) {
+            final received =
+                day.projects
+                    .where((g) => (g['archived'] == true) == archived)
+                    .toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (day.notice != null) day.notice!,
+                if (projects.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                     child: Text(
-                      archived
-                          ? 'Noch keine archivierten Projekte.'
-                          : 'Noch keine Projekte. Mit „Projekt“ kannst du eines anlegen.',
-                      textAlign: TextAlign.center,
+                      'Zum Sortieren eine Projektkarte gedrückt halten und verschieben.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-              )
-            else
-              Expanded(
-                child: ReorderableListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-                  buildDefaultDragHandles: false,
-                  itemCount: projects.length,
-                  onReorder: (oldIndex, newIndex) {
-                    if (newIndex > oldIndex) {
-                      newIndex--;
-                    }
-
-                    final reorderedProjects = [...projects];
-                    final project = reorderedProjects.removeAt(oldIndex);
-                    reorderedProjects.insert(newIndex, project);
-
-                    repository.reorderProjects(
-                      reorderedProjects.map((project) => project.id).toList(),
-                    );
-                  },
-                  itemBuilder: (context, index) {
-                    final project = projects[index];
-
-                    return Padding(
-                      key: ValueKey(project.id),
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: ReorderableDelayedDragStartListener(
-                        index: index,
-                        child: ProjectCard(
-                          project: project,
-                          onOpen: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder:
-                                    (context) => ProjectDetailScreen(
-                                      projectId: project.id,
-                                      repository: repository,
-                                      aufgabenRepository: aufgabenRepository,
-                                    ),
-                              ),
-                            );
-                          },
-                          onEdit: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder:
-                                    (context) => ProjectEditScreen(
-                                      project: project,
-                                      repository: repository,
-                                    ),
-                              ),
-                            );
-                          },
-                          onDelete: () {
-                            _confirmDeleteProject(
-                              context: context,
-                              project: project,
-                              repository: repository,
-                            );
-                          },
-                          onArchive: () async {
-                            if (archived) {
-                              await repository.unarchiveProject(project.id);
-                            } else {
-                              await repository.archiveProject(project.id);
-                            }
-                          },
-                          archiveLabel:
-                              archived
-                                  ? 'Aus Archiv holen'
-                                  : 'Projekt archivieren',
+                if (projects.isEmpty && received.isEmpty)
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          archived
+                              ? 'Noch keine archivierten Projekte.'
+                              : 'Noch keine Projekte. Mit „Projekt“ kannst du eines anlegen.',
+                          textAlign: TextAlign.center,
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
-          ],
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: ReorderableListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+                      buildDefaultDragHandles: false,
+                      itemCount: projects.length + received.length,
+                      onReorder: (oldIndex, newIndex) {
+                        if (oldIndex >= projects.length) return;
+                        newIndex = newIndex.clamp(0, projects.length);
+                        if (newIndex > oldIndex) {
+                          newIndex--;
+                        }
+
+                        final reorderedProjects = [...projects];
+                        final project = reorderedProjects.removeAt(oldIndex);
+                        reorderedProjects.insert(newIndex, project);
+
+                        repository.reorderProjects(
+                          reorderedProjects
+                              .map((project) => project.id)
+                              .toList(),
+                        );
+                      },
+                      itemBuilder: (context, index) {
+                        if (index >= projects.length) {
+                          final grant = received[index - projects.length];
+                          return Padding(
+                            key: ValueKey('shared:${grant['grantId']}'),
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: day.projectCard(context, grant, repository),
+                          );
+                        }
+                        final project = projects[index];
+
+                        return Padding(
+                          key: ValueKey(project.id),
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: ReorderableDelayedDragStartListener(
+                            index: index,
+                            child: ProjectCard(
+                              project: project,
+                              avatar: day.avatar(
+                                day.recipients('project:${project.id}'),
+                              ),
+                              onOpen: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder:
+                                        (context) => ProjectDetailScreen(
+                                          projectId: project.id,
+                                          repository: repository,
+                                          aufgabenRepository:
+                                              aufgabenRepository,
+                                        ),
+                                  ),
+                                );
+                              },
+                              onEdit: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder:
+                                        (context) => ProjectEditScreen(
+                                          project: project,
+                                          repository: repository,
+                                        ),
+                                  ),
+                                );
+                              },
+                              onDelete: () {
+                                _confirmDeleteProject(
+                                  context: context,
+                                  project: project,
+                                  repository: repository,
+                                );
+                              },
+                              onArchive: () async {
+                                if (archived) {
+                                  await repository.unarchiveProject(project.id);
+                                } else {
+                                  await repository.archiveProject(project.id);
+                                }
+                              },
+                              archiveLabel:
+                                  archived
+                                      ? 'Aus Archiv holen'
+                                      : 'Projekt archivieren',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
         );
       },
     );

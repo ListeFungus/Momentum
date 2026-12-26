@@ -433,6 +433,62 @@ Future<void> main() async {
           'recorded',
       'tracking',
     );
+    final projectEdit = {
+      'action': 'editProject',
+      'projectId': 'private',
+      'operation': 'edit-project',
+      'grantId': proj,
+      'grantVersion': 2,
+      'changes': {
+        'name': 'Zuhause',
+        'color_hex': '#9BD8C2',
+        'description': 'Einkäufe',
+        'deleted_at': 1,
+      },
+    };
+    await denied(() => b.sharing(projectEdit));
+    await denied(
+      () => b.db.commit([
+        b.db.put(
+          'spark/${a.uid}/contributions/noedit',
+          {
+            'action': 'editProject',
+            'creator': b.uid,
+            'grant': proj,
+            'version': 2,
+            'project': 'private',
+            'task': null,
+            'payload': '{}',
+          },
+          create: true,
+          stamps: ['changed'],
+        ),
+      ]),
+    );
+    final overview = await b.feed({'action': 'day', 'day': today});
+    check(
+      overview['projects'].single['title'] == 'Haushalt' &&
+          overview['projects'].single['rights']['edit'] == false,
+      'read-only project in regular list',
+    );
+    await a.changeGrant({
+      'action': 'access',
+      'grantId': proj,
+      'grantVersion': 2,
+      'history': false,
+      'rights': rights,
+    });
+    await denied(() => b.sharing(projectEdit));
+    await b.sharing({...projectEdit, 'grantVersion': 3});
+    await a.pull({'cursor': 0});
+    final updated = await b.feed({'action': 'day', 'day': today});
+    check(
+      updated['projects'].single['title'] == 'Zuhause' &&
+          updated['projects'].single['color'] == '#9BD8C2' &&
+          updated['projects'].single['description'] == 'Einkäufe' &&
+          updated['results'].first['projectName'] == 'Zuhause',
+      'project edit and active membership',
+    );
     await b.people({
       'action': 'invite',
       'target': a.uid,

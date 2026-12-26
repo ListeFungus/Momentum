@@ -19,6 +19,17 @@ import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value
 import 'package:momentum/features/projekte/data/project_repository.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:momentum/core/settings/checklist_density.dart';
+import 'package:momentum/core/theme/hex_color.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_card.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
+import 'package:momentum/features/projekte/presentation/project_edit_screen.dart';
+import 'package:momentum/features/projekte/presentation/widgets/project_card.dart';
+
+part 'shared_day.dart';
+part 'shared_task_row.dart';
+
 class SharedAccessScreen extends StatelessWidget {
   const SharedAccessScreen({super.key});
 
@@ -406,6 +417,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
   int? _grantVersion;
   Map<String, dynamic> _actions = {};
   int? _accessRevision;
+  bool _reload = false;
   final _submitted = <String, String>{};
 
   String get _cacheKey =>
@@ -427,9 +439,14 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     _accessRevision = revision;
     setState(() {
       _rows = [];
+      _actions = {};
       _canCreate = false;
     });
-    if (!_busy) _run(_load);
+    if (!_busy) {
+      _run(_load);
+    } else {
+      _reload = true;
+    }
   }
 
   @override
@@ -450,13 +467,21 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
       _error = _sharingError(error);
       if (error.code == 'permission-denied' || error.code == 'not-found') {
         _rows = [];
+        _actions = {};
+        _canCreate = false;
         final journal = await widget.scope.sync.database.accountJournal();
         await journal.discardProjection(_cacheKey);
       }
     } catch (_) {
       _error = 'Der gemeinsame Stand konnte gerade nicht geladen werden.';
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        if (_reload) {
+          _reload = false;
+          _run(_load);
+        }
+      }
     }
   }
 
@@ -474,7 +499,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     };
     Map<String, dynamic> result;
     try {
-      result = await widget.scope.call(action, fields);
+      result = await widget.scope.sync.readSharedContent(action, fields);
       if (!mounted || revision != _accessRevision) return;
       if (!next) await journal.cacheProjection(_cacheKey, result);
     } on SparkException catch (error) {
@@ -624,61 +649,14 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     });
   }
 
-  Future<void> _modify(String action) async {
-    final remove = action == 'remove';
-    var name = _title ?? '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(
-              remove ? 'In den Papierkorb verschieben?' : 'Name bearbeiten',
-            ),
-            scrollable: true,
-            content:
-                remove
-                    ? Text(
-                      '„$name“ wird für alle in den Papierkorb des Projekteigentümers verschoben.',
-                    )
-                    : TextFormField(
-                      initialValue: name,
-                      onChanged: (value) => name = value,
-                      autofocus: true,
-                      maxLength: 200,
-                      decoration: const InputDecoration(labelText: 'Name'),
-                    ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Abbrechen'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(remove ? 'Verschieben' : 'Speichern'),
-              ),
-            ],
-          ),
-    );
-    if (!mounted || ok != true || name.trim().isEmpty) return;
-    final id = const Uuid().v4();
-    await widget.scope.sync.queueSharingRequest(id, {
-      'action': action,
-      'operation': id,
-      'taskId': widget.taskId,
-      'name': name.trim(),
-      'grantId': _actions['${action}Path'],
-      'grantVersion': _actions['${action}Version'],
-    });
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Änderung vorgemerkt. Sie erscheint nach dem Abgleich mit dem Eigentümer.',
-          ),
-        ),
-      );
-    }
-  }
+  Future<void> _modify(String action) => _modifyShared(
+    context,
+    widget.scope,
+    widget.taskId!,
+    _title ?? '',
+    _actions,
+    action,
+  );
 
   Future<void> _newProjectContent() async {
     final projectId = widget.grant['objectId'] as String;
@@ -805,31 +783,53 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
                   ? 'Hier sind noch keine Aufgaben freigegeben.'
                   : 'Für diesen Inhalt sind keine Einträge sichtbar.',
             ),
-          for (final row in _rows)
-            widget.taskId == null
-                ? ListTile(
-                  title: Text(row['name'] as String),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap:
-                      () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder:
-                              (_) =>
-                                  row['type'] == 'bundle'
-                                      ? _SharedBundleScreen(
-                                        scope: widget.scope,
-                                        grant: widget.grant,
-                                        bundleId: row['id'] as String,
-                                      )
-                                      : _SharedContentScreen(
-                                        scope: widget.scope,
-                                        grant: widget.grant,
-                                        taskId: row['id'] as String,
-                                      ),
+          if (widget.taskId == null)
+            SharedDayBuilder(
+              date: _date,
+              builder: (context, day) {
+                final entries = day.items.where(
+                  (item) =>
+                      item['owner'] == widget.grant['owner'] &&
+                      item['project'] == widget.grant['objectId'],
+                );
+                final activeIds =
+                    entries
+                        .map((item) => item['taskId'] ?? item['bundleId'])
+                        .toSet();
+                return Column(
+                  children: [
+                    if (day.notice != null) day.notice!,
+                    for (final item in entries) day.task(item),
+                    for (final row in _rows)
+                      if (!activeIds.contains(row['id']))
+                        ListTile(
+                          title: Text(row['name'] as String),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap:
+                              () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder:
+                                      (_) =>
+                                          row['type'] == 'bundle'
+                                              ? _SharedBundleScreen(
+                                                scope: widget.scope,
+                                                grant: widget.grant,
+                                                bundleId: row['id'] as String,
+                                              )
+                                              : _SharedContentScreen(
+                                                scope: widget.scope,
+                                                grant: widget.grant,
+                                                taskId: row['id'] as String,
+                                              ),
+                                ),
+                              ),
                         ),
-                      ),
-                )
-                : _entry(row),
+                  ],
+                );
+              },
+            )
+          else
+            for (final row in _rows) _entry(row),
           if (_after != null)
             TextButton(
               onPressed: _busy ? null : () => _run(() => _load(next: true)),
@@ -1203,340 +1203,68 @@ String _sharingError(SparkException error) => switch (error.code) {
     'Der Stand hat sich geändert. Aktualisiere die Ansicht.',
   _ => 'Der Abgleich ist gerade nicht erreichbar.',
 };
-
-class SharedDayList extends StatefulWidget {
-  const SharedDayList({
-    required this.date,
-    required this.habitsOnly,
-    required this.visible,
-    required this.onOutgoing,
-    this.onSummary,
-    super.key,
-  });
-
-  final DateTime date;
-  final bool habitsOnly;
-  final bool visible;
-  final ValueChanged<List<Map<String, dynamic>>> onOutgoing;
-  final ValueChanged<({bool hasItems, int captured, int total})>? onSummary;
-
-  @override
-  State<SharedDayList> createState() => _SharedDayListState();
-}
-
-class _SharedDayListState extends State<SharedDayList> {
-  Map<String, MemoryImage> _avatars = {};
-  SharingScope? _scope;
-  List<Map<String, dynamic>> _items = [];
-  int? _revision;
-  int _loadVersion = 0;
-  String? _person;
-  String? _project;
-  String? _message;
-  final _pending = <String>{};
-  ({bool hasItems, int captured, int total})? _lastSummary;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final scope = SharingScope.maybeOf(context);
-    if (scope == _scope) return;
-    _scope?.sync.removeListener(_signalChanged);
-    _scope = scope;
-    _revision = scope?.sync.sharingRevision;
-    scope?.sync.addListener(_signalChanged);
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant SharedDayList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.date != oldWidget.date) _load();
-  }
-
-  void _signalChanged() {
-    final sync = _scope?.sync;
-    if (sync == null || !mounted) return;
-    final revision = sync.sharingRevision;
-    final accessChanged = revision != _revision;
-    final queueFinished =
-        !sync.sending &&
-        sync.pending == 0 &&
-        (_pending.isNotEmpty ||
-            _items.any((item) => item['pendingSync'] == true));
-    if (!accessChanged && !queueFinished) return;
-    _revision = revision;
-    setState(() {
-      if (accessChanged) {
-        _avatars = {};
-        _items = [];
-      } else {
-        for (final item in _items) {
-          item.remove('pendingSync');
-        }
-      }
-      _pending.clear();
-    });
-    _load(refresh: queueFinished);
-  }
-
-  Future<void> _load({bool refresh = false}) async {
-    final scope = _scope;
-    if (scope == null) return;
-    final version = ++_loadVersion;
-    try {
-      final result = await scope.sync.sharedDay(
-        dayKey(widget.date),
-        refresh: refresh,
-      );
-      if (!mounted || version != _loadVersion) return;
-      final outgoing = (result['outgoing'] as List).map(_map).toList();
-      widget.onOutgoing(outgoing);
-      setState(() {
-        _avatars = {
-          for (final e in (result['avatars'] as Map? ?? {}).entries)
-            e.key as String: MemoryImage(base64Decode(e.value)),
-        };
-        _items =
-            (result['results'] as List)
-                .map((item) => Map<String, dynamic>.from(item as Map))
-                .toList();
-        _message = null;
-      });
-    } catch (_) {
-      if (!mounted || version != _loadVersion) return;
-      setState(
-        () => _message = 'Gemeinsame Inhalte sind gerade nicht erreichbar.',
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _scope?.sync.removeListener(_signalChanged);
-    super.dispose();
-  }
-
-  Future<void> _check(Map<String, dynamic> item, bool completed) async {
-    final scope = _scope;
-    if (scope == null) return;
-    final calendarDay = DateTime.parse(item['day'] as String);
-    final date =
-        completed
-            ? await selectPerformedOnForPastEntry(context, calendarDay)
-            : calendarDay;
-    if (!mounted || date == null) return;
-    final action = completed ? 'recording' : 'correction';
-    final id = item['entry'] as String;
-    final pendingKey = '${item['owner']}:$id';
-    final operation = const Uuid().v4();
-    await scope.sync.queueSharingRequest(operation, {
-      'action': 'recordCheckbox',
-      'owner': item['owner'],
-      'taskId': item['taskId'],
-      'entryId': id,
-      'grantId': item['${action}Path'],
-      'grantVersion': item['${action}Version'],
-      'baseRevision': item['revision'],
-      'operation': operation,
-      'completed': completed,
-      'performedOn': dayKey(date),
-    });
-    if (!mounted) return;
-    setState(() {
-      item['status'] = completed ? 'success' : 'pending';
-      item['captured'] = completed;
-      _pending.add(pendingKey);
-    });
-    if (await scope.sync.syncNow()) {
-      await _load(refresh: true);
-      if (mounted) setState(() => _pending.remove(pendingKey));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.visible || _scope == null) {
-      _reportSummary(const []);
-      return const SizedBox.shrink();
-    }
-    final items =
-        _items
-            .where((item) => !widget.habitsOnly || item['taskType'] == 'habit')
-            .toList();
-    final people = {
-      for (final item in items)
-        item['owner'] as String: item['person'] as String,
-    };
-    final projects = {
-      for (final item in items)
-        if (item['project'] != null)
-          _projectKey(item): item['projectName'] as String,
-    };
-    final selectedPerson = people.containsKey(_person) ? _person : null;
-    final selectedProject = projects.containsKey(_project) ? _project : null;
-    final visible =
-        items
-            .where(
-              (item) =>
-                  (selectedPerson == null || item['owner'] == selectedPerson) &&
-                  (selectedProject == null ||
-                      _projectKey(item) == selectedProject),
-            )
-            .toList();
-    _reportSummary(visible);
-    if (items.isEmpty && _message == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_message case final message?)
-          ListTile(
-            title: Text(message),
-            trailing: IconButton(
-              tooltip: 'Gemeinsame Inhalte aktualisieren',
-              onPressed: () => _load(refresh: true),
-              icon: const Icon(Icons.refresh),
-            ),
+Future<void> _modifyShared(
+  BuildContext context,
+  SharingScope scope,
+  String taskId,
+  String title,
+  SharedRow actions,
+  String action,
+) async {
+  final remove = action == 'remove';
+  var name = title;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder:
+        (context) => AlertDialog(
+          title: Text(
+            remove ? 'In den Papierkorb verschieben?' : 'Name bearbeiten',
           ),
-        if (items.isNotEmpty) ...[
-          Text('Gemeinsam', style: Theme.of(context).textTheme.titleSmall),
-          if (people.length > 1)
-            _filter(
-              'Person',
-              selectedPerson,
-              people,
-              (value) => setState(() => _person = value),
+          scrollable: true,
+          content:
+              remove
+                  ? Text(
+                    '„$name“ wird für alle in den Papierkorb des Projekteigentümers verschoben.',
+                  )
+                  : TextFormField(
+                    initialValue: name,
+                    onChanged: (value) => name = value,
+                    autofocus: true,
+                    maxLength: 200,
+                    decoration: const InputDecoration(labelText: 'Name'),
+                  ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Abbrechen'),
             ),
-          if (projects.isNotEmpty)
-            _filter(
-              'Gemeinsames Projekt',
-              selectedProject,
-              projects,
-              (value) => setState(() => _project = value),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(remove ? 'Verschieben' : 'Speichern'),
             ),
-        ],
-        if (items.isNotEmpty && visible.isEmpty)
-          TextButton(
-            onPressed:
-                () => setState(() {
-                  _person = null;
-                  _project = null;
-                }),
-            child: const Text('Filter zurücksetzen'),
-          ),
-        for (final item in visible) _row(item),
-      ],
-    );
-  }
-
-  String _projectKey(Map<String, dynamic> item) =>
-      '${item['owner']}:${item['project']}';
-
-  void _reportSummary(List<Map<String, dynamic>> rows) {
-    final notify = widget.onSummary;
-    if (notify == null) return;
-    final occurrences = rows.where((row) => row['kind'] != 'bundle');
-    final summary = (
-      hasItems: rows.isNotEmpty,
-      captured: occurrences.where((row) => row['captured'] == true).length,
-      total: occurrences.length,
-    );
-    if (summary == _lastSummary) return;
-    _lastSummary = summary;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _lastSummary == summary) notify(summary);
-    });
-  }
-
-  Widget _filter(
-    String label,
-    String? selected,
-    Map<String, String> values,
-    ValueChanged<String?> edit,
-  ) => DropdownButton<String>(
-    key: ValueKey(label),
-    value: selected,
-    hint: Text(label),
-    isExpanded: true,
-    items: [
-      const DropdownMenuItem(value: null, child: Text('Alle')),
-      for (final item in values.entries)
-        DropdownMenuItem(
-          value: item.key,
-          child: Text(item.value, overflow: TextOverflow.ellipsis),
+          ],
         ),
-    ],
-    onChanged: edit,
   );
-
-  Widget _row(Map<String, dynamic> item) {
-    final person = item['person'] as String;
-    final status = item['status'];
-    final completed = status == 'success';
-    final waiting =
-        item['pendingSync'] == true ||
-        _pending.contains('${item['owner']}:${item['entry']}');
-    final grant = {
-      'grantId': item['grantId'],
-      'owner': item['owner'],
-      'title': item['title'],
-    };
-    return ListTile(
-      key: ValueKey('${item['owner']}:${item['entry']}'),
-      leading: CircleAvatar(
-        foregroundImage: _avatars[item['owner']],
-        onForegroundImageError:
-            _avatars.containsKey(item['owner']) ? (_, __) {} : null,
-        child: Text(person.characters.first.toUpperCase()),
+  if (!context.mounted || ok != true || name.trim().isEmpty) return;
+  if (actions['${action}Path'] == null || actions['${action}Version'] == null) {
+    return;
+  }
+  final id = const Uuid().v4();
+  await scope.sync.queueSharingRequest(id, {
+    'action': action,
+    'operation': id,
+    'taskId': taskId,
+    'name': name.trim(),
+    'grantId': actions['${action}Path'],
+    'grantVersion': actions['${action}Version'],
+  });
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Änderung vorgemerkt. Sie erscheint nach dem Abgleich mit dem Eigentümer.',
+        ),
       ),
-      title: Text(item['title'] as String),
-      subtitle: Text(
-        [
-          'Geteilt mit $person',
-          if (completed && item['both'] == true)
-            'Beide bestätigt'
-          else if (item['completionLabel'] case final String label
-              when item['captured'] == true)
-            label == 'Du' ? 'Von dir erfasst' : 'Erfasst von $label',
-          if (item['projectName'] case final String project) project,
-          if (waiting) 'Abgleich ausstehend',
-        ].join(' · '),
-      ),
-      onTap:
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder:
-                  (_) =>
-                      item['kind'] == 'bundle'
-                          ? _SharedBundleScreen(
-                            scope: _scope!,
-                            grant: grant,
-                            bundleId: item['bundleId'] as String,
-                            initialDate: widget.date,
-                          )
-                          : _SharedContentScreen(
-                            scope: _scope!,
-                            grant: grant,
-                            taskId: item['taskId'] as String,
-                            date: widget.date,
-                          ),
-            ),
-          ),
-      trailing:
-          item['mode'] == 'checkbox'
-              ? Checkbox(
-                value: completed,
-                semanticLabel: '${item['title']} · Erledigt',
-                onChanged:
-                    waiting ||
-                            (completed
-                                    ? item['correctionPath']
-                                    : item['recordingPath']) ==
-                                null
-                        ? null
-                        : (value) => _check(item, value!),
-              )
-              : null,
     );
   }
 }

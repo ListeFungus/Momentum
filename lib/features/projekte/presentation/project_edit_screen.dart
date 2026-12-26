@@ -8,9 +8,11 @@ class ProjectEditScreen extends StatefulWidget {
   const ProjectEditScreen({
     required this.project,
     required this.repository,
+    this.onSave,
     super.key,
   });
 
+  final Future<void> Function(Map<String, String> changes)? onSave;
   final Project project;
   final ProjectRepository repository;
 
@@ -53,13 +55,24 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
     });
 
     try {
-      await widget.repository.updateProject(
-        projectId: widget.project.id,
-        name: _nameController.text,
-        description: _descriptionController.text,
-        colorHex: _selectedColorHex,
-      );
-
+      if (widget.onSave case final save?) {
+        final changes = {
+          if (_nameController.text.trim() != widget.project.name)
+            'name': _nameController.text.trim(),
+          if (_descriptionController.text.trim() != widget.project.description)
+            'description': _descriptionController.text.trim(),
+          if (_selectedColorHex != widget.project.colorHex)
+            'color_hex': _selectedColorHex,
+        };
+        if (changes.isNotEmpty) await save(changes);
+      } else {
+        await widget.repository.updateProject(
+          projectId: widget.project.id,
+          name: _nameController.text,
+          description: _descriptionController.text,
+          colorHex: _selectedColorHex,
+        );
+      }
       if (mounted) {
         Navigator.of(context).pop();
       }
@@ -94,6 +107,7 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
               children: [
                 TextFormField(
                   controller: _nameController,
+                  maxLength: widget.onSave == null ? null : 200,
                   autofocus: true,
                   decoration: const InputDecoration(
                     labelText: 'Projektname',
@@ -111,6 +125,7 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: _descriptionController,
+                  maxLength: widget.onSave == null ? null : 10000,
                   decoration: const InputDecoration(
                     labelText: 'Beschreibung',
                     alignLabelWithHint: true,

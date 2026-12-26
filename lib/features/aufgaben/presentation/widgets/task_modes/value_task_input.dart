@@ -15,6 +15,7 @@ class ValueTaskInput extends StatefulWidget {
     required this.scheduledDate,
     required this.onSave,
     this.onEdited,
+    this.draftNamespace,
     this.compact = false,
     this.showDayOffset = true,
     super.key,
@@ -24,6 +25,7 @@ class ValueTaskInput extends StatefulWidget {
   final DateTime scheduledDate;
   final FutureOr<void> Function(TaskValueInput) onSave;
   final VoidCallback? onEdited;
+  final String? draftNamespace;
   final bool compact;
   final bool showDayOffset;
 
@@ -42,7 +44,7 @@ class _ValueTaskInputState extends State<ValueTaskInput>
   ValueDraftStore? _store;
   bool _saving = false;
   String get _key =>
-      '${widget.task.task.id}:${_dateOnly(widget.scheduledDate).toIso8601String()}';
+      '${widget.draftNamespace ?? ''}${widget.task.task.id}:${_dateOnly(widget.scheduledDate).toIso8601String()}';
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();

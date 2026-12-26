@@ -212,11 +212,16 @@ class AccountChangeJournal {
     WHERE rejected = 0 ORDER BY sequence LIMIT 1
   ''').getSingleOrNull();
 
-  Future<List<Map<String, dynamic>>> pendingSharedCheckboxes() async {
+  Future<List<Map<String, dynamic>>> pendingSharedCheckboxes() async =>
+      (await pendingSharedEntries())
+          .where((e) => e['action'] == 'recordCheckbox')
+          .toList();
+
+  Future<List<Map<String, dynamic>>> pendingSharedEntries() async {
     final rows =
         await database.customSelect(r'''
       SELECT payload FROM sync_requests
-      WHERE rejected = 0 AND json_extract(payload, '$.action') = 'recordCheckbox'
+      WHERE rejected = 0 AND json_extract(payload, '$.action') IN ('recordCheckbox','recordBoolean','recordValue')
       ORDER BY sequence
     ''').get();
     return [

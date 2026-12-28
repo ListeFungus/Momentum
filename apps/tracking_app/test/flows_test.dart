@@ -34,6 +34,8 @@ void main() {
     }
     await t.pumpWidget(TrackingApp(open: () async => store));
     await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Weitere Auswertungen'));
+    await t.pumpAndSettle();
     expect(find.text('Am längsten her'), findsOneWidget);
     await t.tap(find.text('Muskeln'));
     await t.pumpAndSettle();
@@ -57,6 +59,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Wadendehnung'), findsWidgets);
     expect(find.textContaining('Rudern am Kabel'), findsNothing);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     await t.tap(find.text('Verlauf').last);

@@ -107,42 +107,40 @@ class _TrackingAppState extends State<TrackingApp> {
           child: child!,
         ),
     home: Scaffold(
-      body: SafeArea(
-        child: FutureBuilder<Diary>(
-          future: source,
-          builder: (context, snapshot) {
-            if (snapshot.hasData) {
-              return WorkoutTrackingView(diary: snapshot.requireData);
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Trainingsdaten konnten nicht geöffnet werden. Prüfe Speicherplatz und App-Version. Die Daten bleiben erhalten.',
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed:
-                            () => setState(
-                              () => source = widget.open().then(Diary.new),
-                            ),
-                        child: const Text('Erneut versuchen'),
-                      ),
-                    ],
-                  ),
+      body: FutureBuilder<Diary>(
+        future: source,
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return WorkoutTrackingView(diary: snapshot.requireData);
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Trainingsdaten konnten nicht geöffnet werden. Prüfe Speicherplatz und App-Version. Die Daten bleiben erhalten.',
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed:
+                          () => setState(
+                            () => source = widget.open().then(Diary.new),
+                          ),
+                      child: const Text('Erneut versuchen'),
+                    ),
+                  ],
                 ),
-              );
-            }
-            return const Align(
-              alignment: Alignment.topCenter,
-              child: LinearProgressIndicator(),
+              ),
             );
-          },
-        ),
+          }
+          return const Align(
+            alignment: Alignment.topCenter,
+            child: LinearProgressIndicator(),
+          );
+        },
       ),
     ),
   );

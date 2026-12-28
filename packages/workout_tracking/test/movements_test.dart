@@ -9,14 +9,22 @@ void main() {
         for (final e in library)
           if (e.matchesSearch(query, movement: move)) e.name,
       ];
-      expect(find('push'), ['Bankdrücken', 'Liegestütz', 'Schulterdrücken']);
+      expect(find('push'), [
+        'Bankdrücken',
+        'Liegestütz',
+        'Schulterdrücken',
+        'Schulterdrücken einarmig',
+      ]);
       expect(find('push.horizontal'), ['Bankdrücken', 'Liegestütz']);
-      expect(find('push.vertical'), ['Schulterdrücken']);
-      expect(find('pull.horizontal'), ['Rudern am Kabel']);
-      expect(find('pull.vertical'), ['Klimmzug', 'Latzug']);
+      expect(find('push.vertical'), [
+        'Schulterdrücken',
+        'Schulterdrücken einarmig',
+      ]);
+      expect(find('pull.horizontal'), ['Rudern am Kabel', 'Rudern einarmig']);
+      expect(find('pull.vertical'), ['Klimmzug', 'Latzug', 'Latzug einarmig']);
       expect(find('', 'vertikal ziehen'), find('pull.vertical'));
       expect(find('', 'Druecken horizontal'), find('push.horizontal'));
-      expect(find('push', 'vertikal schulter'), ['Schulterdrücken']);
+      expect(find('push', 'vertikal schulter'), find('push.vertical'));
       expect(find('core.resist'), ['Unterarmstütz', 'Seitstütz']);
       expect(find('core.move.extension'), ['BWS strecken']);
       expect(find('squat.lunge'), ['Ausfallschritt']);

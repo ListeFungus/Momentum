@@ -127,6 +127,7 @@ const kinds = {
   'sports': 'Sport & Alltag',
   'other': 'Sonstiges',
 };
+const executions = {'uni': 'Unilateral', 'bi': 'Bilateral'};
 const sides = {
   '': 'Offen',
   'left': 'Links',
@@ -172,13 +173,14 @@ void _fields(Json m, String keys) {
 }
 
 class Exercise {
-  final String id, name, mode, note;
+  final String id, name, mode, note, execution;
   final List<String> moves, areas, types;
   final int revision;
   Exercise(
     this.id,
     this.name, {
     this.mode = 'done',
+    this.execution = '',
     this.note = '',
     List<String> moves = const [],
     List<String> areas = const [],
@@ -190,6 +192,7 @@ class Exercise {
   Json toJson() => {
     'id': id,
     'name': name,
+    if (execution.isNotEmpty) 'execution': execution,
     'mode': mode,
     'note': note,
     'moves': moves,
@@ -198,12 +201,19 @@ class Exercise {
     'revision': revision,
   };
   factory Exercise.read(Json j) {
-    _fields(j, 'id name mode note moves areas types revision');
+    _fields(
+      j,
+      'id name mode note moves areas types revision${j.containsKey("execution") ? " execution" : ""}',
+    );
+    if (j.containsKey('execution')) {
+      check(executions.containsKey(j['execution']));
+    }
     check(modes.containsKey(j['mode']) && (j['revision'] as int) > 0);
     return Exercise(
       _id(j['id']),
       _text(j['name'], 100),
       mode: j['mode'],
+      execution: j['execution'] ?? '',
       note: _text(j['note'], 1000, empty: true),
       moves: _moveCodes(j['moves']),
       areas: _codes(j['areas'], muscles),
@@ -221,6 +231,7 @@ class Exercise {
       [
         name,
         note,
+        if (execution.isNotEmpty) executions[execution]!,
         ...types.map((k) => kinds[k]!),
         ...areas.map((k) => muscles[k]!),
       ].join(' '),
@@ -241,6 +252,7 @@ class Exercise {
 
   String get subtitle => [
     ...moves.map(movementLabel),
+    if (execution.isNotEmpty) executions[execution]!,
     ...types.map((k) => kinds[k]!),
     ...areas.map((k) => muscles[k]!),
   ].join(' · ');
@@ -258,10 +270,35 @@ Exercise _seed(
   name,
   mode: mode,
   moves: move.isEmpty ? [] : [move],
-  revision: move.contains('.') ? 2 : 1,
+  execution: _defaults[id] ?? '',
+  revision:
+      _defaults.containsKey(id)
+          ? 3
+          : move.contains('.')
+          ? 2
+          : 1,
   areas: area.isEmpty ? [] : area.split(' '),
   types: [type],
 );
+const _defaults = {
+  'bench': 'bi',
+  'press': 'bi',
+  'squat': 'bi',
+  'deadlift': 'bi',
+  'row': 'bi',
+  'pushup': 'bi',
+  'pullup': 'bi',
+  'pulldown': 'bi',
+  'calf': 'bi',
+  'bridge': 'bi',
+  'plank': 'bi',
+  'jump': 'bi',
+  'side': 'uni',
+  'lunge': 'uni',
+  'row_uni': 'uni',
+  'pulldown_uni': 'uni',
+  'press_uni': 'uni',
+};
 final library = [
   _seed('bench', 'Bankdrücken', 'push.horizontal', 'chest shoulders triceps'),
   _seed('row', 'Rudern am Kabel', 'pull.horizontal', 'back biceps'),
@@ -308,22 +345,44 @@ final library = [
   _seed('run', 'Laufen', 'locomotion', '', 'distance', 'endurance'),
   _seed('cycle', 'Radfahren', 'locomotion', '', 'distance', 'endurance'),
   _seed('jump', 'Strecksprung', 'jump', 'quads calves', 'count', 'jumps'),
+  _seed('pulldown_uni', 'Latzug einarmig', 'pull.vertical', 'back biceps'),
+  _seed('row_uni', 'Rudern einarmig', 'pull.horizontal', 'back biceps'),
+  _seed(
+    'press_uni',
+    'Schulterdrücken einarmig',
+    'push.vertical',
+    'shoulders triceps',
+  ),
 ];
 
 class Effort {
   final double? kg, meters;
   final int? reps, seconds;
   final String side;
-  const Effort({this.kg, this.meters, this.reps, this.seconds, this.side = ''});
+  final bool? counted;
+  bool get isSet => counted ?? (reps != null || kg != null);
+  const Effort({
+    this.counted,
+    this.kg,
+    this.meters,
+    this.reps,
+    this.seconds,
+    this.side = '',
+  });
   Json toJson() => {
     'kg': kg,
     'meters': meters,
     'reps': reps,
     'seconds': seconds,
     'side': side,
+    if (counted != null) 'counted': counted,
   };
   factory Effort.read(Json j) {
-    _fields(j, 'kg meters reps seconds side');
+    _fields(
+      j,
+      'kg meters reps seconds side${j.containsKey("counted") ? " counted" : ""}',
+    );
+    if (j.containsKey('counted')) check(j['counted'] is bool);
     check(sides.containsKey(j['side']));
     for (final k in ['kg', 'meters', 'reps', 'seconds']) {
       final v = j[k];
@@ -342,6 +401,7 @@ class Effort {
       reps: j['reps'],
       seconds: j['seconds'],
       side: j['side'],
+      counted: j['counted'],
     );
   }
   String get label {
@@ -352,7 +412,7 @@ class Effort {
       if (seconds != null) durationText(seconds!),
     ];
     return [
-      if (values.isEmpty) 'Durchgeführt',
+      if (values.isEmpty) isSet ? '1 Satz' : 'Durchgeführt',
       ...values,
       if (side.isNotEmpty) sides[side]!,
     ].join(' · ');
@@ -548,7 +608,7 @@ class Journal {
   Uint8List backup() {
     final payload = jsonEncode({
       'format': 'momentum.workout',
-      'version': 1,
+      'version': 2,
       'records': records.values.map((r) => r.toJson()).toList(),
     });
     return Uint8List.fromList(
@@ -570,7 +630,10 @@ class Journal {
       );
       final j = jsonDecode(payload) as Json;
       _fields(j, 'format version records');
-      check(j['format'] == 'momentum.workout' && j['version'] == 1);
+      check(
+        j['format'] == 'momentum.workout' &&
+            (j['version'] == 1 || j['version'] == 2),
+      );
       return Journal.fromRows((j['records'] as List).cast<Json>());
     } catch (_) {
       throw const FormatException(

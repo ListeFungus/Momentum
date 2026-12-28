@@ -1,23 +1,33 @@
-# Workout-Tracking für Android · 0.1.1
+# Workout-Tracking für Android · 0.2.0
 
 Die App läuft eigenständig neben Momentum. [Überblick und Entscheidungen](../../docs/workout_tracking/README.md) · [Produkt](PRODUCT.md) · [Design](DESIGN.md) · [Praxistest](../../docs/workout_tracking/ux_pruefung_0_1.md).
 
+## Kompass
+
+**Zuletzt** zeigt beim Öffnen, wie lange das letzte passende Training zurückliegt. Tippe auf **Ziehen**, dann auf **Vertikal** und schließlich auf **Unilateral**. Der Ring vergleicht jeweils die Optionen der aktuellen Ebene. Über die Mitte kommst du zurück. **Übungen anzeigen** öffnet die Liste mit allen gewählten Filtern.
+
+**Häufigkeit** zählt Sätze aus abgeschlossenen Trainings der letzten 30 Kalendertage einschließlich heute. Den Zeitraum kannst du für beide Ansichten getrennt ändern. Eine Übung ohne Satzangabe erscheint unter „Zuletzt“. Ein Strich bei der Satzsumme kennzeichnet Einträge ohne bekannte Satzanzahl. Ältere Trainings ohne Ausführungsangabe zählen weiterhin zur erfassten Bewegung.
+
 ## Nach Bewegung suchen
+
+Das Bildsymbol öffnet die **Bildauswahl**. In der Liste kannst du die Richtung mit **Unilateral** oder **Bilateral** kombinieren. Die Angabe „links“ oder „rechts“ bei einem Eintrag ist davon unabhängig.
 
 Unter **Übungen** oder im Training über **Übung hinzufügen** zuerst die Bewegung antippen. Unter **Drücken** erscheinen alle Druckübungen. **Horizontal** zeigt zum Beispiel Bankdrücken und Liegestütz, **Vertikal** zeigt Schulterdrücken. Die Richtung bezieht sich auf den Rumpf. **Alle** kehrt zur Obergruppe zurück. Das Kreuz an der Bewegung entfernt den Filter. Du kannst direkt „vertikal ziehen“ eingeben oder den Filter mit einem Muskel und einer Trainingsart kombinieren.
 
-**Eigene Übung erstellen** übernimmt die Auswahl. Eine genauere Richtung ist freiwillig. Tippe die gewählte Richtung erneut an, um nur die Obergruppe zu behalten. Über **Weitere Bewegung** kannst du mehrere Muster zuordnen. In **Am längsten her** öffnet ein Tipp auf die Bewegung ihre Unterteilung. **Offen** zeigt nur grob erfasste Einträge.
+**Eigene Übung erstellen** übernimmt die Auswahl. Eine genauere Richtung ist freiwillig. Tippe die gewählte Richtung erneut an, um nur die Obergruppe zu behalten. Über **Weitere Bewegung** kannst du mehrere Muster zuordnen. Unter **Weitere Auswertungen** in **Am längsten her** öffnet ein Tipp auf die Bewegung ihre Unterteilung. **Offen** zeigt nur grob erfasste Einträge.
 
 ## Erste Einheit
 
-1. Im Überblick eine Übung wählen oder ein Training starten. Die Bibliothek enthält 25 Beispiele. Du kannst auch eine eigene Übung allein mit dem Namen anlegen.
-2. Wähle je nach Übung Gewicht und Wiederholungen, Wiederholungen, Zeit, Strecke und Zeit oder „Nur durchgeführt“. Bestätige jeden Eintrag. „Wie zuletzt“ übernimmt den vorherigen Satz. Bestätigte Änderungen bleiben auch nach einem Neustart im Entwurf.
-3. Schließe das Training ab. Der Überblick sortiert nach dem ältesten letzten Eintrag. Tippe auf einen Treffer, um die zugehörigen Trainingstage und Einheiten zu sehen. Im Verlauf kannst du auch Datum, Notiz und Einträge korrigieren.
-4. Zum Beispiel unter „Muskeln“ nach „Dehnen“ und „Links“ filtern. Wadenheben zählt dann nicht für die Wadendehnung. „Beide“ gilt für jede Körperseite, „Offen“ nur ohne Seitenfilter. Mehrere Sätze an einem Tag ergeben einen markierten Tag.
+1. Im Kompass eine Übung wählen oder ein Training starten. Die Bibliothek enthält 28 Beispiele. Du kannst auch eine eigene Übung allein mit dem Namen anlegen.
+2. Mit **+** bei „Sätze“ kannst du einzelne Sätze sofort ohne Messwerte erfassen. Für Details wähle je nach Übung Gewicht und Wiederholungen, Wiederholungen, Zeit, Strecke und Zeit oder „Nur durchgeführt“. Bestätige jeden Eintrag. „Wie zuletzt“ übernimmt den vorherigen Satz. Bestätigte Änderungen bleiben auch nach einem Neustart im Entwurf.
+3. Schließe das Training ab. Der Kompass aktualisiert sich. Unter **Weitere Auswertungen** findest du die nach dem letzten Training sortierte Liste. Tippe auf einen Treffer, um die zugehörigen Trainingstage und Einheiten zu sehen. Im Verlauf kannst du auch Datum, Notiz und Einträge korrigieren.
+4. In dieser Liste zum Beispiel unter „Muskeln“ nach „Dehnen“ und „Links“ filtern. Wadenheben zählt dann nicht für die Wadendehnung. „Beide“ gilt für jede Körperseite, „Offen“ nur ohne Seitenfilter. Mehrere Sätze an einem Tag ergeben einen markierten Tag.
 
 Die Zuordnungen für Bewegungen, Muskelbereiche und Trainingsarten sind unabhängig und freiwillig. Die App wertet nur tatsächlich zugeordnete, abgeschlossene Einträge aus. Fehlende Angaben bleiben unbekannt. Die Anzeige beschreibt keine Trainingspflicht oder Belastungsstärke.
 
 ## Daten sichern und übernehmen
+
+Sicherungen aus 0.1.x bleiben lesbar. Neue Sicherungen verwenden Format 2 und benötigen mindestens Version 0.2.0. Vor dem Update eine Sicherung aufbewahren. Die App als Update installieren und die bestehende Installation behalten.
 
 - Oben das Ordnersymbol für **Datensicherung** wählen, dann **Sicherung speichern**. Die JSON-Datei enthält persönliche Notizen und ist unverschlüsselt. Eine Kopie privat außerhalb des Geräts aufbewahren. Regelmäßig und vor Deinstallation, Testwechsel oder Gerätewechsel wiederholen.
 - Auf dem Zielgerät **Sicherung auswählen**. Vergleiche die angezeigten Bestände und bestätige erst dann **Ersetzen**. Der Import ersetzt den gesamten aktuellen Stand. Eine Zusammenführung mehrerer Tagebücher ist noch offen. Bei Bedarf zuerst auch den Zielbestand exportieren.

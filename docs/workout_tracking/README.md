@@ -6,7 +6,17 @@ Struktur gilt die jüngere Entscheidung für ein eigenes Flutter-Package.
 Die ursprünglichen Ideen in Abschnitt 2 des Masterplans sind keine Freigabe
 für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 
-## Jetzt testbar · Android 0.1.1
+## Jetzt testbar · Android 0.2.0+4
+
+Umsetzung auf `tracking/kompass` im separaten Tracking-Worktree. [Bedienung und Update](../../apps/tracking_app/README.md) und [Gestaltung](../../apps/tracking_app/DESIGN.md).
+
+- Gewünscht sind der Kompass als Startansicht, die Liste zum Auswählen mit optionaler Bildansicht sowie der direkte Weg von der letzten Ebene zu gefilterten Übungen. Der Vergleich wechselt z. B. von Ziehen zu den Zugrichtungen und danach zur Ausführung. Unilateral und bilateral bleiben unabhängige Merkmale eines Übungsprofils. Eine Körperseite beim Eintrag sagt allein nichts über die Ausführung aus.
+- „Zuletzt“ berücksichtigt zunächst alle abgeschlossenen Trainingstage bis heute. „Häufigkeit“ zählt Sätze, standardmäßig heute und die 29 vorangehenden Kalendertage. Jede passende Übung trägt ihre Sätze pro Gruppe einmal bei, auch bei mehreren passenden Richtungen. Untergruppen müssen sich bei überlappenden oder fehlenden Angaben nicht zur Gesamtzahl addieren.
+- Technische Festlegung für Altdaten und Eingaben ohne ausdrückliche Satzangabe. Gewicht oder Wiederholungen gelten als Satz. Eine reine Zeit, Strecke oder Durchführung aktualisiert den letzten Trainingstag. Die explizite Satzangabe hat Vorrang. Über Plus lässt sich ein Satz ohne Messwerte bestätigen.
+- SQLite bleibt auf Schema 2. Die neuen optionalen Felder `execution` am Übungsprofil und `counted` am Eintrag werden im bestehenden Datensatz gespeichert. Historische Profile bleiben unverändert. Sicherungen im Format 1 bleiben lesbar. Neue Daten und Sicherungen im Format 2 benötigen mindestens 0.2.0. Vor dem Update sichern, kein Downgrade mit neuen Daten.
+- Tests im Package prüfen Zeitgrenzen, Doppelerfassung und Sicherungen. Die App-Tests prüfen die vollständige Auswahl bis zum Abschluss, Bildauswahl und schmale Displays.
+
+## Vorheriger Stand · Android 0.1.1
 
 Der anschließende Auftrag gibt die erste eigenständige App mit groben
 Kategorien frei. Vorrang hat „Zuerst sehen, was lange zurückliegt“.
@@ -186,7 +196,7 @@ Die folgenden technischen Festlegungen dienen der ersten Version.
   Unbekannte Versionen und fehlerhafte Datensätze verhindern das Öffnen.
   Kein Rücksetzen auf eine leere Datenbank. Vor Änderungen Migrationen mit
   Altbeständen und einem unterbrochenen Schreibvorgang prüfen.
-- JSON-Sicherung `momentum.workout`, Format 1. Die SHA-256-Prüfsumme erkennt
+- JSON-Sicherung `momentum.workout`, Format 2 ab 0.2.0, Import auch für Format 1. Die SHA-256-Prüfsumme erkennt
   versehentliche Änderungen. Die Datei enthält Klartext. Beim Einlesen zuerst
   Format, Felder, Schlüssel und Zusammenhänge prüfen, erst nach Bestätigung
   ersetzen. Bei neuen Feldern die bisher strikte Prüfung durch versionierte

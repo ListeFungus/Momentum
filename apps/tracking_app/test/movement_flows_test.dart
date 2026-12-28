@@ -54,7 +54,7 @@ void main() {
     'Im Training vertikal ziehen, eigene Übung mit Filter anlegen und sofort erfassen',
     (t) async {
       final store = await init(t);
-      await tap(t, 'Training starten');
+      await tap(t, 'Training');
       await tap(t, 'Übung hinzufügen');
       await tap(t, 'Ziehen');
       expect(find.text('Vertikal'), findsOneWidget);
@@ -104,6 +104,8 @@ void main() {
     'Überblick trennt Richtungen und offene Übungen im selben Training',
     (t) async {
       await init(t, history: true);
+      await t.tap(find.byTooltip('Weitere Auswertungen'));
+      await t.pumpAndSettle();
       await tap(t, 'Drücken');
       await tap(t, 'Horizontal');
       expect(find.text('Bankdrücken'), findsOneWidget);

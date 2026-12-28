@@ -167,6 +167,8 @@ void main() {
         ).colorScheme.primary,
         ThemeData(colorSchemeSeed: Colors.orange).colorScheme.primary,
       );
+      await t.tap(find.byTooltip('Weitere Auswertungen'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Bankdrücken'));
       await t.pumpAndSettle();
       await t.tap(find.text('Eintragen'));
@@ -183,7 +185,7 @@ void main() {
       await t.pumpAndSettle();
       expect(d.data.draft, isNull);
       expect(d.data.history.single.count, 2);
-      expect(find.text('Drücken'), findsOneWidget);
+      expect(find.text('Drücken'), findsWidgets);
       await t.pumpWidget(const SizedBox());
     },
   );

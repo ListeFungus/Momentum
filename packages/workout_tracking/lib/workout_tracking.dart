@@ -1,5 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'src/analysis.dart';
+export 'src/analysis.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'src/model.dart';
 export 'src/model.dart';
 part 'src/overview.dart';
@@ -7,6 +11,9 @@ part 'src/exercises.dart';
 part 'src/movement_picker.dart';
 part 'src/session.dart';
 part 'src/backup.dart';
+part 'src/compass.dart';
+part 'src/wheel.dart';
+part 'src/filters.dart';
 
 extension _Styles on BuildContext {
   ColorScheme get colors => Theme.of(this).colorScheme;
@@ -206,101 +213,173 @@ class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: diary,
-    builder: (context, _) {
-      final d = diary.data;
-      final keyboard = keyboardVisible;
-      return Column(
-        children: [
-          Expanded(
-            child: _narrow(
-              Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 10, 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            ['Überblick', 'Übungen', 'Verlauf'][page],
-                            style: context.fonts.headlineMedium,
-                          ),
-                        ),
-                        if (page == 1)
-                          IconButton(
-                            icon: const Icon(Icons.add_rounded),
-                            tooltip: 'Übung erstellen',
-                            onPressed: () => libraryKey.currentState?.create(),
-                          ),
-                        IconButton(
-                          onPressed: () => _open(context, _BackupPage(diary)),
-                          tooltip: 'Datensicherung',
-                          icon: const Icon(Icons.folder_copy_outlined),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: IndexedStack(
-                      index: page,
-                      children: [
-                        _Overview(diary, start),
-                        _Library(
-                          diary,
-                          key: libraryKey,
-                          onSelected:
-                              (e) => _open(
-                                context,
-                                _ExerciseDetail(diary, e.id, start),
-                              ),
-                        ),
-                        _History(diary),
-                      ],
-                    ),
-                  ),
-                  if (!keyboard)
-                    _footer(
-                      FilledButton.icon(
-                        onPressed: () => start(),
-                        icon: Icon(
-                          d.draft == null
-                              ? Icons.add
-                              : Icons.play_arrow_rounded,
-                        ),
-                        label: Text(
-                          d.draft == null
-                              ? 'Training starten'
-                              : 'Training fortsetzen',
-                        ),
-                      ),
-                    ),
-                ],
+    builder: (c, _) {
+      final colors = ColorScheme.fromSeed(
+        seedColor: _lime,
+        brightness: Brightness.dark,
+      ).copyWith(
+        primary: _lime,
+        onPrimary: _night,
+        surface: _night,
+        onSurface: Colors.white,
+        onSurfaceVariant: _lavender,
+        primaryContainer: const Color(0xff363e2e),
+        onPrimaryContainer: _lime,
+      );
+      final dark = ThemeData(
+        colorScheme: colors,
+        useMaterial3: true,
+        filledButtonTheme: const FilledButtonThemeData(
+          style: ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size(44, 48)),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
               ),
             ),
           ),
-          if (!keyboard)
-            NavigationBar(
-              selectedIndex: page,
-              onDestinationSelected: (p) {
-                FocusScope.of(context).unfocus();
-                setState(() => page = p);
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.space_dashboard_outlined),
-                  selectedIcon: Icon(Icons.space_dashboard_rounded),
-                  label: 'Überblick',
+        ),
+      );
+
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value:
+            page == 0 || Theme.of(c).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+        child: Material(
+          color: page == 0 ? _night : c.colors.surface,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: _narrow(
+                    IndexedStack(
+                      index: page,
+                      children: [
+                        Theme(
+                          data: dark,
+                          child: Material(
+                            color: _night,
+                            child: _Compass(diary, start, page == 0),
+                          ),
+                        ),
+                        Column(
+                          children: [
+                            Row(
+                              children: [
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    'Übungen',
+                                    style: c.fonts.titleLarge,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Bildauswahl',
+                                  icon: const Icon(Icons.image_outlined),
+                                  onPressed:
+                                      () => libraryKey.currentState?.pictures(),
+                                ),
+                                IconButton(
+                                  tooltip: 'Übung erstellen',
+                                  icon: const Icon(Icons.add),
+                                  onPressed:
+                                      () => libraryKey.currentState?.create(),
+                                ),
+                                IconButton(
+                                  tooltip: 'Datensicherung',
+                                  icon: const Icon(Icons.folder_copy_outlined),
+                                  onPressed:
+                                      () => _open(context, _BackupPage(diary)),
+                                ),
+                              ],
+                            ),
+                            Expanded(
+                              child: _Library(
+                                diary,
+                                key: libraryKey,
+                                onAdd: start,
+                                onSelected:
+                                    (e) => _open(
+                                      context,
+                                      _ExerciseDetail(diary, e.id, start),
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Column(
+                          children: [
+                            Row(
+                              children: [
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    'Verlauf',
+                                    style: c.fonts.headlineSmall,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Datensicherung',
+                                  onPressed:
+                                      () => _open(context, _BackupPage(diary)),
+                                  icon: const Icon(Icons.folder_copy_outlined),
+                                ),
+                              ],
+                            ),
+                            Expanded(child: _History(diary)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.fitness_center_rounded),
-                  label: 'Übungen',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history_rounded),
-                  label: 'Verlauf',
-                ),
+                if (!keyboardVisible)
+                  Theme(
+                    data: page == 0 ? dark : Theme.of(c),
+                    child: NavigationBar(
+                      height: 68,
+                      backgroundColor: page == 0 ? _night : null,
+                      selectedIndex: page == 2 ? 3 : page,
+                      onDestinationSelected: (p) {
+                        FocusScope.of(context).unfocus();
+                        if (p == 2) {
+                          start();
+                        } else {
+                          setState(() => page = p == 3 ? 2 : p);
+                        }
+                      },
+                      destinations: [
+                        const NavigationDestination(
+                          icon: Icon(Icons.explore_outlined),
+                          label: 'Kompass',
+                        ),
+                        const NavigationDestination(
+                          icon: Icon(Icons.list),
+                          label: 'Übungen',
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.fitness_center_rounded),
+                          label:
+                              diary.data.draft == null
+                                  ? 'Training'
+                                  : 'Fortsetzen',
+                          tooltip:
+                              diary.data.draft == null
+                                  ? 'Training starten'
+                                  : 'Training fortsetzen',
+                        ),
+                        const NavigationDestination(
+                          icon: Icon(Icons.history),
+                          label: 'Verlauf',
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
-        ],
+          ),
+        ),
       );
     },
   );

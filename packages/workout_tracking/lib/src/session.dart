@@ -31,24 +31,7 @@ class _SessionPageState extends State<_SessionPage> {
   }
 
   Future<void> pick() async {
-    final exercise = await _open<Exercise>(
-      context,
-      Builder(
-        builder:
-            (c) => Scaffold(
-              appBar: AppBar(title: const Text('Übung hinzufügen')),
-              body: SafeArea(
-                child: _narrow(
-                  _Library(
-                    diary,
-                    picking: true,
-                    onSelected: (e) => Navigator.pop(c, e),
-                  ),
-                ),
-              ),
-            ),
-      ),
-    );
+    final exercise = await _open<Exercise>(context, _Browse(diary));
     if (!mounted || exercise == null) return;
     final a = Activity(exercise, []);
     if (!current.finished && !replace(a)) return;
@@ -357,6 +340,7 @@ class _SessionPageState extends State<_SessionPage> {
 
   Widget _activity(BuildContext c, Activity a) {
     final rows = a.sets;
+    final lastSet = rows.lastIndexWhere((e) => e.isSet);
     return Material(
       color: c.colors.surfaceContainerLowest,
       borderRadius: BorderRadius.circular(16),
@@ -404,6 +388,78 @@ class _SessionPageState extends State<_SessionPage> {
               ],
             ),
             if (a.exercise.subtitle != '') _detail(c, a.exercise.subtitle),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                PopupMenuButton<String>(
+                  tooltip: 'Ausführung für dieses Training',
+                  initialValue: a.exercise.execution,
+                  itemBuilder:
+                      (_) => [
+                        for (final opt in {'': 'Offen', ...executions}.entries)
+                          PopupMenuItem(value: opt.key, child: Text(opt.value)),
+                      ],
+                  onSelected: (v) {
+                    final e = a.exercise;
+                    final updated = Exercise(
+                      e.id,
+                      e.name,
+                      mode: e.mode,
+                      note: e.note,
+                      moves: e.moves,
+                      areas: e.areas,
+                      types: e.types,
+                      revision: e.revision,
+                      execution: v,
+                    );
+                    replace(Activity(updated, rows, id: a.id));
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Ausführung',
+                          style: TextStyle(color: c.colors.primary),
+                        ),
+                        Icon(Icons.expand_more, color: c.colors.primary),
+                      ],
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Letzten Satz entfernen',
+                      icon: const Icon(Icons.remove),
+                      onPressed: lastSet < 0 ? null : () => remove(a, lastSet),
+                    ),
+                    Flexible(
+                      child: Text(
+                        _count(
+                          rows.where((e) => e.isSet).length,
+                          'Satz',
+                          'Sätze',
+                        ),
+                        style: c.fonts.labelLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Satz ohne Messwerte hinzufügen',
+                      icon: const Icon(Icons.add_circle_outline),
+                      color: c.colors.primary,
+                      onPressed:
+                          () => replace(
+                            a.withSets([...rows, const Effort(counted: true)]),
+                          ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
             if (a.exercise.note != '') _detail(c, a.exercise.note),
             _sm,
             for (int i = 0; i < rows.length; i++) ...[
@@ -487,11 +543,28 @@ class _SetFormState extends State<_SetForm> {
   late String side = item?.side ?? '';
   final values = <String, num?>{};
   bool all = false;
+  late bool counted = widget.edit ? item!.isSet : (item?.isSet ?? false);
+  bool changedCount = false;
   Widget field(String id, String label, num? value, {bool decimal = false}) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: TextFormField(
         key: ValueKey(id),
+        onChanged: (v) {
+          if (!changedCount && !widget.edit && (id == 'kg' || id == 'reps')) {
+            values[id] = num.tryParse(v.trim().replaceAll(',', '.'));
+            setState(
+              () =>
+                  counted =
+                      (values.containsKey('kg') ? values['kg'] : item?.kg) !=
+                          null ||
+                      (values.containsKey('reps')
+                              ? values['reps']
+                              : item?.reps) !=
+                          null,
+            );
+          }
+        },
         initialValue: value == null ? '' : number(value),
         decoration: InputDecoration(labelText: label),
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
@@ -539,6 +612,7 @@ class _SetFormState extends State<_SetForm> {
         meters: values['m']?.toDouble(),
         seconds: seconds == 0 ? null : seconds,
         side: side,
+        counted: counted,
       ),
     );
   }
@@ -611,6 +685,19 @@ class _SetFormState extends State<_SetForm> {
                     label: const Text('Weitere Messwerte'),
                   ),
                 ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text("Als Satz zählen"),
+                subtitle: const Text(
+                  "Ohne Satzangabe zählt der Eintrag für „Zuletzt“.",
+                ),
+                value: counted,
+                onChanged:
+                    (v) => setState(() {
+                      changedCount = true;
+                      counted = v;
+                    }),
+              ),
               _title(context, 'Körperseite'),
               Wrap(
                 spacing: 8,

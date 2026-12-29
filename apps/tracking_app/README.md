@@ -1,8 +1,10 @@
-# Workout-Tracking für Android · 0.2.0
+# Workout-Tracking für Android · 0.2.1
 
 Die App läuft eigenständig neben Momentum. [Überblick und Entscheidungen](../../docs/workout_tracking/README.md) · [Produkt](PRODUCT.md) · [Design](DESIGN.md) · [Praxistest](../../docs/workout_tracking/ux_pruefung_0_1.md).
 
 ## Kompass
+
+Der Kompass hebt lange zurückliegende Bereiche und unter **Häufigkeit** die kleinsten bekannten Satzsummen mit einem feinen Außenrand hervor. Drei Stufen zeigen die Reihenfolge innerhalb der sichtbaren Auswahl. Bei gleichen Werten gibt es keinen bevorzugten Bereich. Fehlende Aufzeichnungen bleiben neutral. Unter **Direkt zu Übungen** öffnet ein Tipp die zur bisherigen Variante passende Bibliotheksauswahl. **Alle Varianten** zeigt weitere auswertbare Varianten der aktuellen Auswahl. Für Ziehen und Drücken kannst du über **Nach Armzahl** die Reihenfolge der Filter wechseln.
 
 **Zuletzt** zeigt beim Öffnen, wie lange das letzte passende Training zurückliegt. Tippe auf **Ziehen**, dann auf **Vertikal** und schließlich auf **Unilateral**. Der Ring vergleicht jeweils die Optionen der aktuellen Ebene. Über die Mitte kommst du zurück. **Übungen anzeigen** öffnet die Liste mit allen gewählten Filtern.
 

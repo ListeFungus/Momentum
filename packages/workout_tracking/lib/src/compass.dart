@@ -34,7 +34,10 @@ class _Compass extends StatefulWidget {
 class _CompassState extends State<_Compass> {
   Group axis = Group.movement;
   String group = '', selected = '';
-  bool counts = false;
+  bool counts = false, armsFirst = false;
+  String arm = '';
+  bool get upper => group == 'push' || group == 'pull';
+  bool get byArms => upper && armsFirst && arm.isEmpty;
   int days = 30, recent = 0;
   final scroll = ScrollController();
   @override
@@ -52,7 +55,7 @@ class _CompassState extends State<_Compass> {
     _ =>
       group.isEmpty
           ? movements
-          : terminal
+          : terminal || byArms
           ? executions
           : {for (final k in movementChildren(group)) k: movementParts[k]!},
   };
@@ -66,7 +69,12 @@ class _CompassState extends State<_Compass> {
       selected = k;
       return;
     }
-    if (terminal) {
+    if (byArms) {
+      arm = k;
+      selected = '';
+      return;
+    }
+    if (terminal || arm.isNotEmpty) {
       selected = selected == k ? '' : k;
       return;
     }
@@ -74,9 +82,15 @@ class _CompassState extends State<_Compass> {
     selected = '';
   });
   void up([String? jump]) => change(() {
+    if (arm.isNotEmpty) {
+      arm = '';
+      selected = '';
+      if (jump == null || jump == group) return;
+    }
     final prev = movementRoot(group);
     group = jump ?? _parent(group);
     selected = group.isEmpty ? prev : '';
+    if (group.isEmpty) armsFirst = false;
   });
   Future<void> period() async {
     final v = await showModalBottomSheet<int>(
@@ -282,16 +296,16 @@ class _CompassState extends State<_Compass> {
           Group.area => WorkoutFilter(area: e.key),
           Group.kind => WorkoutFilter(kind: e.key),
           _ =>
-            terminal
+            terminal || byArms
                 ? WorkoutFilter(move: group, execution: e.key)
-                : WorkoutFilter(move: e.key),
+                : WorkoutFilter(move: e.key, execution: arm),
         }),
     ];
     final main = _mainKeys[axis]!;
     final keys =
         group.isEmpty
             ? [...main]
-            : ['pull', 'push'].contains(group)
+            : upper && !byArms
             ? ['$group.vertical', '$group.diagonal', '$group.horizontal']
             : labels.keys.toList();
     if (group.isEmpty && selected.isNotEmpty && !keys.contains(selected)) {
@@ -302,16 +316,19 @@ class _CompassState extends State<_Compass> {
     final scope =
         group.isEmpty
             ? null
-            : entry(group, movementParts[group]!, WorkoutFilter(move: group));
+            : entry(
+              group,
+              arm.isEmpty ? movementParts[group]! : executions[arm]!,
+              WorkoutFilter(move: group, execution: arm),
+            );
     final focus =
         chosen ??
         scope ??
-        (ring.toList()..sort(
-              (a, b) => (b.data.last ?? -1).compareTo(a.data.last ?? -1),
-            ))
-            .first;
+        (ring.toList()..sort((a, b) => _compareRank(a, b))).first;
     final center = scope ?? focus;
-    final leaf = terminal && chosen != null;
+    final leaf = (terminal || arm.isNotEmpty) && chosen != null;
+    final direct =
+        moves && !terminal && !leaf ? shortcuts(data, entry, main) : <_Entry>[];
     final children =
         group.isNotEmpty
             ? items
@@ -345,340 +362,519 @@ class _CompassState extends State<_Compass> {
       onPopInvokedWithResult: (popped, result) {
         if (!popped && widget.active) up();
       },
-      child: ListView(
+      child: SingleChildScrollView(
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(17, 4, 17, 18),
-        children: [
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.25,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Kompass',
-                        style: t.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.25,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kompass',
+                          style: t.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      Text(
-                        counts
-                            ? 'Erfasste Sätze'
-                            : data.history.isEmpty
-                            ? 'Was liegt lange zurück?'
-                            : _count(
-                              data.history.length,
-                              'Training',
-                              'Trainings',
-                            ),
-                        style: t.bodySmall?.copyWith(color: _lavender),
-                      ),
-                    ],
+                        Text(
+                          counts
+                              ? 'Erfasste Sätze'
+                              : data.history.isEmpty
+                              ? 'Was liegt lange zurück?'
+                              : _count(
+                                data.history.length,
+                                'Training',
+                                'Trainings',
+                              ),
+                          style: t.bodySmall?.copyWith(color: _lavender),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                TextButton(
-                  onPressed: period,
-                  child: Text('${_span(counts ? days : recent)} ⌄'),
-                ),
-                IconButton(
-                  tooltip: 'Weitere Auswertungen',
-                  onPressed:
-                      () => _open(
-                        context,
-                        Scaffold(
-                          appBar: AppBar(title: const Text('Überblick')),
-                          body: SafeArea(
-                            child: _narrow(
-                              ListenableBuilder(
-                                listenable: widget.diary,
-                                builder:
-                                    (c, _) => _Overview(widget.diary, (e) {
-                                      Navigator.pop(c);
-                                      widget.start(e);
-                                    }),
+                  TextButton(
+                    onPressed: period,
+                    child: Text('${_span(counts ? days : recent)} ⌄'),
+                  ),
+                  IconButton(
+                    tooltip: 'Weitere Auswertungen',
+                    onPressed:
+                        () => _open(
+                          context,
+                          Scaffold(
+                            appBar: AppBar(title: const Text('Überblick')),
+                            body: SafeArea(
+                              child: _narrow(
+                                ListenableBuilder(
+                                  listenable: widget.diary,
+                                  builder:
+                                      (c, _) => _Overview(widget.diary, (e) {
+                                        Navigator.pop(c);
+                                        widget.start(e);
+                                      }),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  icon: const Icon(Icons.insights),
-                ),
-              ],
+                    icon: const Icon(Icons.insights),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Wrap(
-            spacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children:
-                group.isEmpty
-                    ? [
-                      for (final e in _axes.entries)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            foregroundColor: e.key == axis ? _lime : _lavender,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
+            Wrap(
+              spacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children:
+                  group.isEmpty
+                      ? [
+                        for (final e in _axes.entries)
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor:
+                                  e.key == axis ? _lime : _lavender,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                            ),
+                            onPressed:
+                                () => change(() {
+                                  axis = e.key;
+                                  selected = '';
+                                }),
+                            child: Text(e.value),
                           ),
-                          onPressed:
-                              () => change(() {
-                                axis = e.key;
-                                selected = '';
-                              }),
-                          child: Text(e.value),
+                      ]
+                      : [
+                        TextButton(
+                          onPressed: () => up(''),
+                          style: TextButton.styleFrom(
+                            foregroundColor: _lavender,
+                          ),
+                          child: const Text('Bewegung'),
                         ),
-                    ]
-                    : [
-                      TextButton(
-                        onPressed: () => up(''),
-                        style: TextButton.styleFrom(foregroundColor: _lavender),
-                        child: const Text('Bewegung'),
+                        for (final p in movementPath(group)) ...[
+                          const Icon(
+                            Icons.chevron_right,
+                            size: 16,
+                            color: _lavender,
+                          ),
+                          if (p == group)
+                            Text(
+                              movementParts[p]!,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: _lime,
+                              ),
+                            )
+                          else
+                            TextButton(
+                              onPressed: () => up(p),
+                              style: TextButton.styleFrom(
+                                foregroundColor: _lavender,
+                              ),
+                              child: Text(movementParts[p]!),
+                            ),
+                        ],
+                        if (upper && arm.isEmpty)
+                          TextButton.icon(
+                            onPressed:
+                                () => change(() {
+                                  armsFirst = !armsFirst;
+                                  selected = '';
+                                }),
+                            icon: const Icon(Icons.swap_horiz, size: 18),
+                            label: Text(
+                              armsFirst ? 'Nach Richtung' : 'Nach Armzahl',
+                            ),
+                          ),
+                      ],
+            ),
+            const Divider(height: 1, color: _edge),
+            Center(
+              child: Wrap(
+                children: [
+                  for (final v in [false, true])
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        backgroundColor:
+                            counts == v ? const Color(0xff45435c) : _panel,
+                        foregroundColor: counts == v ? Colors.white : _lavender,
+                        minimumSize: const Size(90, 36),
                       ),
-                      for (final p in movementPath(group)) ...[
-                        const Icon(
-                          Icons.chevron_right,
-                          size: 16,
-                          color: _lavender,
+                      onPressed: () => setState(() => counts = v),
+                      child: Text(v ? 'Häufigkeit' : 'Zuletzt'),
+                    ),
+                ],
+              ),
+            ),
+            _Wheel(
+              items: [
+                for (final e in ring)
+                  (
+                    key: e.key,
+                    name: e.name,
+                    value: metric(e.data),
+                    rank: rank(e.data),
+                  ),
+              ],
+              selected: selected,
+              onTap: select,
+              back: scope == null ? null : () => up(),
+              center: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          center.name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
-                        if (p == group)
+                        if (scope != null)
                           Text(
-                            movementParts[p]!,
+                            metric(center.data),
                             style: const TextStyle(
+                              color: _lavender,
+                              fontSize: 14,
+                            ),
+                          )
+                        else ...[
+                          Text(
+                            counts
+                                ? center.data.noSets
+                                    ? '–'
+                                    : '${center.data.sets}'
+                                : switch (_ageInRange(center.data)) {
+                                  null => '–',
+                                  0 => 'Heute',
+                                  final d => '$d',
+                                },
+                            style: const TextStyle(
+                              fontSize: 39,
+                              height: 1.15,
                               fontWeight: FontWeight.bold,
                               color: _lime,
                             ),
-                          )
-                        else
-                          TextButton(
-                            onPressed: () => up(p),
-                            style: TextButton.styleFrom(
-                              foregroundColor: _lavender,
-                            ),
-                            child: Text(movementParts[p]!),
                           ),
+                          Text(
+                            counts
+                                ? center.data.sets == 1
+                                    ? 'Satz'
+                                    : 'Sätze'
+                                : _ageInRange(center.data) == null
+                                ? 'Ohne Eintrag'
+                                : _ageInRange(center.data) == 0
+                                ? ''
+                                : _ageInRange(center.data) == 1
+                                ? 'Tag her'
+                                : 'Tage her',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
                       ],
-                    ],
-          ),
-          const Divider(height: 1, color: _edge),
-          Center(
-            child: Wrap(
-              children: [
-                for (final v in [false, true])
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      backgroundColor:
-                          counts == v ? const Color(0xff45435c) : _panel,
-                      foregroundColor: counts == v ? Colors.white : _lavender,
-                      minimumSize: const Size(90, 36),
                     ),
-                    onPressed: () => setState(() => counts = v),
-                    child: Text(v ? 'Häufigkeit' : 'Zuletzt'),
                   ),
+                ),
+              ),
+            ),
+            if (!leaf &&
+                ring.map((e) => rank(e.data)).whereType<int>().toSet().length >
+                    1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  counts
+                      ? 'Weiter außen · weniger Sätze'
+                      : 'Weiter außen · länger her',
+                  textAlign: TextAlign.center,
+                  style: t.bodySmall?.copyWith(color: _lavender),
+                ),
+              ),
+            if (leaf)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: FilledButton(
+                  onPressed: () => exercises(focus.filter),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.list_rounded),
+                      const SizedBox(width: 8),
+                      const Expanded(child: Text('Übungen anzeigen')),
+                      Text(
+                        '${data.exercises.where(focus.filter.matches).length}',
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            if (direct.isNotEmpty) ...[
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Direkt zu Übungen', style: t.titleMedium),
+                  TextButton(
+                    onPressed: () => allVariants(direct),
+                    child: const Text('Alle Varianten'),
+                  ),
+                ],
+              ),
+              ...firstVariants(
+                direct,
+              ).map((e) => shortcutTile(e, () => exercises(e.filter))),
+              const Divider(color: _edge),
+            ],
+            _Trend(focus, counts, days, now, () => log(focus)),
+            const Divider(color: _edge, height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    terminal || byArms
+                        ? 'Ausführung'
+                        : group.isEmpty
+                        ? focus.name
+                        : ['push', 'pull'].contains(group)
+                        ? 'Richtungen'
+                        : 'Untergruppen',
+                    style: t.titleMedium,
+                  ),
+                ),
+                if (!leaf) see(focus),
+              ],
+            ),
+            for (final e in children)
+              InkWell(
+                onTap: () => moves ? select(e.key) : exercises(e.filter),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 49),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: _edge)),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              e.name,
+                              style: TextStyle(
+                                color:
+                                    leaf && selected == e.key
+                                        ? _lime
+                                        : Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (terminal || byArms)
+                              Text(
+                                ['push', 'pull'].contains(movementRoot(group))
+                                    ? e.key == 'uni'
+                                        ? 'Einarmig'
+                                        : 'Beidarmig'
+                                    : e.key == 'uni'
+                                    ? 'Einseitig'
+                                    : 'Beidseitig',
+                                style: t.bodySmall?.copyWith(color: _lavender),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          children: [
+                            Text(
+                              counts
+                                  ? e.data.setLabel
+                                  : '${e.data.recent.length}/${scope?.data.recent.length ?? focus.data.recent.length}',
+                              style: t.bodySmall,
+                            ),
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              backgroundColor: _edge,
+                              color: _lavender,
+                              value:
+                                  (counts
+                                      ? e.data.sets
+                                      : e.data.recent.length) /
+                                  peak,
+                              minHeight: 3,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          _elapsed(counts ? e.data.last : _ageInRange(e.data)),
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(fontSize: 13, color: _lime),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: _lavender,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (moves && !byArms) _unassigned(scope ?? focus),
+            TextButton.icon(
+              icon: const Icon(Icons.bar_chart, size: 19),
+              label: Text(
+                terminal || byArms
+                    ? 'Ausführungen vergleichen'
+                    : group.isNotEmpty
+                    ? 'Untergruppen vergleichen'
+                    : 'Alle ${labels.length} ${switch (axis) {
+                      Group.area => 'Muskelbereiche',
+                      Group.kind => 'Trainingsarten',
+                      _ => 'Bewegungen',
+                    }} vergleichen',
+              ),
+              onPressed: () => compare(items),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // A larger rank means further out. Never promote missing observations.
+  int? rank(WorkoutStats s) =>
+      counts ? (s.last == null || s.noSets ? null : -s.sets) : _ageInRange(s);
+
+  int _compareRank(_Entry a, _Entry b) {
+    final x = rank(a.data), y = rank(b.data);
+    if (x == null) return y == null ? 0 : 1;
+    return y == null ? -1 : y.compareTo(x);
+  }
+
+  List<_Entry> shortcuts(
+    Journal data,
+    _Entry Function(String, String, WorkoutFilter) entry,
+    List<String> main,
+  ) {
+    final result = <_Entry>[];
+    final seen = <(String, String)>{};
+    final library = data.exercises;
+    for (final session in data.history) {
+      for (final activity in session.entries) {
+        final e = activity.exercise;
+        for (final move in e.moves) {
+          final root = movementRoot(move);
+          if (group.isEmpty
+              ? !main.contains(root)
+              : !underMovement(move, group)) {
+            continue;
+          }
+          final arms = root == 'push' || root == 'pull';
+          final execution = arms || root == 'hinge' ? e.execution : '';
+          if (arm.isNotEmpty && execution != arm) continue;
+          if (move == root && execution.isEmpty ||
+              !seen.add((move, execution))) {
+            continue;
+          }
+          final filter = WorkoutFilter(move: move, execution: execution);
+          if (!library.any(filter.matches)) continue;
+          final title = [
+            movementLabel(move),
+            if (execution.isNotEmpty)
+              arms
+                  ? (execution == 'uni' ? 'Einarmig' : 'Beidarmig')
+                  : (execution == 'uni' ? 'Einbeinig' : 'Beidbeinig'),
+          ].join(' · ');
+          final item = entry(root, title, filter);
+          if (rank(item.data) != null) result.add(item);
+        }
+      }
+    }
+    return result..sort(_compareRank);
+  }
+
+  Iterable<_Entry> firstVariants(List<_Entry> all) {
+    final seen = <String>{};
+    return all.where((e) => group.isNotEmpty || seen.add(e.key)).take(3);
+  }
+
+  Widget shortcutTile(_Entry e, VoidCallback onTap) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(
+      e.name,
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+      ),
+    ),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              metric(e.data),
+              style: const TextStyle(color: _lime, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              counts ? _elapsed(e.data.last, short: true) : e.data.setLabel,
+              style: const TextStyle(fontSize: 12, color: _lavender),
+            ),
+          ],
+        ),
+        const Icon(Icons.chevron_right, size: 18, color: _lavender),
+      ],
+    ),
+    onTap: onTap,
+  );
+
+  Future<void> allVariants(List<_Entry> all) async {
+    final choice = await showModalBottomSheet<WorkoutFilter>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder:
+          (c) => ColoredBox(
+            color: _night,
+            child: ListView(
+              padding: _insets,
+              children: [
+                const Text(
+                  'Direkt zu Übungen',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                for (final e in all)
+                  shortcutTile(e, () => Navigator.pop(c, e.filter)),
               ],
             ),
           ),
-          _Wheel(
-            items: [
-              for (final e in ring)
-                (key: e.key, name: e.name, value: metric(e.data)),
-            ],
-            selected: scope == null ? focus.key : selected,
-            onTap: select,
-            back: scope == null ? null : () => up(),
-            center: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        center.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      if (scope != null)
-                        Text(
-                          metric(center.data),
-                          style: const TextStyle(
-                            color: _lavender,
-                            fontSize: 14,
-                          ),
-                        )
-                      else ...[
-                        Text(
-                          counts
-                              ? center.data.noSets
-                                  ? '–'
-                                  : '${center.data.sets}'
-                              : switch (_ageInRange(center.data)) {
-                                null => '–',
-                                0 => 'Heute',
-                                final d => '$d',
-                              },
-                          style: const TextStyle(
-                            fontSize: 39,
-                            height: 1.15,
-                            fontWeight: FontWeight.bold,
-                            color: _lime,
-                          ),
-                        ),
-                        Text(
-                          counts
-                              ? center.data.sets == 1
-                                  ? 'Satz'
-                                  : 'Sätze'
-                              : _ageInRange(center.data) == null
-                              ? 'Ohne Eintrag'
-                              : _ageInRange(center.data) == 0
-                              ? ''
-                              : _ageInRange(center.data) == 1
-                              ? 'Tag her'
-                              : 'Tage her',
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (leaf)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: FilledButton(
-                onPressed: () => exercises(focus.filter),
-                child: Row(
-                  children: [
-                    const Icon(Icons.list_rounded),
-                    const SizedBox(width: 8),
-                    const Expanded(child: Text('Übungen anzeigen')),
-                    Text(
-                      '${data.exercises.where(focus.filter.matches).length}',
-                    ),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.arrow_forward, size: 20),
-                  ],
-                ),
-              ),
-            ),
-          _Trend(focus, counts, days, now, () => log(focus)),
-          const Divider(color: _edge, height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  terminal
-                      ? 'Ausführung'
-                      : group.isEmpty
-                      ? focus.name
-                      : ['push', 'pull'].contains(group)
-                      ? 'Richtungen'
-                      : 'Untergruppen',
-                  style: t.titleMedium,
-                ),
-              ),
-              if (!leaf) see(focus),
-            ],
-          ),
-          for (final e in children)
-            InkWell(
-              onTap: () => moves ? select(e.key) : exercises(e.filter),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 49),
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: _edge)),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            e.name,
-                            style: TextStyle(
-                              color:
-                                  leaf && selected == e.key
-                                      ? _lime
-                                      : Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          if (terminal)
-                            Text(
-                              ['push', 'pull'].contains(movementRoot(group))
-                                  ? e.key == 'uni'
-                                      ? 'Einarmig'
-                                      : 'Beidarmig'
-                                  : e.key == 'uni'
-                                  ? 'Einseitig'
-                                  : 'Beidseitig',
-                              style: t.bodySmall?.copyWith(color: _lavender),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        children: [
-                          Text(
-                            counts
-                                ? e.data.setLabel
-                                : '${e.data.recent.length}/${scope?.data.recent.length ?? focus.data.recent.length}',
-                            style: t.bodySmall,
-                          ),
-                          const SizedBox(height: 4),
-                          LinearProgressIndicator(
-                            backgroundColor: _edge,
-                            color: _lavender,
-                            value:
-                                (counts ? e.data.sets : e.data.recent.length) /
-                                peak,
-                            minHeight: 3,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        _elapsed(counts ? e.data.last : _ageInRange(e.data)),
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 13, color: _lime),
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right, size: 18, color: _lavender),
-                  ],
-                ),
-              ),
-            ),
-          if (moves) _unassigned(scope ?? focus),
-          TextButton.icon(
-            icon: const Icon(Icons.bar_chart, size: 19),
-            label: Text(
-              terminal
-                  ? 'Ausführungen vergleichen'
-                  : group.isNotEmpty
-                  ? 'Untergruppen vergleichen'
-                  : 'Alle ${labels.length} ${switch (axis) {
-                    Group.area => 'Muskelbereiche',
-                    Group.kind => 'Trainingsarten',
-                    _ => 'Bewegungen',
-                  }} vergleichen',
-            ),
-            onPressed: () => compare(items),
-          ),
-        ],
-      ),
     );
+    if (mounted && choice != null) await exercises(choice);
   }
 
   Widget _unassigned(_Entry scope) {

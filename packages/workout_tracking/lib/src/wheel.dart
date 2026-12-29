@@ -5,20 +5,16 @@ const _night = Color(0xff191925),
     _lavender = Color(0xffc7c5d8),
     _edge = Color(0xff393946);
 const _panel = Color(0xff2a293c);
-const _sectorColors = [
-  Color(0xff454167),
-  Color(0xff37364f),
-  Color(0xff323049),
-  Color(0xff393750),
-  Color(0xff423f5f),
-];
+const _sectorColors = [Color(0xff393750), Color(0xff454361), Color(0xff565375)];
 double _rotation(int count) => count == 4 ? math.pi / 4 : 0;
 Offset _point(double angle, double r) =>
     Offset(math.sin(angle) * r, -math.cos(angle) * r);
 
 class _WheelFace extends CustomPainter {
-  const _WheelFace(this.n, this.selected);
-  final int n, selected;
+  const _WheelFace(this.levels, this.selected);
+  final List<int> levels;
+  final int selected;
+  int get n => levels.length;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.translate(size.width / 2, size.height / 2);
@@ -36,16 +32,30 @@ class _WheelFace extends CustomPainter {
     for (int i = 0; i < n; i++) {
       final a = _rotation(n) + step * (i - .5) - math.pi / 2;
       final gap = n == 1 ? 0.0 : .012;
+      final level = levels[i];
+      final outer = level < 0 ? 134.0 : 134.0 + level * 5.5;
       brush
-        ..color = i == selected ? _lime : _sectorColors[i]
-        ..strokeWidth = 67;
+        ..color = level < 0 ? const Color(0xff2b2a3c) : _sectorColors[level]
+        ..strokeWidth = outer - 76;
       canvas.drawArc(
-        Rect.fromCircle(center: Offset.zero, radius: 110),
+        Rect.fromCircle(center: Offset.zero, radius: (outer + 76) / 2),
         a + gap,
         step - gap * 2,
         false,
         brush,
       );
+      if (level == 2) {
+        brush
+          ..color = const Color(0xffb7cc76)
+          ..strokeWidth = 1.6;
+        canvas.drawArc(
+          Rect.fromCircle(center: Offset.zero, radius: outer - 1),
+          a + gap * 2,
+          step - gap * 4,
+          false,
+          brush,
+        );
+      }
       brush
         ..color = i == selected ? _lime : const Color(0xff65657a)
         ..strokeWidth = 1.5;
@@ -60,7 +70,10 @@ class _WheelFace extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WheelFace old) => old.n != n || old.selected != selected;
+  bool shouldRepaint(_WheelFace old) =>
+      old.selected != selected ||
+      old.n != n ||
+      Iterable<int>.generate(n).any((i) => levels[i] != old.levels[i]);
 }
 
 class _Wheel extends StatelessWidget {
@@ -71,7 +84,7 @@ class _Wheel extends StatelessWidget {
     required this.center,
     this.back,
   });
-  final List<({String key, String name, String value})> items;
+  final List<({String key, String name, String value, int? rank})> items;
   final String selected;
   final ValueChanged<String> onTap;
   final Widget center;
@@ -80,6 +93,19 @@ class _Wheel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = items.length;
+    final known = items.map((e) => e.rank).whereType<int>().toList()..sort();
+    final levels = [
+      for (final item in items)
+        item.rank == null
+            ? -1
+            : known.first == known.last
+            ? 1
+            : item.rank == known.last
+            ? 2
+            : item.rank == known.first
+            ? 0
+            : 1,
+    ];
     final index = items.indexWhere((e) => e.key == selected);
     final diameter = math.min(292.0, MediaQuery.sizeOf(context).height * .342);
     return Center(
@@ -110,7 +136,7 @@ class _Wheel extends StatelessWidget {
                   n == 3 && i != 0
                       ? (i == 1 ? 138 : 222) * math.pi / 180
                       : _rotation(n) + i * step,
-                  110 * size / 320,
+                  (105 + math.max(0, levels[i]) * 2.75) * size / 320,
                 );
                 final width =
                     size *
@@ -121,7 +147,7 @@ class _Wheel extends StatelessWidget {
                         : n == 3
                         ? 0.25
                         : .208);
-                final ink = i == index ? _night : Colors.white;
+                final ink = levels[i] < 0 ? _lavender : Colors.white;
                 final name =
                     n == 4 ? item.name.replaceFirst(' ', '\n') : item.name;
                 return Positioned(
@@ -173,7 +199,7 @@ class _Wheel extends StatelessWidget {
                 excludeFromSemantics: true,
                 behavior: HitTestBehavior.opaque,
                 child: CustomPaint(
-                  painter: _WheelFace(n, index),
+                  painter: _WheelFace(levels, index),
                   child: Stack(
                     children: [
                       for (int i = 0; i < n; i++) label(i),

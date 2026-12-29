@@ -146,4 +146,23 @@ void main() {
     expect(find.text('3 Sätze'), findsWidgets);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Direktwahl und freie Reihenfolge führen zum einarmigen Latzug', (
+    t,
+  ) async {
+    await init(t);
+    await tap(t, 'Ziehen › Vertikal · Einarmig');
+    expect(find.text('Latzug einarmig'), findsOneWidget);
+    expect(find.text('Klimmzug'), findsNothing);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await tap(t, 'Ziehen');
+    await tap(t, 'Nach Armzahl');
+    await tap(t, 'Unilateral');
+    await tap(t, 'Vertikal');
+    await tap(t, 'Übungen anzeigen');
+    expect(find.text('Latzug einarmig'), findsOneWidget);
+    expect(find.text('Klimmzug'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
 }

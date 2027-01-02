@@ -410,6 +410,14 @@ class _SessionPageState extends State<_SessionPage> {
                       moves: e.moves,
                       areas: e.areas,
                       types: e.types,
+                      details:
+                          e.details
+                              .where(
+                                (k) =>
+                                    !CompassCatalog.legacyExec.containsKey(k) ||
+                                    CompassCatalog.legacyExec[k] == v,
+                              )
+                              .toList(),
                       revision: e.revision,
                       execution: v,
                     );

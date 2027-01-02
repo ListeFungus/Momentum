@@ -6,7 +6,19 @@ Struktur gilt die jüngere Entscheidung für ein eigenes Flutter-Package.
 Die ursprünglichen Ideen in Abschnitt 2 des Masterplans sind keine Freigabe
 für Workout-Funktionen, Datenmodelle, Statistiken oder Empfehlungen.
 
-## Jetzt testbar · Android 0.2.0+4
+## Jetzt testbar · Android 0.3.0+6
+
+Die [Kompassstruktur 0.19](kompassstruktur.md) ist als Flutter-Oberfläche im Tracking-Package umgesetzt. Drei direkte Einstiege, verschachtelte Ringe, die Mitte zum Zurückgehen, Trainingsartfilter, Begriffs- und Profilsuche sowie die Übernahme in die Übungsauswahl verwenden die wirklichen Profile im lokalen Tagebuch. Die Web-Vorschau behält ihren eigenen Demoverlauf. Deren Zuordnungen sind keine Migration bestehender Trainings.
+
+**Katalogpflege.** Ab Repository-Wurzel erzeugt `node docs/workout_tracking/kompass_vorschau/katalog.cjs docs/workout_tracking --flutter` die Datei `packages/workout_tracking/lib/src/compass_data.g.dart` aus demselben Katalog wie die Vorschau. Die Ausgabe enthält keine Demotrainings. Quelle, Dokumente, generierte Datei und Tests zusammen pflegen. Bei Ergänzungen müssen bisherige IDs dieselbe Bedeutung behalten. Die vom Generator vergebenen nummerierten Schlüssel dürfen bei Umordnungen nicht verschoben werden. Für eine Bedeutungsänderung neue IDs und einen versionierten Leser vorsehen. Der App-Build benötigt Node nicht.
+
+**Daten.** In SQLite bleibt das Schema 2 unverändert. `classificationV1` am Übungsprofil enthält optionale weitere Merkmale. Format 3 ist die neue Version der Sicherung. Bestehende Sicherungen 1 und 2 bleiben lesbar. Keine nachträgliche Ableitung von Muskelköpfen, Arbeitsformen oder Isolation aus älteren Profilen. Standardeinträge mit ergänzten Profilen nutzen eine höhere Revision. Bereits verwendete Schnappschüsse, geänderte Vorlagen und Entwürfe behalten ihre eigenen Angaben. Vor einem Update sichern und keine ältere App über den neuen Stand installieren.
+
+**Bedienung.** Details und Funktionsprofile sind über den Begriff am Kompass erreichbar. In der Bewegungsauswahl behalten die Armvergleiche die Bezeichnungen „Unilateral“ und „Bilateral“. Im Training und in der Bibliothek öffnet „Merkmal hinzufügen“ den Katalog. Eine Seitenangabe am erfassten Satz hat für die Auswertung Vorrang. Die Übungsliste durchsucht die aktuellen Profile. Bei einer geänderten oder gelöschten Vorlage kann der historische Treffer weiter im Verlauf stehen. Die Regeln gelten pro Übung und ihren Einträgen. Getrennte Merkmale mehrerer gleichzeitiger Teilhandlungen innerhalb derselben Übung erfordern eine spätere Erweiterung.
+
+**Prüfung.** [Tests der Kompassstruktur](../../apps/tracking_app/test/catalog_test.dart) durchlaufen alle Katalogziele und prüfen unter anderem den BWS-Zugang, die Kursabkürzung, leere Treffer, den Vergleich einzelner Sätze und das Anlegen einer konkreten Übung. Die vorhandenen Package- und App-Tests zusätzlich ausführen.
+
+## Vorheriger Stand · Android 0.2.0+4
 
 Umsetzung auf `tracking/kompass` im separaten Tracking-Worktree. [Bedienung und Update](../../apps/tracking_app/README.md) und [Gestaltung](../../apps/tracking_app/DESIGN.md).
 
@@ -70,6 +82,12 @@ bearbeiten. SQLite bleibt auf Schema 2, die Sicherung auf Format 1. Neue
 Bewegungscodes erfordern beim Einlesen mindestens die App-Version 0.1.1.
 
 ## Fachlicher Einstieg
+
+**Trainingskompass · Klickvorschau 0.19.** [Vollständige Kompassstruktur, Bedienwege und Kontrollfälle](kompassstruktur.md) mit [reproduzierbarer Offline-Vorschau](kompass_vorschau/). Diese Fassung führt die beiden vorigen Entwürfe zusammen und bleibt getrennt von der Flutter-App.
+
+**Körperkompass · Entwurf 0.18.** [Vier feste Einstiege ohne Favoritenauswahl](koerperkompass.md) mit getrennter Auswertung von Übungsart und bewegten Gelenkbereichen. Bisher als Vorschau ausgearbeitet.
+
+**Bewegung im Kompass · Vorschlag 0.17.** Die [Bewegungshierarchie für die Sportansicht](bewegungshierarchie.md) ordnet die fünf Einstiege, die 20 Kursgruppen und B01–B22. Die Demowochen zeigen, wie Richtung und Ausführung in beliebiger Reihenfolge zum selben Ergebnis führen sollen. Der Vorschlag ist noch nicht in der App umgesetzt.
 
 Der [Produktentwurf](produktkonzept.md) führt durch das vollständige Zielbild.
 **Aktueller Einstieg · Entwurf 0.16.** [Was habe ich wann zuletzt wie trainiert?](muskelfunktionen.md) führt von der freien Übungserstellung zur kombinierten Suche und einem überprüfbaren Beispielmonat. Die [Gesamtprüfung](muskelfunktionen_pruefung.md) schließt Schritt 6 für den gewählten Katalog ab. Sie ordnet die 408 ausgewählten anatomischen Referenzen ein und verbindet die 98 Bewegungs- und Strukturbezüge mit den Funktionskapiteln. Die fachliche Begutachtung durch unabhängige Personen bleibt offen.
@@ -196,7 +214,7 @@ Die folgenden technischen Festlegungen dienen der ersten Version.
   Unbekannte Versionen und fehlerhafte Datensätze verhindern das Öffnen.
   Kein Rücksetzen auf eine leere Datenbank. Vor Änderungen Migrationen mit
   Altbeständen und einem unterbrochenen Schreibvorgang prüfen.
-- JSON-Sicherung `momentum.workout`, Format 2 ab 0.2.0, Import auch für Format 1. Die SHA-256-Prüfsumme erkennt
+- JSON-Sicherung `momentum.workout`, Format 3 ab 0.3.0, Import auch für Formate 1 und 2. Die SHA-256-Prüfsumme erkennt
   versehentliche Änderungen. Die Datei enthält Klartext. Beim Einlesen zuerst
   Format, Felder, Schlüssel und Zusammenhänge prüfen, erst nach Bestätigung
   ersetzen. Bei neuen Feldern die bisher strikte Prüfung durch versionierte

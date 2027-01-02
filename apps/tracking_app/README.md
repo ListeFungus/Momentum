@@ -1,14 +1,22 @@
-# Workout-Tracking für Android · 0.2.1
+# Workout-Tracking für Android · 0.3.0
 
 Die App läuft eigenständig neben Momentum. [Überblick und Entscheidungen](../../docs/workout_tracking/README.md) · [Produkt](PRODUCT.md) · [Design](DESIGN.md) · [Praxistest](../../docs/workout_tracking/ux_pruefung_0_1.md).
 
 ## Kompass
 
-Der Kompass hebt lange zurückliegende Bereiche und unter **Häufigkeit** die kleinsten bekannten Satzsummen mit einem feinen Außenrand hervor. Drei Stufen zeigen die Reihenfolge innerhalb der sichtbaren Auswahl. Bei gleichen Werten gibt es keinen bevorzugten Bereich. Fehlende Aufzeichnungen bleiben neutral. Unter **Direkt zu Übungen** öffnet ein Tipp die zur bisherigen Variante passende Bibliotheksauswahl. **Alle Varianten** zeigt weitere auswertbare Varianten der aktuellen Auswahl. Für Ziehen und Drücken kannst du über **Nach Armzahl** die Reihenfolge der Filter wechseln.
+**Bewegung**, **Muskeln** und **Trainingsart** haben jeweils einen eigenen Pfad. Die drei Zeilen zeigen die Auswahl als Pfad. Tippe links auf den Namen einer Zeile, um die anderen beiden Vorgaben beizubehalten und die Gruppen dort zu vergleichen. So kannst du bei **Muskeln → Oberkörper → Schultern** beginnen und unter **Trainingsart → Kraft** die Kraftziele vergleichen. In umgekehrter Reihenfolge erhältst du dieselbe Schnittmenge. Die Merkmale müssen gemeinsam auf eine Ausführung zutreffen. Ein passender Satz zählt pro Ergebnis einmal.
 
-**Zuletzt** zeigt beim Öffnen, wie lange das letzte passende Training zurückliegt. Tippe auf **Ziehen**, dann auf **Vertikal** und schließlich auf **Unilateral**. Der Ring vergleicht jeweils die Optionen der aktuellen Ebene. Über die Mitte kommst du zurück. **Übungen anzeigen** öffnet die Liste mit allen gewählten Filtern.
+Tippe auf **Kraft** in **Kraft › Hypertrophie**, um nur die Verfeinerung zu entfernen. Das Kreuz löscht nur die zugehörige Zeile. Die Überschrift am Ring nennt die aktuelle Vergleichsebene. **Liste** öffnet die vollständigen Bezeichnungen und Werte. Die Mitte öffnet in der Übersicht den hervorgehobenen Bereich und führt in tieferen Ebenen einen Schritt zurück. Die Lupe findet auch Soleus und BWS. **Alle Filter** bietet weitere Vergleiche wie Gelenkzahl, Arbeitsform und Seite. Dort setzen die Schnelleinstiege **Schultern**, **Krafttag** und **Zugtag** die Auswahl neu und verwenden den eigenen Verlauf. Die 20 Kursgruppen sind über **Kraftkurs** erreichbar.
 
-**Häufigkeit** zählt Sätze aus abgeschlossenen Trainings der letzten 30 Kalendertage einschließlich heute. Den Zeitraum kannst du für beide Ansichten getrennt ändern. Eine Übung ohne Satzangabe erscheint unter „Zuletzt“. Ein Strich bei der Satzsumme kennzeichnet Einträge ohne bekannte Satzanzahl. Ältere Trainings ohne Ausführungsangabe zählen weiterhin zur erfassten Bewegung.
+Unter **Kraft** und **Ausdauer** zählen nur ausdrücklich erfasste Merkmale für die Untergruppen. Ein Eintrag ohne genaueres Ziel zählt weiterhin zur übergeordneten Trainingsart. Einträge ohne Zuordnung kannst du separat ansehen. Über **Übungen im Verlauf** erreichst du die bisherigen Ausführungen. Die Zahl im Hauptbutton zählt unterschiedliche Übungen im gesamten passenden Verlauf. Das Hantelsymbol daneben öffnet die gefilterte Bibliothek und nennt die aktuelle Zahl der Vorlagen.
+
+Auch Bereiche ohne erfasste Übungen bleiben sichtbar. Ein Strich zeigt fehlende Vergleichswerte. Die Erklärung meldet fehlende Zuordnung, fehlende Satzangaben oder Einträge außerhalb des Zeitraums getrennt. Bei keinem gemeinsamen Treffer bleiben die Filter unverändert. In der Körperübersicht gilt der Wert für die direkt im Feld genannte Gruppe. Beim Anlegen, Bearbeiten und Filtern einer Übung öffnet „Merkmal hinzufügen“ den vollständigen Katalog. Detailangaben sind freiwillig. Änderungen an einer Vorlage wirken nur auf neue Einträge. Im Training kann das Profil separat angepasst werden.
+
+Die äußeren Striche reichen bei länger zurückliegenden Einträgen oder weniger Sätzen weiter nach außen. Der Vergleich gilt für den aktuellen Ring. Die Kontur ist ein Hinweis. Limettenfarbene Fläche und Haken kennzeichnen eine Auswahl, auch bei fehlendem Wert. Unter **Lange zurück** oder **Wenige Sätze** führt ein Tipp direkt zur passenden Übungsauswahl. **Alle** öffnet die weiteren Varianten. Bei Ziehen und Drücken lässt sich über **Arme** die Reihenfolge der Filter wechseln.
+
+**Zuletzt** zeigt beim Öffnen, wie lange das letzte passende Training zurückliegt. Tippe auf **Ziehen**, dann auf **Vertikal** und schließlich auf **Einarmig**. Der Ring vergleicht jeweils die Optionen der aktuellen Ebene. Über die Mitte kommst du zurück. Über das Hantelsymbol kannst du direkt eine Übung auswählen. Bei null Treffern kannst du dort eine Übung mit der aktuellen Zuordnung erstellen.
+
+**Sätze** zählt die Sätze aus abgeschlossenen Trainings der letzten 30 Kalendertage einschließlich heute. Den Zeitraum kannst du für beide Ansichten getrennt ändern. Eine Übung ohne Satzangabe erscheint unter „Zuletzt“. Ein Strich bei der Satzsumme kennzeichnet Einträge ohne bekannte Satzanzahl. Ältere Trainings ohne Ausführungsangabe zählen weiterhin zur erfassten Bewegung.
 
 ## Nach Bewegung suchen
 
@@ -29,7 +37,7 @@ Die Zuordnungen für Bewegungen, Muskelbereiche und Trainingsarten sind unabhän
 
 ## Daten sichern und übernehmen
 
-Sicherungen aus 0.1.x bleiben lesbar. Neue Sicherungen verwenden Format 2 und benötigen mindestens Version 0.2.0. Vor dem Update eine Sicherung aufbewahren. Die App als Update installieren und die bestehende Installation behalten.
+Sicherungen aus 0.1.x und 0.2.x bleiben lesbar. Neue Sicherungen verwenden Format 3 und benötigen mindestens Version 0.3.0. Vor dem Update eine Sicherung aufbewahren. Die App als Update installieren und die bestehende Installation behalten.
 
 - Oben das Ordnersymbol für **Datensicherung** wählen, dann **Sicherung speichern**. Die JSON-Datei enthält persönliche Notizen und ist unverschlüsselt. Eine Kopie privat außerhalb des Geräts aufbewahren. Regelmäßig und vor Deinstallation, Testwechsel oder Gerätewechsel wiederholen.
 - Auf dem Zielgerät **Sicherung auswählen**. Vergleiche die angezeigten Bestände und bestätige erst dann **Ersetzen**. Der Import ersetzt den gesamten aktuellen Stand. Eine Zusammenführung mehrerer Tagebücher ist noch offen. Bei Bedarf zuerst auch den Zielbestand exportieren.

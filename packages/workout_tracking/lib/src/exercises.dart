@@ -34,7 +34,8 @@ class _LibraryState extends State<_Library>
         ..move = widget.initial.move
         ..execution = widget.initial.execution
         ..areas.addAll([if (widget.initial.area != '') widget.initial.area])
-        ..types.addAll([if (widget.initial.kind != '') widget.initial.kind]);
+        ..types.addAll([if (widget.initial.kind != '') widget.initial.kind])
+        ..loadPath(widget.initial.criteria);
   Future<void> pictures() async {
     FocusScope.of(context).unfocus();
     final k = await _open<String>(context, const _Pictures());
@@ -83,6 +84,7 @@ class _LibraryState extends State<_Library>
         initialMove: f.move.replaceAll('?', ''),
         initialTypes: f.types,
         initialAreas: f.areas,
+        initialDetails: f.details,
         execution: f.execution,
       ),
     );
@@ -228,12 +230,19 @@ class _LibraryState extends State<_Library>
                                 ),
                             ],
                           ],
+                          for (final k in f.details)
+                            chip(
+                              compassCatalog.name(k),
+                              () => f.details.remove(k),
+                            ),
                           if (f.own) chip('Eigene', () => f.own = false),
                           if (f.execution != '')
-                            chip(
-                              executions[f.execution]!,
-                              () => f.execution = '',
-                            ),
+                            chip(executions[f.execution]!, () {
+                              f.execution = '';
+                              f.details.removeWhere(
+                                CompassCatalog.legacyExec.containsKey,
+                              );
+                            }),
                           for (final k in f.areas)
                             chip(muscles[k]!, () => f.areas.remove(k)),
                           for (final k in f.types)
@@ -453,13 +462,14 @@ class _ExerciseForm extends StatefulWidget {
     this.initialMove = '',
     this.initialTypes = const {},
     this.initialAreas = const {},
+    this.initialDetails = const {},
     this.execution = '',
     this.snapshot = false,
   });
   final Diary diary;
   final Exercise? original;
   final String name, initialMove, execution;
-  final Set<String> initialTypes, initialAreas;
+  final Set<String> initialTypes, initialAreas, initialDetails;
   final bool snapshot;
   @override
   State<_ExerciseForm> createState() => _ExerciseFormState();
@@ -478,7 +488,47 @@ class _ExerciseFormState extends State<_ExerciseForm> {
       ],
       areas = [...?old?.areas, ...widget.initialAreas],
       types = [...?old?.types, ...widget.initialTypes];
+  late final details = <String>{...?old?.details, ...widget.initialDetails};
   bool dirty = false;
+  void addDetail(String k) => setState(() {
+    dirty = true;
+    _assign(
+      k,
+      move: (v) {
+        moves.removeWhere(
+          (existing) =>
+              underMovement(existing, v) || underMovement(v, existing),
+        );
+        moves.add(v);
+      },
+      area: (v) => _addUnique(areas, areas.add, v),
+      type: (v) => _addUnique(types, types.add, v),
+      execution: (v) => execution = v,
+      detail: (v) {
+        final axis = compassCatalog.axis(v);
+        if (CompassCatalog.legacyExec.containsKey(v)) {
+          details.removeWhere(CompassCatalog.legacyExec.containsKey);
+        }
+        if (![
+          'anatomy',
+          'body',
+          'move',
+          'site',
+          'spine',
+          'region',
+          'course',
+          'goal',
+          'contact',
+          'phase',
+          'muscleTask',
+          'contraction',
+        ].contains(axis)) {
+          details.removeWhere((other) => compassCatalog.axis(other) == axis);
+        }
+        details.add(v);
+      },
+    );
+  });
   void save() {
     if (!form.currentState!.validate()) return;
     final e = Exercise(
@@ -488,6 +538,7 @@ class _ExerciseFormState extends State<_ExerciseForm> {
       execution: execution,
       note: note.trim(),
       types: types,
+      details: details.toList(),
       moves: moves,
       areas: areas,
       revision: old?.revision ?? 1,
@@ -632,6 +683,9 @@ class _ExerciseFormState extends State<_ExerciseForm> {
                         (v) => setState(() {
                           dirty = true;
                           execution = v;
+                          details.removeWhere(
+                            CompassCatalog.legacyExec.containsKey,
+                          );
                         }),
                       ),
                       for (final pair in [
@@ -648,6 +702,15 @@ class _ExerciseFormState extends State<_ExerciseForm> {
                           ),
                           children: [section(pair.$1, pair.$2, pair.$3)],
                         ),
+                      _title(context, 'Weitere Merkmale'),
+                      _DetailChips(
+                        details,
+                        (k) => setState(() {
+                          dirty = true;
+                          details.remove(k);
+                        }),
+                        addDetail,
+                      ),
                       _gap,
                       TextFormField(
                         initialValue: note,

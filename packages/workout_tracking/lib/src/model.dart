@@ -4,6 +4,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+part 'catalog.dart';
+part 'compass_data.g.dart';
+
 typedef Json = Map<String, dynamic>;
 const _uuid = Uuid();
 String newId() => _uuid.v4();
@@ -174,7 +177,10 @@ void _fields(Json m, String keys) {
 
 class Exercise {
   final String id, name, mode, note, execution;
-  final List<String> moves, areas, types;
+  final List<String> moves, areas, types, details;
+  late final catalogKeys = Set<String>.unmodifiable(
+    compassCatalog.evidence(this),
+  );
   final int revision;
   Exercise(
     this.id,
@@ -185,10 +191,32 @@ class Exercise {
     List<String> moves = const [],
     List<String> areas = const [],
     List<String> types = const [],
+    List<String> details = const [],
     this.revision = 1,
   }) : moves = List.unmodifiable(moves),
        areas = List.unmodifiable(areas),
-       types = List.unmodifiable(types);
+       types = List.unmodifiable(types),
+       details = List.unmodifiable(details) {
+    check(
+      details.toSet().length == details.length &&
+          details.every(compassCatalog.selectable),
+    );
+    check(
+      !details.any(
+        (k) =>
+            CompassCatalog.legacyExec.containsKey(k) &&
+            CompassCatalog.legacyExec[k] != execution,
+      ),
+    );
+    check(
+      !details.any(
+        (k) =>
+            kinds.containsKey(k) ||
+            muscles.containsKey(k) ||
+            CompassCatalog.legacyMoves.containsKey(k),
+      ),
+    );
+  }
   Json toJson() => {
     'id': id,
     'name': name,
@@ -198,12 +226,13 @@ class Exercise {
     'moves': moves,
     'areas': areas,
     'types': types,
+    if (details.isNotEmpty) 'classificationV1': details,
     'revision': revision,
   };
   factory Exercise.read(Json j) {
     _fields(
       j,
-      'id name mode note moves areas types revision${j.containsKey("execution") ? " execution" : ""}',
+      'id name mode note moves areas types revision${j.containsKey("execution") ? " execution" : ""}${j.containsKey("classificationV1") ? " classificationV1" : ""}',
     );
     if (j.containsKey('execution')) {
       check(executions.containsKey(j['execution']));
@@ -218,6 +247,10 @@ class Exercise {
       moves: _moveCodes(j['moves']),
       areas: _codes(j['areas'], muscles),
       types: _codes(j['types'], kinds),
+      details:
+          j.containsKey('classificationV1')
+              ? (j['classificationV1'] as List).cast<String>()
+              : const [],
       revision: j['revision'],
     );
   }
@@ -234,6 +267,7 @@ class Exercise {
         if (execution.isNotEmpty) executions[execution]!,
         ...types.map((k) => kinds[k]!),
         ...areas.map((k) => muscles[k]!),
+        ...details.map(compassCatalog.path),
       ].join(' '),
     );
     final words = text.split(RegExp(r'\s+'));
@@ -255,6 +289,7 @@ class Exercise {
     if (execution.isNotEmpty) executions[execution]!,
     ...types.map((k) => kinds[k]!),
     ...areas.map((k) => muscles[k]!),
+    ...details.map(compassCatalog.name),
   ].join(' · ');
 }
 
@@ -269,10 +304,13 @@ Exercise _seed(
   'library.$id',
   name,
   mode: mode,
-  moves: move.isEmpty ? [] : [move],
+  moves: move.isEmpty ? [] : [move, if (id == 'tspine') 'joint'],
   execution: _defaults[id] ?? '',
+  details: _classifications[id] ?? const [],
   revision:
-      _defaults.containsKey(id)
+      _classifications.containsKey(id)
+          ? 4
+          : _defaults.containsKey(id)
           ? 3
           : move.contains('.')
           ? 2
@@ -280,6 +318,36 @@ Exercise _seed(
   areas: area.isEmpty ? [] : area.split(' '),
   types: [type],
 );
+// Only newly added library profiles get the extra descriptors. Historical
+// snapshots and user overrides are read verbatim, even for the same ID.
+final _classifications = <String, List<String>>{
+  for (final id in [
+    'bench',
+    'row',
+    'squat',
+    'deadlift',
+    'pushup',
+    'pullup',
+    'pulldown',
+    'press',
+    'lunge',
+    'pulldown_uni',
+    'row_uni',
+    'press_uni',
+  ])
+    id: ['compound', 'multi', 'dyn'],
+  'calf': ['iso', 'single', 'dyn', 'L09_1'],
+  'triceps': ['iso', 'single', 'dyn', 'A07_1'],
+  'curl': ['iso', 'single', 'dyn', 'A07_0'],
+  'bridge': ['bridge_0', 'dyn'],
+  'walk': ['travel_0'],
+  'run': ['travel_1'],
+  'cycle': ['travel_6'],
+  'carry': ['carry_0'],
+  'tspine': ['bws'],
+  'plank': ['yield', 'hold'],
+  'side': ['yield', 'hold'],
+};
 const _defaults = {
   'bench': 'bi',
   'press': 'bi',
@@ -608,7 +676,7 @@ class Journal {
   Uint8List backup() {
     final payload = jsonEncode({
       'format': 'momentum.workout',
-      'version': 2,
+      'version': 3,
       'records': records.values.map((r) => r.toJson()).toList(),
     });
     return Uint8List.fromList(
@@ -632,9 +700,19 @@ class Journal {
       _fields(j, 'format version records');
       check(
         j['format'] == 'momentum.workout' &&
-            (j['version'] == 1 || j['version'] == 2),
+            (j['version'] == 1 || j['version'] == 2 || j['version'] == 3),
       );
-      return Journal.fromRows((j['records'] as List).cast<Json>());
+      final journal = Journal.fromRows((j['records'] as List).cast<Json>());
+      if (j['version'] != 3) {
+        for (final record in journal.records.values) {
+          final value = record.value;
+          if (value is Exercise) check(value.details.isEmpty);
+          if (value is Session) {
+            check(value.entries.every((a) => a.exercise.details.isEmpty));
+          }
+        }
+      }
+      return journal;
     } catch (_) {
       throw const FormatException(
         'Sicherung beschädigt oder Version nicht unterstützt.',

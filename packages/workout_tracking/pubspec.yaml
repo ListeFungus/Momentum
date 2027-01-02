@@ -18,3 +18,13 @@ dev_dependencies:
 flutter:
   assets:
     - assets/
+    - assets/fonts/barlowcondensed-OFL.txt
+    - assets/fonts/manrope-OFL.txt
+  fonts:
+    - family: BarlowCondensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Variable.ttf

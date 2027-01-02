@@ -1,9 +1,14 @@
 part of '../workout_tracking.dart';
 
 class _Browse extends StatelessWidget {
-  const _Browse(this.diary, {this.filter = const WorkoutFilter()});
+  const _Browse(
+    this.diary, {
+    this.filter = const WorkoutFilter(),
+    this.onHistory,
+  });
   final Diary diary;
   final WorkoutFilter filter;
+  final VoidCallback? onHistory;
   @override
   Widget build(BuildContext context) {
     final key = GlobalKey<_LibraryState>();
@@ -11,6 +16,12 @@ class _Browse extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Übungen'),
         actions: [
+          if (onHistory != null)
+            IconButton(
+              tooltip: 'Übungen im Verlauf',
+              onPressed: onHistory,
+              icon: const Icon(Icons.history),
+            ),
           IconButton(
             tooltip: 'Bildauswahl',
             icon: const Icon(Icons.image_outlined),
@@ -182,16 +193,50 @@ class _FilterSheet extends StatefulWidget {
 class _Filters {
   String move = '', execution = '';
   bool own = false;
-  final areas = <String>{}, types = <String>{};
+  final areas = <String>{}, types = <String>{}, details = <String>{};
   _Filters();
   _Filters.copy(_Filters f)
     : move = f.move,
       execution = f.execution,
       own = f.own {
+    details.addAll(f.details);
     areas.addAll(f.areas);
     types.addAll(f.types);
   }
+  void loadPath(List<String> keys) {
+    for (final k in compassCatalog.compact(keys)) {
+      add(k);
+    }
+    if (move.isNotEmpty) {
+      final root = movementRoot(move);
+      if (['pull', 'push', 'hinge', 'squat'].contains(root)) {
+        details.removeWhere(
+          (k) =>
+              compassCatalog.axis(k) ==
+              (['pull', 'push'].contains(root) ? 'arms' : 'legs'),
+        );
+      }
+    }
+  }
+
+  void add(String k) {
+    _assign(
+      k,
+      move: (v) => move = v,
+      area: areas.add,
+      type: types.add,
+      execution: (v) => execution = v,
+      detail: (v) {
+        if (CompassCatalog.legacyExec.containsKey(v)) {
+          details.removeWhere(CompassCatalog.legacyExec.containsKey);
+        }
+        details.add(v);
+      },
+    );
+  }
+
   bool get active =>
+      details.isNotEmpty ||
       own ||
       move.isNotEmpty ||
       execution.isNotEmpty ||
@@ -199,7 +244,8 @@ class _Filters {
       types.isNotEmpty;
   bool matches(Exercise e, String q) =>
       (!own || !e.id.startsWith('library.')) &&
-      areas.every(e.areas.contains) &&
+      areas.every(e.catalogKeys.contains) &&
+      details.every(e.catalogKeys.contains) &&
       (types.isEmpty || types.any(e.types.contains)) &&
       (execution.isEmpty || e.execution == execution) &&
       e.matchesSearch(q, movement: move);
@@ -246,10 +292,19 @@ class _FilterSheetState extends State<_FilterSheet> {
                 onChanged: (v) => setState(() => f.own = v!),
                 title: const Text('Nur eigene Übungen'),
               ),
+              _title(c, 'Weitere Merkmale'),
+              _DetailChips(
+                f.details,
+                (k) => setState(() => f.details.remove(k)),
+                (k) => setState(() => f.add(k)),
+              ),
               _title(c, 'Ausführung'),
               _Execution(
                 f.execution,
-                (v) => setState(() => f.execution = v),
+                (v) => setState(() {
+                  f.execution = v;
+                  f.details.removeWhere(CompassCatalog.legacyExec.containsKey);
+                }),
                 filter: true,
               ),
               _gap,

@@ -12,6 +12,7 @@ part 'src/movement_picker.dart';
 part 'src/session.dart';
 part 'src/backup.dart';
 part 'src/compass.dart';
+part 'src/catalog_picker.dart';
 part 'src/wheel.dart';
 part 'src/filters.dart';
 
@@ -219,22 +220,37 @@ class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
         brightness: Brightness.dark,
       ).copyWith(
         primary: _lime,
-        onPrimary: _night,
+        onPrimary: _onLime,
         surface: _night,
-        onSurface: Colors.white,
-        onSurfaceVariant: _lavender,
-        primaryContainer: const Color(0xff363e2e),
+        onSurface: _ink,
+        onSurfaceVariant: _muted,
+        primaryContainer: const Color(0xff28341c),
+        outlineVariant: _edge,
         onPrimaryContainer: _lime,
       );
       final dark = ThemeData(
         colorScheme: colors,
+        fontFamily: 'packages/workout_tracking/Manrope',
+        textTheme: const TextTheme(
+          bodyMedium: TextStyle(fontVariations: _medium),
+          labelLarge: TextStyle(fontVariations: _bold),
+          bodySmall: TextStyle(fontVariations: _medium),
+        ),
+        navigationBarTheme: const NavigationBarThemeData(
+          labelTextStyle: WidgetStatePropertyAll(
+            TextStyle(fontSize: 12, fontVariations: _bold, color: _muted),
+          ),
+          indicatorColor: Color(0xff28341c),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+        ),
         useMaterial3: true,
         filledButtonTheme: const FilledButtonThemeData(
           style: ButtonStyle(
             minimumSize: WidgetStatePropertyAll(Size(44, 48)),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(14)),
+                borderRadius: BorderRadius.all(Radius.circular(10)),
               ),
             ),
           ),
@@ -260,7 +276,12 @@ class _WorkoutTrackingViewState extends State<WorkoutTrackingView>
                           data: dark,
                           child: Material(
                             color: _night,
-                            child: _Compass(diary, start, page == 0),
+                            child: _Compass(
+                              diary,
+                              start,
+                              page == 0,
+                              () => setState(() => page = 1),
+                            ),
                           ),
                         ),
                         Column(

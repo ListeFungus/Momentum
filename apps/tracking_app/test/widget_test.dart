@@ -76,7 +76,12 @@ void main() {
     platform.platformBrightnessTestValue = Brightness.dark;
     await t.pumpAndSettle();
     expect(Theme.of(t.element(view)).brightness, Brightness.dark);
-    await t.tap(find.text('Übungen'));
+    await t.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Übungen'),
+      ),
+    );
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Übung erstellen'));
     await t.pumpAndSettle();

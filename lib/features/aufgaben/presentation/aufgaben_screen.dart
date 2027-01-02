@@ -1,9 +1,15 @@
 import 'widgets/task_entry_dialogs.dart';
+import '../../auszeiten/data/time_off.dart';
+import '../../auszeiten/presentation/auszeiten.dart';
 import 'package:flutter/material.dart';
+import 'package:momentum/features/projekte/presentation/widgets/content_visibility_button.dart';
+import 'package:momentum/core/settings/day_budget.dart';
+import 'widgets/habit_insights.dart';
 import 'dart:async';
 import 'widgets/value_draft_scope.dart';
 import '../data/task_value_draft.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/date/calendar_days.dart';
 import 'package:momentum/features/aufgaben/data/task_display_group_service.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 import 'package:momentum/features/account/presentation/shared_access_screen.dart';
@@ -12,6 +18,7 @@ import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/missed_policy.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
+import 'package:momentum/features/aufgaben/data/task_entry_correction_service.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_for_date.dart';
@@ -36,12 +43,16 @@ class AufgabenScreen extends StatefulWidget {
     required this.aufgabenRepository,
     required this.projectRepository,
     this.displaySession = 0,
+    this.onViewChanged,
+    this.onCalendar,
     super.key,
   });
 
   final AufgabenRepository aufgabenRepository;
   final ProjectRepository projectRepository;
   final int displaySession;
+  final ValueChanged<TaskView>? onViewChanged;
+  final VoidCallback? onCalendar;
 
   @override
   State<AufgabenScreen> createState() => _AufgabenScreenState();
@@ -64,7 +75,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _lastObservedToday = _dateOnly(DateTime.now());
+    _lastObservedToday = widget.aufgabenRepository.today;
     _selectedDate = _lastObservedToday;
     _membersStream =
         widget.aufgabenRepository.displayGroups.store.watchMembers();
@@ -85,7 +96,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
     if (!mounted) {
       return;
     }
-    final today = _dateOnly(DateTime.now());
+    final today = widget.aufgabenRepository.today;
     if (today == _lastObservedToday) {
       return;
     }
@@ -106,7 +117,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
       _selectedDate.month,
       _selectedDate.day + days,
     );
-    if (date.isAfter(_dateOnly(DateTime.now()))) return;
+    if (date.isAfter(widget.aufgabenRepository.today)) return;
     setState(() {
       _selectedDate = date;
     });
@@ -121,6 +132,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
   }
 
   void _showUndo(_UndoAction action) {
+    if (!mounted) return;
     _undoTimer?.cancel();
 
     setState(() {
@@ -151,7 +163,20 @@ class _AufgabenScreenState extends State<AufgabenScreen>
       _undoAction = null;
     });
 
-    await action.undo();
+    try {
+      await action.undo();
+    } catch (error) {
+      if (!mounted) return;
+      final message = switch (error) {
+        TaskCorrectionException e => e.message,
+        StateError e => e.message,
+        _ =>
+          'Die Änderung konnte nicht zurückgenommen werden. Bitte prüfe den Eintrag.',
+      };
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Stream<TaskListForDate> get _taskStream {
@@ -208,6 +233,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                     const SizedBox(height: 4),
                     _DateNavigation(
                       selectedDate: _selectedDate,
+                      today: widget.aufgabenRepository.today,
                       onSelectDate: () async {
                         if (!await ValueDraftScope.confirm(context) ||
                             !context.mounted) {
@@ -216,12 +242,8 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                         final selected = await showDatePicker(
                           context: context,
                           initialDate: _selectedDate,
-                          firstDate: DateTime(
-                            _selectedDate.year < 2000
-                                ? _selectedDate.year
-                                : 2000,
-                          ),
-                          lastDate: _dateOnly(DateTime.now()),
+                          firstDate: DateTime(1),
+                          lastDate: widget.aufgabenRepository.today,
                           helpText: 'Tag auswählen',
                           cancelText: 'Abbrechen',
                           confirmText: 'Auswählen',
@@ -232,7 +254,9 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                       },
                       onPreviousDay: () => _changeDate(-1),
                       onNextDay:
-                          _selectedDate.isBefore(_dateOnly(DateTime.now()))
+                          _selectedDate.isBefore(
+                                widget.aufgabenRepository.today,
+                              )
                               ? () => _changeDate(1)
                               : null,
                     ),
@@ -276,6 +300,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                     }
                                     _selectedView = view;
                                   });
+                                  widget.onViewChanged?.call(view);
                                 },
                                 child: Container(
                                   height: 44,
@@ -382,7 +407,7 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                       for (final task in visibleTasks)
                                         DisplayCardIdentity.task(
                                           task.task.id,
-                                          task.entry?.scheduledDate ??
+                                          task.scheduledDate ??
                                               task.task.startDate,
                                         ),
                                     ],
@@ -399,45 +424,32 @@ class _AufgabenScreenState extends State<AufgabenScreen>
                                   );
                                 }
 
-                                return CardDisplaySession(
+                                return _ProjectGroupedTaskList(
                                   key: ValueKey(
                                     '$_selectedView:$_selectedDate:${widget.displaySession}',
                                   ),
-                                  cards: [
-                                    for (final task in tasks)
-                                      DisplayCardIdentity.task(
-                                        task.task.id,
-                                        task.entry?.scheduledDate ??
-                                            _selectedDate,
-                                      ),
-                                    for (final bundle in taskList.valueBundles)
-                                      DisplayCardIdentity.bundle(
-                                        bundle.bundle.id,
-                                        _selectedDate,
-                                      ),
-                                  ],
-                                  child: _ProjectGroupedTaskList(
-                                    tasks: tasks,
-                                    recentEntries: taskList.recentEntries,
-                                    recentInterruptions:
-                                        taskList.recentInterruptions,
-                                    valueBundles: taskList.valueBundles,
-                                    selectedDate: _selectedDate,
-                                    groupAnswered:
-                                        _selectedView == TaskView.habits,
-                                    repository: widget.aufgabenRepository,
-                                    projectRepository: widget.projectRepository,
-                                    onUndoAvailable: _showUndo,
-                                    emptyMessage:
-                                        _selectedView == TaskView.habits
-                                            ? 'Für diesen Tag sind keine Habits vorhanden.'
-                                            : 'Für diesen Tag sind keine Aufgaben vorhanden.',
-                                    showTodayHint:
-                                        _selectedView == TaskView.today &&
-                                        _selectedDate ==
-                                            _dateOnly(DateTime.now()) &&
-                                        members.data!.isEmpty,
-                                  ),
+                                  tasks: tasks,
+                                  budgetTasks: taskList.tasks,
+                                  onCalendar: widget.onCalendar,
+                                  recentEntries: taskList.recentEntries,
+                                  recentInterruptions:
+                                      taskList.recentInterruptions,
+                                  valueBundles: taskList.valueBundles,
+                                  selectedDate: _selectedDate,
+                                  groupAnswered:
+                                      _selectedView == TaskView.habits,
+                                  repository: widget.aufgabenRepository,
+                                  projectRepository: widget.projectRepository,
+                                  onUndoAvailable: _showUndo,
+                                  emptyMessage:
+                                      _selectedView == TaskView.habits
+                                          ? 'Für diesen Tag sind keine Habits vorhanden.'
+                                          : 'Für diesen Tag sind keine Aufgaben vorhanden.',
+                                  showTodayHint:
+                                      _selectedView == TaskView.today &&
+                                      _selectedDate ==
+                                          widget.aufgabenRepository.today &&
+                                      members.data!.isEmpty,
                                 );
                               },
                             ),
@@ -475,12 +487,14 @@ class _UndoAction {
 class _DateNavigation extends StatelessWidget {
   const _DateNavigation({
     required this.selectedDate,
+    required this.today,
     required this.onPreviousDay,
     required this.onNextDay,
     required this.onSelectDate,
   });
 
   final DateTime selectedDate;
+  final DateTime today;
   final VoidCallback onPreviousDay;
   final VoidCallback? onNextDay;
   final VoidCallback onSelectDate;
@@ -498,7 +512,10 @@ class _DateNavigation extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onSelectDate,
             icon: const Icon(Icons.calendar_month_outlined, size: 18),
-            label: Text(_formatDate(selectedDate), textAlign: TextAlign.center),
+            label: Text(
+              _formatDate(selectedDate, today),
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         IconButton.filledTonal(
@@ -513,6 +530,9 @@ class _DateNavigation extends StatelessWidget {
 
 class _ProjectGroupedTaskList extends StatefulWidget {
   const _ProjectGroupedTaskList({
+    required this.budgetTasks,
+    this.onCalendar,
+    super.key,
     required this.tasks,
     required this.recentEntries,
     required this.recentInterruptions,
@@ -527,6 +547,8 @@ class _ProjectGroupedTaskList extends StatefulWidget {
   });
 
   final List<TaskForDate> tasks;
+  final List<TaskForDate> budgetTasks;
+  final VoidCallback? onCalendar;
   final Map<String, List<TaskEntry>> recentEntries;
   final Map<String, List<TaskPlanningInterruption>> recentInterruptions;
   final List<TaskValueBundleForDate> valueBundles;
@@ -547,6 +569,8 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
   String? _projectId;
   bool _withoutProject = false;
   bool _recordedExpanded = true;
+  bool _offExpanded = false;
+  late final _off = TimeOffIndex.watch(widget.repository.database);
   String _sharingView = 'Alle';
   String? _person;
   bool _include(bool shared) => switch (_sharingView) {
@@ -555,16 +579,67 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
     _ => true,
   };
 
+  late final _choices = widget.projectRepository.watchProjectChoices();
   @override
-  Widget build(BuildContext context) =>
-      SharedDayBuilder(date: widget.selectedDate, builder: _buildDay);
-
-  Widget _buildDay(BuildContext context, SharedDay day) {
+  Widget build(BuildContext context) => SharedDayBuilder(
+    date: widget.selectedDate,
+    builder: (context, day) {
+      final parents = {
+        for (final task in widget.tasks) task.project?.categoryId,
+        for (final bundle in widget.valueBundles) ...[
+          bundle.project?.categoryId,
+          bundle.firstTask.project?.categoryId,
+          bundle.secondTask.project?.categoryId,
+        ],
+      }..remove(null);
+      if (parents.isEmpty) return _buildDay(context, day, const []);
+      return StreamBuilder<List<Project>>(
+        stream: _choices,
+        builder:
+            (context, snapshot) => _buildDay(
+              context,
+              day,
+              (snapshot.data ?? const <Project>[]).where(
+                (p) => parents.contains(p.id),
+              ),
+            ),
+      );
+    },
+  );
+  Widget _buildDay(
+    BuildContext context,
+    SharedDay day,
+    Iterable<Project> categories,
+  ) => StreamBuilder<TimeOffIndex>(
+    stream: _off,
+    builder:
+        (context, snapshot) => _dayWithBreaks(
+          context,
+          day,
+          categories,
+          snapshot.data ?? const TimeOffIndex([]),
+        ),
+  );
+  Widget _dayWithBreaks(
+    BuildContext context,
+    SharedDay day,
+    Iterable<Project> categories,
+    TimeOffIndex off,
+  ) {
     final palette = MinimalChecklistColors.of(context);
     final sharing = day.scope;
-    final incoming = day.items.where(
-      (item) => !widget.groupAnswered || item['taskType'] == 'habit',
-    );
+    final incoming = day.items.where((item) {
+      if (item['kind'] == 'bundle') return !widget.groupAnswered;
+      final task = day.projectTask(item);
+      final type = widget.groupAnswered ? TaskTypes.habit : TaskTypes.task;
+      if (task.task.taskType != type) return false;
+      // The owner's scheduler resolves missed occurrences. Until that sync,
+      // the same open entry remains actionable in the project and the feed.
+      final entry = task.entry!;
+      return DateUtils.isSameDay(entry.scheduledDate, widget.selectedDate) ||
+          (entry.status == TaskEntryStatus.pending &&
+              entry.scheduledDate.isBefore(widget.selectedDate));
+    });
     final people = {
       for (final item in incoming)
         item['owner'] as String: item['person'] as String,
@@ -573,19 +648,40 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
     };
     final showPerson = people.length > 1 && _sharingView != 'Privat';
     final person = !showPerson || !people.containsKey(_person) ? null : _person;
-    bool includeOwn(String subject, String? project) {
+    bool includeOwn(String subject, String? project, bool hidden) {
+      if (hidden) return _include(false) && person == null;
       final recipients = day.recipients(subject, project);
       return _include(recipients.isNotEmpty) &&
           (person == null || recipients.any((g) => g['recipient'] == person));
     }
 
+    final parentKeys = {
+      for (final p in day.projects)
+        if (p['categoryId'] != null)
+          'shared:${p['owner']}:${p['objectId']}':
+              'shared:${p['owner']}:${p['categoryId']}',
+    };
     final sharedProjects = {
       for (final item in incoming)
         if (item['project'] != null)
           SharedDay.projectKey(item): item['projectName'] as String,
     };
+    final relevantCategories =
+        sharedProjects.keys
+            .map((key) => parentKeys[key])
+            .whereType<String>()
+            .toSet();
+    for (final p in day.projects) {
+      final key = 'shared:${p['owner']}:${p['objectId']}';
+      if (relevantCategories.contains(key)) {
+        sharedProjects[key] = p['title'] as String;
+      }
+    }
     final projects =
         <String, Project>{
+            for (final p in categories) p.id: p,
+            for (final bundle in widget.valueBundles)
+              if (bundle.project != null) bundle.project!.id: bundle.project!,
             for (final task in widget.tasks)
               if (task.project != null) task.project!.id: task.project!,
             for (final bundle in widget.valueBundles)
@@ -611,35 +707,95 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                   (_withoutProject
                       ? item['project'] == null
                       : selectedProjectId == null ||
-                          SharedDay.projectKey(item) == selectedProjectId),
+                          SharedDay.projectKey(item) == selectedProjectId ||
+                          parentKeys[SharedDay.projectKey(item)] ==
+                              selectedProjectId),
             )
             .toList();
-    bool resolved(Map item) =>
-        item['status'] != null && item['status'] != 'pending';
-    final sharedOpen = received.where((item) => !resolved(item)).toList();
-    final sharedRecorded = received.where(resolved).toList();
+    // Keep ownership outside the model so no received task is ever sent to
+    // local repository actions, even if both accounts use the same task ID.
+    final sources = {
+      for (final item in received)
+        if (item['kind'] != 'bundle') day.projectTask(item): item,
+    };
+    final sharedBundles =
+        received.where((item) => item['kind'] == 'bundle').toList();
+    String cardId(TaskForDate task) {
+      final source = sources[task];
+      return source == null
+          ? task.task.id
+          : 'shared:${source['owner']}:${task.task.id}';
+    }
+
+    bool paused(TaskForDate task) =>
+        sources[task]?['isExcused'] == true ||
+        off.excludes(
+          cardId(task),
+          task.entry?.scheduledDate ?? widget.selectedDate,
+        );
+    String? timing(TaskForDate task) {
+      if (paused(task)) {
+        final reason =
+            sources[task]?['isExcused'] == true
+                ? 'Gemeinsam ausgesetzt'
+                : off.reason(cardId(task), widget.selectedDate) ?? 'Auszeit';
+        final date = MaterialLocalizations.of(
+          context,
+        ).formatShortDate(widget.selectedDate);
+        return task.isAnswered
+            ? '$date gespeichert · ohne Wertung'
+            : '$reason · ohne Wertung';
+      }
+      final label = _entryTimingLabel(task, widget.selectedDate);
+      return label == 'Heute' ? null : label;
+    }
+
     final filtered =
         widget.tasks
             .where(
-              (task) => includeOwn('task:${task.task.id}', task.project?.id),
+              (task) => includeOwn(
+                'task:${task.task.id}',
+                task.project?.id,
+                task.task.isPrivate || task.project?.isPrivate == true,
+              ),
             )
             .where(
               (task) =>
                   _withoutProject
                       ? task.project == null
                       : selectedProjectId == null ||
-                          task.project?.id == selectedProjectId,
+                          task.project?.id == selectedProjectId ||
+                          task.project?.categoryId == selectedProjectId,
             )
             .toList();
+    if (sources.isNotEmpty) {
+      filtered.addAll(sources.keys);
+      filtered.sort(AufgabenRepository.compareDayTasks);
+    }
+    if (!widget.groupAnswered) TaskForDate.orderByStartTime(filtered);
+    final excused =
+        filtered
+            .where(
+              (t) =>
+                  paused(t) &&
+                  DateUtils.isSameDay(
+                    t.entry?.scheduledDate ?? widget.selectedDate,
+                    widget.selectedDate,
+                  ),
+            )
+            .toList();
+    filtered.removeWhere(paused);
     final filteredBundles =
         widget.valueBundles.where((bundle) {
           if (!includeOwn(
             'bundle:${bundle.bundle.id}',
             bundle.bundle.projectId,
+            bundle.isPrivate,
           )) {
             return false;
           }
           final bundleProjects = [
+            bundle.project,
             bundle.firstTask.project,
             bundle.secondTask.project,
           ];
@@ -647,7 +803,11 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
             return bundleProjects.every((project) => project == null);
           }
           return selectedProjectId == null ||
-              bundleProjects.any((project) => project?.id == selectedProjectId);
+              bundleProjects.any(
+                (project) =>
+                    project?.id == selectedProjectId ||
+                    project?.categoryId == selectedProjectId,
+              );
         }).toList();
     final openItems = filtered.where((task) => !task.isAnswered).toList();
     final open =
@@ -657,7 +817,18 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
               ...openItems.where(_isPureTrackingTask),
             ]
             : openItems;
-    final recorded = filtered.where((task) => task.isAnswered).toList();
+    final past = widget.selectedDate.isBefore(widget.repository.today);
+    final missing = <TaskForDate>[];
+    final recorded = <TaskForDate>[];
+    for (final task in filtered.where((item) => item.isAnswered)) {
+      final source = sources[task];
+      final canCorrect = source == null || SharedDay.canAnswer(source);
+      if (past && canCorrect && !_isActuallyCaptured(task)) {
+        missing.add(task);
+      } else {
+        recorded.add(task);
+      }
+    }
     final openBundles =
         filteredBundles
             .where(
@@ -672,21 +843,21 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                   bundle.status == TaskValueBundleDisplayStatus.complete,
             )
             .toList();
-    final capturedOwn =
-        recorded.where(_isActuallyCaptured).length + recordedBundles.length;
     final captured =
-        capturedOwn + received.where((item) => item['captured'] == true).length;
-    final total =
-        filtered.length +
-        filteredBundles.length +
-        received.where((item) => item['kind'] != 'bundle').length;
+        recorded
+            .where(
+              (task) =>
+                  sources[task]?['captured'] as bool? ??
+                  _isActuallyCaptured(task),
+            )
+            .length +
+        recordedBundles.length;
+    final total = filtered.length + filteredBundles.length;
     final hasOpen =
-        open.isNotEmpty || openBundles.isNotEmpty || sharedOpen.isNotEmpty;
-    final hasRecorded =
-        recorded.isNotEmpty ||
-        recordedBundles.isNotEmpty ||
-        sharedRecorded.isNotEmpty;
-    final showEmpty = !hasOpen && !hasRecorded;
+        open.isNotEmpty || openBundles.isNotEmpty || sharedBundles.isNotEmpty;
+    final hasRecorded = recorded.isNotEmpty || recordedBundles.isNotEmpty;
+    final showEmpty =
+        !hasOpen && !hasRecorded && missing.isEmpty && excused.isEmpty;
     final showHistoryLegend =
         filtered.any((task) => task.task.recurrence != 'none') ||
         filteredBundles.isNotEmpty;
@@ -699,7 +870,9 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
       bool collapsible = false,
       List<TaskValueBundleForDate> bundles = const [],
     }) {
-      final isExpanded = !collapsible || _recordedExpanded;
+      final onBreak = identical(items, excused);
+      final isExpanded =
+          !collapsible || (onBreak ? _offExpanded : _recordedExpanded);
       return [
         Container(
           decoration: BoxDecoration(
@@ -712,26 +885,32 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
           child: InkWell(
             onTap:
                 collapsible
-                    ? () =>
-                        setState(() => _recordedExpanded = !_recordedExpanded)
+                    ? () => setState(() {
+                      if (onBreak) {
+                        _offExpanded = !_offExpanded;
+                      } else {
+                        _recordedExpanded = !_recordedExpanded;
+                      }
+                    })
                     : null,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 9, 8, 4),
               child: Row(
                 children: [
-                  Text(
-                    '$title · ${items.length + bundles.length + shared.length}',
-                    style: TextStyle(
-                      color: palette.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
+                  Expanded(
+                    child: Text(
+                      '$title · ${items.length + bundles.length + shared.length}',
+                      style: TextStyle(
+                        color: palette.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   if (collapsible)
                     Icon(
-                      _recordedExpanded
+                      isExpanded
                           ? Icons.keyboard_arrow_up
                           : Icons.keyboard_arrow_down,
                       color: palette.muted,
@@ -746,7 +925,7 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
           for (var index = 0; index < items.length; index++)
             Container(
               key: ValueKey(
-                'row:${items[index].task.id}:${widget.selectedDate}',
+                'row:${cardId(items[index])}:${items[index].entry?.scheduledDate ?? widget.selectedDate}',
               ),
               decoration: BoxDecoration(
                 color: background,
@@ -766,37 +945,57 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Divider(height: 1, color: palette.line),
                     ),
-                  _TaskGroup(
-                    title: '',
-                    color: palette.outline,
-                    completedTitle: '',
-                    openTasks: [items[index]],
-                    completedTasks: const [],
-                    scheduledDateFor:
-                        (task) =>
-                            task.entry?.scheduledDate ?? widget.selectedDate,
-                    metaLabelFor: (task) {
-                      final label = _entryTimingLabel(
-                        task,
-                        widget.selectedDate,
-                      );
-                      return label == 'Heute' ? null : label;
-                    },
-                    avatar: day.avatar(
-                      day.recipients(
-                        'task:${items[index].task.id}',
-                        items[index].project?.id,
+                  if (onBreak &&
+                      off.excludes(cardId(items[index]), widget.selectedDate) &&
+                      sources[items[index]]?['isExcused'] != true)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.play_circle_outline, size: 18),
+                        label: const Text('Diesen Termin wieder werten'),
+                        onPressed: () async {
+                          await restoreTimeOffDay(
+                            context,
+                            widget.repository.database,
+                            off,
+                            cardId(items[index]),
+                            widget.selectedDate,
+                          );
+                        },
                       ),
-                      entry: items[index].entry?.id,
                     ),
-                    repository: widget.repository,
-                    projectRepository: widget.projectRepository,
-                    onUndoAvailable: widget.onUndoAvailable,
-                    compactList: true,
-                    recentEntries: widget.recentEntries,
-                    recentInterruptions: widget.recentInterruptions,
-                    historyDate: widget.selectedDate,
-                  ),
+                  if (sources[items[index]] case final source?)
+                    day.task(
+                      source,
+                      projected: items[index],
+                      metaLabel: timing(items[index]),
+                    )
+                  else
+                    _TaskGroup(
+                      title: '',
+                      color: palette.outline,
+                      completedTitle: '',
+                      openTasks: [items[index]],
+                      completedTasks: const [],
+                      scheduledDateFor:
+                          (task) =>
+                              task.entry?.scheduledDate ?? widget.selectedDate,
+                      metaLabelFor: timing,
+                      avatar: day.avatar(
+                        day.recipients(
+                          'task:${items[index].task.id}',
+                          items[index].project?.id,
+                        ),
+                        entry: items[index].entry?.id,
+                      ),
+                      repository: widget.repository,
+                      projectRepository: widget.projectRepository,
+                      onUndoAvailable: widget.onUndoAvailable,
+                      compactList: true,
+                      recentEntries: widget.recentEntries,
+                      recentInterruptions: widget.recentInterruptions,
+                      historyDate: widget.selectedDate,
+                    ),
                 ],
               ),
             ),
@@ -864,6 +1063,21 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
     }
 
     final rows = <Widget>[
+      if (off.label(widget.selectedDate) case final name?)
+        ListTile(
+          leading: const Icon(Icons.pause_circle_outline),
+          title: Text(name),
+          subtitle: Text(
+            '${excused.length} ohne Wertung · ${open.length} offen',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap:
+              () => showTimeOff(
+                context,
+                widget.repository.database,
+                day: widget.selectedDate,
+              ),
+        ),
       if (sharing != null) ...[
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -936,12 +1150,28 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                     items: [
                       const DropdownMenuItem(
                         value: '__all__',
-                        child: Text('Alle Projekte'),
+                        child: Text('Alle Bereiche'),
                       ),
                       for (final project in projects)
                         DropdownMenuItem(
                           value: project.id,
-                          child: Text(project.name),
+                          child: Row(
+                            children: [
+                              Icon(
+                                project.isCategory
+                                    ? Icons.folder_outlined
+                                    : Icons.flag_outlined,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  project.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       if (_sharingView != 'Privat')
                         for (final e in sharedProjects.entries)
@@ -954,7 +1184,7 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                           ),
                       const DropdownMenuItem(
                         value: '__none__',
-                        child: Text('Ohne Projekt'),
+                        child: Text('Ohne Zuordnung'),
                       ),
                     ],
                     onChanged: (value) async {
@@ -1008,6 +1238,21 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                       },
                     ),
                   ),
+                if (off.label(widget.selectedDate) == null)
+                  IconButton(
+                    icon: const Icon(Icons.pause_circle_outline, size: 20),
+                    tooltip: 'Auszeit planen',
+                    onPressed: () async {
+                      if (await ValueDraftScope.confirm(context) &&
+                          context.mounted) {
+                        await showTimeOff(
+                          context,
+                          widget.repository.database,
+                          day: widget.selectedDate,
+                        );
+                      }
+                    },
+                  ),
                 if (showHistoryLegend && !showPerson)
                   Expanded(
                     child: FittedBox(
@@ -1029,7 +1274,9 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
                             color: palette.muted,
                           ),
                           Text(
-                            'heute',
+                            past
+                                ? '${widget.selectedDate.day}.${widget.selectedDate.month}.'
+                                : 'heute',
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 11,
@@ -1044,6 +1291,31 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
           ],
         ),
       ),
+      if (widget.groupAnswered &&
+          DateUtils.isSameDay(widget.selectedDate, widget.repository.today))
+        MeasurementNotice(widget.repository, widget.selectedDate),
+      if (!widget.groupAnswered &&
+          DateUtils.isSameDay(widget.selectedDate, widget.repository.today))
+        DayBudgetNotice(
+          preferences: widget.repository.preferences,
+          onCalendar: widget.onCalendar,
+          durations: widget.budgetTasks
+              .where(
+                (t) =>
+                    t.task.taskType == 'task' &&
+                    !off.excludes(
+                      t.task.id,
+                      t.entry?.scheduledDate ?? widget.selectedDate,
+                    ) &&
+                    t.task.valueCommitment != 'pure_tracking' &&
+                    (t.task.recurrence != 'none' || t.task.dueDate != null) &&
+                    DateUtils.isSameDay(
+                      t.entry?.scheduledDate,
+                      widget.selectedDate,
+                    ),
+              )
+              .map((t) => t.entry!.plannedDurationMinutes),
+        ),
       if (showEmpty)
         Padding(
           padding: const EdgeInsets.all(14),
@@ -1059,27 +1331,40 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
           ),
         )
       else ...[
+        if (missing.isNotEmpty)
+          ...section('ZUM NACHTRAGEN', missing, palette.open, shared: const []),
+        if (missing.isNotEmpty && (hasOpen || hasRecorded))
+          const SizedBox(height: 8),
         if (hasOpen)
           ...section(
             'OFFEN',
             open,
             palette.open,
             bundles: openBundles,
-            shared: sharedOpen,
+            shared: sharedBundles,
           ),
         if (hasOpen && hasRecorded) const SizedBox(height: 8),
         if (hasRecorded)
           ...section(
-            recorded.any((task) => !_isActuallyCaptured(task)) ||
-                    sharedRecorded.any((e) => e['captured'] != true)
+            captured < recorded.length + recordedBundles.length
                 ? 'ABGESCHLOSSEN · $captured erfasst'
                 : 'ERFASST',
             recorded,
             palette.recorded,
             collapsible: true,
             bundles: recordedBundles,
-            shared: sharedRecorded,
+            shared: const [],
           ),
+      ],
+      if (excused.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        ...section(
+          past ? 'OHNE WERTUNG' : 'HEUTE OHNE WERTUNG',
+          excused,
+          palette.recorded,
+          collapsible: true,
+          shared: const [],
+        ),
       ],
       if (showHistoryLegend) ...[
         const SizedBox(height: 12),
@@ -1087,26 +1372,40 @@ class _ProjectGroupedTaskListState extends State<_ProjectGroupedTaskList> {
           spacing: 8,
           runSpacing: 4,
           children: [
+            if (!off.isEmpty) _legend(Icons.pause, 'Auszeit', palette),
             _legend(Icons.check, 'Erfolg', palette),
             _legend(Icons.close, 'Misserfolg', palette),
             _legend(Icons.circle, 'kein Eintrag', palette),
             _legend(Icons.remove, 'nicht vorgesehen', palette),
+            if (sources.keys.any((t) => t.task.recurrence != 'none'))
+              _legend(Icons.more_horiz, 'keine Angabe', palette),
             _legend(Icons.square, 'Messwert ohne Bewertung', palette),
           ],
         ),
       ],
     ];
-    return ColoredBox(
-      color: palette.background,
-      child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(
-          MediaQuery.sizeOf(context).width < 350 ? 8 : 14,
-          0,
-          MediaQuery.sizeOf(context).width < 350 ? 8 : 14,
-          120,
+    return CardDisplaySession(
+      cards: [
+        for (final task in [...filtered, ...excused])
+          DisplayCardIdentity.task(
+            cardId(task),
+            task.entry?.scheduledDate ?? widget.selectedDate,
+          ),
+        for (final bundle in filteredBundles)
+          DisplayCardIdentity.bundle(bundle.bundle.id, widget.selectedDate),
+      ],
+      child: ColoredBox(
+        color: palette.background,
+        child: ListView.builder(
+          padding: EdgeInsets.fromLTRB(
+            MediaQuery.sizeOf(context).width < 350 ? 8 : 14,
+            0,
+            MediaQuery.sizeOf(context).width < 350 ? 8 : 14,
+            120,
+          ),
+          itemCount: rows.length,
+          itemBuilder: (context, index) => rows[index],
         ),
-        itemCount: rows.length,
-        itemBuilder: (context, index) => rows[index],
       ),
     );
   }
@@ -1147,28 +1446,31 @@ class _ValueBundleSection extends StatelessWidget {
             child: TaskValueBundleCard(
               avatar: avatar,
               bundle: bundle,
+              onPrivacy:
+                  bundle.project?.isPrivate == true ||
+                          (!bundle.isPrivate && bundle.bundle.projectId == null)
+                      ? null
+                      : () => changeContentVisibility(
+                        context,
+                        name: bundle.version.name,
+                        hidden: bundle.bundle.isPrivate,
+                        onChanged:
+                            (value) => repository.visibility.setPrivate(
+                              projectId: bundle.bundle.projectId,
+                              id: bundle.bundle.id,
+                              bundle: true,
+                              value: value,
+                            ),
+                      ),
               scheduledDate: selectedDate,
-              onValueSaved: (task, value) async {
-                final performedOn = await selectPerformedOnForPastEntry(
-                  context,
-                  selectedDate,
-                );
-                if (performedOn == null) {
-                  throw StateError(
-                    'Speichern abgebrochen; Eingabe bleibt erhalten.',
-                  );
-                }
-                await repository.setTaskEntryValue(
-                  task: task.task,
-                  scheduledDate: selectedDate,
-                  valueType: task.task.valueType,
-                  numberValue: value.numberValue,
-                  durationSeconds: value.durationSeconds,
-                  timeMinutes: value.timeMinutes,
-                  dayOffset: value.dayOffset,
-                  performedOn: performedOn,
-                );
-              },
+              onValueSaved:
+                  (task, value) => saveTaskDayValue(
+                    context,
+                    repository,
+                    task,
+                    bundle.sourceDateFor(task),
+                    value,
+                  ),
               onOpenDetails: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -1250,7 +1552,7 @@ class _UrgencyList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = _dateOnly(DateTime.now());
+    final today = repository.today;
     final overdue = <TaskForDate>[];
     final dueToday = <TaskForDate>[];
     final future = <TaskForDate>[];
@@ -1272,6 +1574,7 @@ class _UrgencyList extends StatelessWidget {
 
     overdue.sort(_compareDueDates);
     dueToday.sort(_compareDueDates);
+    TaskForDate.orderByStartTime(dueToday);
     future.sort(_compareDueDates);
 
     final sections =
@@ -1287,7 +1590,7 @@ class _UrgencyList extends StatelessWidget {
             tasks: dueToday,
           ),
           _UrgencySectionData(
-            title: 'Zukünftig zu erledigen',
+            title: 'Vorarbeiten',
             color: const Color(0xFFE1C95A),
             tasks: future,
           ),
@@ -1317,8 +1620,7 @@ class _UrgencyList extends StatelessWidget {
           completedTitle: 'Bereits erledigt',
           openTasks: section.tasks,
           completedTasks: const [],
-          scheduledDateFor:
-              (task) => task.entry?.scheduledDate ?? task.task.startDate,
+          scheduledDateFor: (task) => task.scheduledDate ?? task.task.startDate,
           metaLabelFor: (task) => _entryTimingLabel(task, today),
           repository: repository,
           projectRepository: projectRepository,
@@ -1437,123 +1739,54 @@ class _TaskGroup extends StatelessWidget {
   List<Widget> _taskCards(BuildContext context, List<TaskForDate> tasks) {
     return tasks.map((task) {
       final scheduledDate = scheduledDateFor(task);
+      Future<void> answer(bool? value) => saveTaskDayAnswer(
+        context,
+        repository,
+        task,
+        scheduledDate,
+        value,
+        onUndoAvailable: (undo) => onUndoAvailable(_UndoAction(undo: undo)),
+      );
       return Padding(
         key: ValueKey('task:${task.task.id}:$scheduledDate'),
         padding: EdgeInsets.only(top: compactList ? 0 : 12),
         child: TaskCard(
+          work: repository.work,
           task: task,
           scheduledDate: scheduledDate,
+          referenceDate: repository.today,
+          earlyCompletion: scheduledDate.isAfter(repository.today),
           recentEntries: recentEntries[task.task.id] ?? const [],
           recentInterruptions: recentInterruptions[task.task.id] ?? const [],
           historyDate: historyDate,
           metaLabel: metaLabelFor?.call(task),
           avatar: avatar,
-          onCompletedChanged: (isCompleted) async {
-            final previousValue = task.isCompleted;
-            final performedOn =
-                isCompleted
-                    ? await selectPerformedOnForPastEntry(
-                      context,
-                      scheduledDate,
-                    )
-                    : null;
-            if (isCompleted && performedOn == null) {
-              return;
-            }
-            try {
-              await repository.setTaskCompleted(
-                taskId: task.task.id,
-                scheduledDate: scheduledDate,
-                isCompleted: isCompleted,
-                performedOn: performedOn,
-              );
-            } catch (_) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.',
-                    ),
+          onPrivacy:
+              task.project?.isPrivate == true ||
+                      (!task.task.isPrivate && task.task.projectId == null)
+                  ? null
+                  : () => changeContentVisibility(
+                    context,
+                    name: task.task.name,
+                    hidden: task.task.isPrivate,
+                    onChanged:
+                        (value) => repository.visibility.setPrivate(
+                          projectId: task.task.projectId,
+                          id: task.task.id,
+                          bundle: false,
+                          value: value,
+                        ),
                   ),
-                );
-              }
-              return;
-            }
-            onUndoAvailable(
-              _UndoAction(
-                undo:
-                    () => repository.setTaskCompleted(
-                      taskId: task.task.id,
-                      scheduledDate: scheduledDate,
-                      isCompleted: previousValue,
-                    ),
+          onCompletedChanged: answer,
+          onBooleanValueChanged: answer,
+          onValueSaved:
+              (value) => saveTaskDayValue(
+                context,
+                repository,
+                task,
+                scheduledDate,
+                value,
               ),
-            );
-          },
-          onBooleanValueChanged: (value) async {
-            final previousValue = task.booleanValue;
-            final isPositive = value == task.task.successValue;
-            final performedOn =
-                isPositive
-                    ? await selectPerformedOnForPastEntry(
-                      context,
-                      scheduledDate,
-                    )
-                    : null;
-            if (isPositive && performedOn == null) {
-              return;
-            }
-            try {
-              await repository.setBooleanHabitValue(
-                task: task.task,
-                scheduledDate: scheduledDate,
-                value: value,
-                performedOn: performedOn,
-              );
-            } catch (_) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.',
-                    ),
-                  ),
-                );
-              }
-              return;
-            }
-            onUndoAvailable(
-              _UndoAction(
-                undo:
-                    () => repository.setBooleanHabitValue(
-                      task: task.task,
-                      scheduledDate: scheduledDate,
-                      value: previousValue,
-                    ),
-              ),
-            );
-          },
-          onValueSaved: (value) async {
-            final performedOn = await selectPerformedOnForPastEntry(
-              context,
-              scheduledDate,
-            );
-            if (performedOn == null) {
-              throw StateError(
-                'Speichern abgebrochen; Eingabe bleibt erhalten.',
-              );
-            }
-            await repository.setTaskEntryValue(
-              task: task.task,
-              scheduledDate: scheduledDate,
-              valueType: task.task.valueType,
-              numberValue: value.numberValue,
-              durationSeconds: value.durationSeconds,
-              timeMinutes: value.timeMinutes,
-              dayOffset: value.dayOffset,
-              performedOn: performedOn,
-            );
-          },
           onEditNote: () {
             editTaskEntryNote(
               context: context,
@@ -1624,6 +1857,7 @@ class _TaskGroup extends StatelessWidget {
                 builder:
                     (context) => TaskEditScreen(
                       task: task.task,
+                      entryId: task.entry?.id,
                       repository: repository,
                       projectRepository: projectRepository,
                     ),
@@ -1680,13 +1914,10 @@ int _compareDueDates(TaskForDate first, TaskForDate second) {
 }
 
 DateTime? _urgencyDateFor(TaskForDate task) {
-  if (task.task.dueDate != null) {
-    return task.task.dueDate;
-  }
   if (task.task.recurrence != 'none') {
-    return task.entry?.scheduledDate;
+    return task.scheduledDate;
   }
-  return null;
+  return task.task.dueDate;
 }
 
 bool _isPureTrackingTask(TaskForDate task) {
@@ -1701,12 +1932,15 @@ bool _isActuallyCaptured(TaskForDate task) {
   if (task.task.erfassungsmodus == TaskCaptureMode.value) {
     return task.entryValue != null;
   }
-  if (task.task.erfassungsmodus == 'three_state' ||
-      task.task.taskType == TaskTypes.habit &&
-          task.task.erfassungsmodus == TaskCaptureMode.checkbox) {
+  if (TaskCaptureMode.usesYesNo(
+    task.task.erfassungsmodus,
+    task.task.taskType,
+  )) {
     return task.booleanValue != null;
   }
-  return task.isCompleted;
+  return task.isCompleted ||
+      task.entry?.resolutionOrigin == TaskEntryResolutionOrigin.manual &&
+          task.booleanValue == false;
 }
 
 bool _canCreateBundleFrom(TaskForDate task) {
@@ -1714,15 +1948,17 @@ bool _canCreateBundleFrom(TaskForDate task) {
 }
 
 String? _entryTimingLabel(TaskForDate task, DateTime selectedDate) {
-  final scheduledDate = task.entry?.scheduledDate;
+  final scheduledDate = task.scheduledDate;
   if (scheduledDate == null) {
     return null;
   }
 
   final normalizedSelectedDate = _dateOnly(selectedDate);
   final normalizedScheduledDate = _dateOnly(scheduledDate);
-  final daysSinceScheduled =
-      normalizedSelectedDate.difference(normalizedScheduledDate).inDays;
+  final daysSinceScheduled = calendarDaysBetween(
+    normalizedScheduledDate,
+    normalizedSelectedDate,
+  );
 
   if (task.task.missedPolicy == MissedPolicy.buffer &&
       daysSinceScheduled > 0 &&
@@ -1738,7 +1974,7 @@ String? _urgencyLabel(DateTime? dueDate, DateTime today) {
     return null;
   }
 
-  final difference = _dateOnly(dueDate).difference(today).inDays;
+  final difference = calendarDaysBetween(today, dueDate);
 
   if (difference == 0) {
     return 'Heute';
@@ -1875,7 +2111,7 @@ class _MessageState extends StatelessWidget {
 
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 
-String _formatDate(DateTime date) {
+String _formatDate(DateTime date, DateTime today) {
   const months = [
     'Januar',
     'Februar',
@@ -1890,7 +2126,6 @@ String _formatDate(DateTime date) {
     'November',
     'Dezember',
   ];
-  final today = _dateOnly(DateTime.now());
   final prefix = date == today ? 'Heute, ' : '';
 
   return '$prefix${date.day}. ${months[date.month - 1]} ${date.year}';

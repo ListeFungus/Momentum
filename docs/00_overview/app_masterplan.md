@@ -126,7 +126,7 @@ schrittweise echten Nutzen erzeugen.
 |---|---|---|---|
 | Aufgaben & Habits | Alltag, Verhalten und Routinen organisieren | erstes Kernmodul | verbindet Routinen mit Training, Diagnostik und Reha |
 | Workout Tracker | Training planen und detailliert protokollieren | nächstes großes Modul | Grundlage für Belastungsanalyse und Empfehlungen |
-| Diagnostik | Tests, Fragebögen und Messungen erfassen | später | objektive und subjektive Leistungs-/Erholungsdaten |
+| Diagnostik und Monitoring | Tests und Messungen in der Diagnostik, Fragebögen und Check-ins im Monitoring | später | Leistungs- und Erholungsdaten im Verlauf |
 | Analyse | Daten verständlich auswerten | schrittweise je Modul | modulübergreifende Trends, Belastung und Zusammenhänge |
 | Trainer | Vorschläge und Plananpassungen erzeugen | zunächst nicht aktiv | erklärbares Assistenzsystem |
 | Therapie / Reha | Verletzungen, Prehab und Reha begleiten | Zukunftsmodul | fachlich kontrollierte Verläufe und Maßnahmen |
@@ -230,12 +230,21 @@ definiert werden, wie sicher, erklärbar und konservativ diese Vorschläge sind.
 
 Status: **Ideenpool**
 
+### Monitoring im gemeinsamen Bereich
+
+Fragebögen und wiederkehrende Check-ins gehören fachlich zum Monitoring.
+Die Diagnostik umfasst Tests und ihre Messergebnisse. Für beide ist ein
+gemeinsamer Bereich vorgesehen. Ein fälliger Check-in lässt sich aus der
+Tagesübersicht öffnen. Die Antworten werden einmal im Monitoring erfasst.
+
+Der eigene Monitoringbereich und die wiederverwendbare Skaleneingabe
+werden [mit #14 und #27 gemeinsam zurückgestellt](../10_tasks_habits/issue_review_2027_01_01.md).
+Einfache Zahlentrackings bleiben verfügbar.
+
 ### Mögliche Diagnosearten
 
 - Bildschirm-Tapping und Reaktionsaufgaben
 - ZNS-/Readiness-nahe Tests
-- standardisierte Fragebögen
-- subjektive Check-ins zu Schlaf, Stress, Erholung, Motivation und Schmerz
 - Sprungtests per Video mit einer MyJump-ähnlichen Auswertung
 - Leistungs- und Beweglichkeitstests
 - wiederholbare Testbatterien mit Vergleichswerten
@@ -339,9 +348,10 @@ Person, Freigaben und Bearbeitungsrechte müssen getrennt modelliert werden.
 | Ausgang | Verbindung | Ziel | Verantwortliche Datenquelle |
 |---|---|---|---|
 | Habit/Aufgabe | „Workout durchführen“ | Workout | Workout enthält Leistungsdaten; Aufgabe den Plan-/Erledigungsstatus |
-| Habit/Aufgabe | „Check-in durchführen“ | Diagnostik | Diagnostik enthält Testergebnis |
+| Tagesübersicht | „Check-in durchführen“ | Monitoring | Monitoring enthält die Antworten auf Fragebögen und subjektive Check-ins |
 | Workout | erzeugt Belastungsdaten | Analyse | Workout bleibt Quelle der Trainingsrohdaten |
-| Diagnostik | erzeugt Mess-/Fragebogendaten | Analyse | Diagnostik bleibt Quelle der Rohmessung |
+| Diagnostik | liefert Testergebnisse | Analyse | Diagnostik bleibt Quelle der Rohmessung |
+| Monitoring | liefert Fragebogen- und Verlaufsdaten | Analyse | Monitoring bleibt Quelle der Antworten |
 | Analyse | begründet Empfehlung | Trainer | Empfehlung speichert verwendete Datenbasis/Version |
 | Reha-Plan | plant Übungen | Workout/Habits | Reha definiert Zweck und Freigabe; Durchführung wird im Zielmodul erfasst |
 | Coach | weist Plan zu | Klient | Zuweisung und Planversion bleiben nachvollziehbar |
@@ -471,7 +481,7 @@ Die Phasen beschreiben Abhängigkeiten, noch keine Termine.
 | 1 | Aufgaben & Habits bis erster Release | verlässliches Planen, Erfassen, vollständiges Auswerten, Projekte, Sync-Vorbereitung, private Testphase und Store-Release-Vorbereitung | in Entwicklung |
 | 2 | Workout-Tracking | detaillierte manuelle Trainingserfassung | geplant |
 | 3 | Workout-Analyse | verständliche Belastungs- und Fortschrittsauswertung | geplant |
-| 4 | Diagnostik-Basis | Fragebögen, Check-ins und einfache Tests | geplant |
+| 4 | Diagnostik und Monitoring | einfache Tests sowie Fragebögen und Check-ins im Monitoring | geplant |
 | 5 | Erweiterte Diagnostik | Tapping, Video-/Sprunganalyse, Testbatterien | Idee |
 | 6 | Modulübergreifende Analyse | Training, Habits und Diagnostik gemeinsam betrachten | Idee |
 | 7 | Coaching | Trainer-Klienten-Pläne, Freigaben und Kommunikation | Idee |
@@ -518,8 +528,12 @@ Die Phasen beschreiben Abhängigkeiten, noch keine Termine.
 
 1. Welche Tests besitzen ausreichenden Nutzen und reproduzierbare Bedingungen?
 2. Soll die Videoanalyse vollständig auf dem Gerät erfolgen?
-3. Welche Fragebögen dürfen lizenzfrei eingesetzt werden?
-4. Wie werden Normwerte, persönliche Baselines und Messunsicherheit dargestellt?
+3. Wie werden Normwerte, persönliche Baselines und Messunsicherheit dargestellt?
+
+### Monitoring
+
+1. Welche Fragebögen dürfen lizenzfrei eingesetzt werden?
+2. Wie lassen sich wiederholte Check-ins zu Schlaf, Stress, Erholung, Motivation und Schmerz im Verlauf vergleichen?
 
 ### Coaching und Gesundheit
 

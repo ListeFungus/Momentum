@@ -14,7 +14,7 @@ void main() {
       (tester) async {
         final db = AppDatabase.forTesting(NativeDatabase.memory());
         addTearDown(db.close);
-        final repo = AufgabenRepository(db);
+        final repo = AufgabenRepository(db, now: () => DateTime(2027, 1, 7));
         final old = DateTime(2026, 10, 1);
         await repo.createTask(
           name: 'Gewicht',
@@ -48,7 +48,7 @@ void main() {
         open();
         await tester.pumpAndSettle();
         await tester.runAsync(() async {
-          await repo.startDateBlockedReason(task.id);
+          await repo.editStartBlockedReason(task.id);
         });
         await tester.pumpAndSettle();
         final field = tester.widget<StartDateField>(
@@ -56,7 +56,10 @@ void main() {
         );
         expect(field.enabled, pure);
         if (!pure) {
-          expect(find.textContaining('ohne Missed-Policy'), findsOneWidget);
+          expect(
+            find.textContaining('Der Beginn gehört zum bisherigen Verlauf'),
+            findsOneWidget,
+          );
           nav.currentState!.pop();
           await tester.pumpAndSettle();
           await tester.pump(const Duration(seconds: 1));

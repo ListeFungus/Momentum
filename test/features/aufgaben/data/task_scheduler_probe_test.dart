@@ -9,6 +9,53 @@ import 'package:momentum/features/aufgaben/data/task_instance_scheduler.dart';
 import 'package:momentum/features/aufgaben/data/task_card_metric_preference.dart';
 
 void main() {
+  test('Tageswechsel überspringt Fristprüfungen für erledigte Tage', () async {
+    final previousPrinter = driftRuntimeOptions.debugPrint;
+    driftRuntimeOptions.debugPrint = (_) {};
+    addTearDown(() => driftRuntimeOptions.debugPrint = previousPrinter);
+    final db = AppDatabase.forTesting(
+      NativeDatabase.memory(logStatements: true),
+    );
+    addTearDown(db.close);
+    final today = DateTime(2026, 12, 31);
+    final repository = AufgabenRepository(db, now: () => today);
+    for (final policy in ['direct', 'buffer', 'carryover', 'none']) {
+      await repository.createTask(
+        name: policy,
+        beschreibung: '',
+        erfassungsmodus: 'three_state',
+        projectId: null,
+        missedPolicy: policy,
+        startDate: DateTime(2026, 9, 1),
+      );
+    }
+    await repository.ensureTaskInstancesUpToDate();
+    final next = DateTime(2027, 1, 1);
+    final restarted = AufgabenRepository(db, now: () => next);
+    var queries = 0;
+    driftRuntimeOptions.debugPrint = (message) {
+      if (message.startsWith('Drift: Sent ')) queries++;
+    };
+    final timer = Stopwatch()..start();
+    final created = await restarted.ensureTaskInstancesUpToDate();
+    timer.stop();
+    // ignore: avoid_print
+    print('day change: $queries statements in ${timer.elapsedMilliseconds} ms');
+    final count = queries;
+    expect(created, 4);
+    final tasks = {
+      for (final t in await db.select(db.aufgaben).get()) t.id: t.name,
+    };
+    final counts = <String, int>{};
+    for (final entry in await db.select(db.taskEntries).get()) {
+      if (entry.status == 'pending') {
+        counts.update(tasks[entry.taskId]!, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    expect(counts, {'direct': 1, 'buffer': 2, 'carryover': 3, 'none': 123});
+    expect(count, lessThan(80));
+  });
+
   test('diagnostic: bereits vorbereiteter Tag mit 90 Tagen Historie', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

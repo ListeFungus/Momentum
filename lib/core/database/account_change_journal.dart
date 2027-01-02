@@ -340,6 +340,14 @@ class AccountChangeJournal {
           await _applyUpserts(table);
         }
       }
+      // Older project rows did not carry a category flag. An existing goal
+      // plan takes precedence when bootstrapping from such an account.
+      if (affected.contains('projects') ||
+          affected.contains('project_goal_plans')) {
+        await database.customStatement(
+          'UPDATE projects SET is_category=0 WHERE is_category=1 AND id IN (SELECT project_id FROM project_goal_plans)',
+        );
+      }
       if ((await database.customSelect('PRAGMA foreign_key_check').get())
           .isNotEmpty) {
         throw StateError('The downloaded records have incomplete references.');

@@ -1,4 +1,16 @@
 import 'dart:convert';
+import 'package:momentum/core/database/app_database.dart';
+
+/// Only an existing open occurrence with no fixed series time may have
+/// an individual time. Moving its date would change the recurrence.
+bool canPlanSingleOccurrence(Aufgabe task, TaskEntry? entry, DateTime today) =>
+    task.taskType == 'task' &&
+    task.recurrence != 'none' &&
+    task.plannedStartMinute == null &&
+    entry != null &&
+    entry.taskId == task.id &&
+    entry.status == 'pending' &&
+    entry.scheduledDate == today;
 
 /// Local wall-clock planning, deliberately independent of captured values.
 class CalendarPlanning {

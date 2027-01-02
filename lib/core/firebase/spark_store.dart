@@ -138,6 +138,7 @@ class SparkStore {
     String path, {
     Json equal = const {},
     Json after = const {},
+    Map<String, List<String>> oneOf = const {},
     String? participant,
     void Function(DateTime)? clock,
   }) async {
@@ -148,20 +149,31 @@ class SparkStore {
           in {
             ...equal,
             ...after,
+            ...oneOf,
             if (participant != null) 'parties': participant,
           }.entries)
-        {
-          'fieldFilter': {
-            'field': {'fieldPath': e.key},
-            'op':
-                after.containsKey(e.key)
-                    ? 'GREATER_THAN'
-                    : e.key == 'parties'
-                    ? 'ARRAY_CONTAINS'
-                    : 'EQUAL',
-            'value': _encode(e.value),
+        if (e.value == null)
+          {
+            'unaryFilter': {
+              'field': {'fieldPath': e.key},
+              'op': 'IS_NULL',
+            },
+          }
+        else
+          {
+            'fieldFilter': {
+              'field': {'fieldPath': e.key},
+              'op':
+                  after.containsKey(e.key)
+                      ? 'GREATER_THAN'
+                      : oneOf.containsKey(e.key)
+                      ? 'IN'
+                      : e.key == 'parties'
+                      ? 'ARRAY_CONTAINS'
+                      : 'EQUAL',
+              'value': _encode(e.value),
+            },
           },
-        },
     ];
     final result = await _request('$parent:runQuery', {
       'structuredQuery': {

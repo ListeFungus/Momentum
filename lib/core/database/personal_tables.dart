@@ -1,6 +1,24 @@
 // The personal backup format is versioned independently of the local database.
 // Additions to the database are excluded unless the backup contract admits them.
-const personalSchemaVersion = 26;
+const personalSchemaVersion = 30;
+
+/// Compatibility for complete rows written before categories or early work.
+/// The legacy container id is also the Firebase grant id and must be kept.
+void restoreContainerDefaults(
+  String table,
+  Map<String, Object?> row, {
+  bool hasGoal = false,
+}) {
+  if (table == 'projects' && !row.containsKey('is_category')) {
+    row['is_category'] = hasGoal ? 0 : 1;
+    row['category_id'] = null;
+  }
+  if (const {'projects', 'aufgaben', 'task_value_bundles'}.contains(table)) {
+    row.putIfAbsent('is_private', () => 0);
+  }
+  if (table == 'aufgaben') row.putIfAbsent('allow_early_completion', () => 0);
+}
+
 const personalTables = <String, int>{
   'projects': 22,
   'aufgaben': 22,
@@ -24,4 +42,7 @@ const personalTables = <String, int>{
   'task_type_changes': 25,
   'task_display_groups': 26,
   'task_display_group_members': 26,
+  'project_goal_plans': 27,
+  'project_goal_readings': 27,
+  'feature_records': 30,
 };

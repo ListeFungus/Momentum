@@ -317,16 +317,28 @@ class _ValueTaskInputState extends State<ValueTaskInput>
 
   Future<void> _save() async {
     if (_saving) return;
-    final parsed = _parseInput();
+    var redirected = false;
+    final parsed = _parseInput(() => redirected = true);
     if (parsed == null) {
       return;
     }
 
+    final key = _key;
+    final store = _store;
+    final draft = store?.drafts[key];
     setState(() => _saving = true);
     try {
       await widget.onSave(parsed);
-      _store?.saved([_key]);
-      if (mounted) FocusScope.of(context).unfocus();
+      if (identical(store?.drafts[key], draft)) {
+        store?.saved([key]);
+        if (mounted && key == _key) {
+          if (redirected) {
+            _controller.text = _initialText();
+            _dayOffset = widget.task.timeDayOffset;
+          }
+          FocusScope.of(context).unfocus();
+        }
+      }
     } catch (e) {
       if (mounted) setState(() => _errorText = e.toString());
     } finally {
@@ -334,7 +346,7 @@ class _ValueTaskInputState extends State<ValueTaskInput>
     }
   }
 
-  TaskValueInput? _parseInput() {
+  TaskValueInput? _parseInput(VoidCallback onRedirect) {
     try {
       final parsed = TaskValueDraft(
         _controller.text,
@@ -342,6 +354,7 @@ class _ValueTaskInputState extends State<ValueTaskInput>
       ).parse(widget.task.task);
       setState(() => _errorText = null);
       return TaskValueInput._(
+        onRedirect: onRedirect,
         numberValue: parsed.numberValue,
         durationSeconds: parsed.durationSeconds,
         timeMinutes: parsed.timeMinutes,
@@ -447,6 +460,7 @@ DateTime _dateOnly(DateTime value) {
 
 class TaskValueInput {
   const TaskValueInput._({
+    this.onRedirect,
     this.numberValue,
     this.durationSeconds,
     this.timeMinutes,
@@ -470,6 +484,11 @@ class TaskValueInput {
   factory TaskValueInput.time({required int minutes, int dayOffset = 0}) {
     return TaskValueInput._(timeMinutes: minutes, dayOffset: dayOffset);
   }
+
+  // The editor stays on the original day when the user picks a different
+  // occurrence. Discard just this submitted draft on successful redirection.
+  final VoidCallback? onRedirect;
+  void savedOnAnotherDay() => onRedirect?.call();
 
   final double? numberValue;
   final int? durationSeconds;

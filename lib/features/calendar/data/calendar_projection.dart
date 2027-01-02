@@ -3,8 +3,12 @@ import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
 import 'package:momentum/features/aufgaben/data/task_definition_change.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
+import 'package:momentum/features/aufgaben/data/task_occurrence_identity.dart';
+import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'calendar_clock.dart';
 import 'calendar_planning.dart';
+import 'device_calendar.dart';
+import 'package:momentum/features/auszeiten/data/time_off.dart';
 import 'package:momentum/features/aufgaben/data/tracking_start_policy.dart';
 
 class CalendarFilter {
@@ -24,8 +28,8 @@ class CalendarFilter {
 
 class CalendarOccurrence {
   const CalendarOccurrence({
-    required this.task,
-    required this.currentTask,
+    required Aufgabe task,
+    required Aufgabe currentTask,
     required this.day,
     required this.entry,
     required this.planning,
@@ -33,14 +37,35 @@ class CalendarOccurrence {
     this.bundleName,
     this.lockReason,
     this.warning,
-  });
-  final Aufgabe task, currentTask;
+  }) : _task = task,
+       _currentTask = currentTask,
+       deviceEvent = null;
+  const CalendarOccurrence.device(
+    DeviceCalendarEvent event,
+    DateTime date,
+    this.planning,
+  ) : deviceEvent = event,
+      day = date,
+      _task = null,
+      _currentTask = null,
+      entry = null,
+      project = null,
+      bundleName = null,
+      warning = null,
+      lockReason = 'Gerätekalender · nur lesen';
+
+  final DeviceCalendarEvent? deviceEvent;
+  final Aufgabe? _task, _currentTask;
+  Aufgabe get task => _task!;
+  Aufgabe get currentTask => _currentTask!;
+  String get title => deviceEvent?.title ?? task.name;
+  String? get taskId => _task?.id;
   final DateTime? day;
   final TaskEntry? entry;
   final CalendarPlanning planning;
   final Project? project;
   final String? bundleName, lockReason, warning;
-  bool get isVirtual => entry == null;
+  bool get isVirtual => deviceEvent == null && entry == null;
   bool get canMove => lockReason == null;
   int? get visibleStart => warning == null ? planning.startMinute : null;
 }
@@ -57,16 +82,75 @@ class CalendarRange {
     required this.overdue,
     required this.undated,
     required this.unknown,
+    this.timeOff = const TimeOffIndex([]),
   });
+  final TimeOffIndex timeOff;
   final List<CalendarOccurrence> occurrences, overdue, undated;
   final List<CalendarUnknown> unknown;
   List<CalendarOccurrence> onDay(DateTime day) =>
       occurrences.where((e) => e.day == calendarDay(day)).toList();
+
+  /// Never insert a task for an external event. Split at local midnight so
+  /// cross-day events participate in the ordinary conflict and lane layout.
+  CalendarRange withDeviceEvents(
+    List<DeviceCalendarEvent> events,
+    DateTime from,
+    DateTime to,
+  ) {
+    if (events.isEmpty) return this;
+    final visible = [...occurrences];
+    for (final event in events) {
+      final end =
+          event.end.isAfter(event.start)
+              ? event.end
+              : event.start.add(const Duration(minutes: 1));
+      for (
+        var day = calendarDay(event.start.isBefore(from) ? from : event.start);
+        day.isBefore(end) && !day.isAfter(to);
+        day = calendarAddDays(day, 1)
+      ) {
+        final start =
+            event.start.isBefore(day)
+                ? 0
+                : event.start.hour * 60 + event.start.minute;
+        final stop =
+            !end.isBefore(calendarAddDays(day, 1))
+                ? 1440
+                : end.hour * 60 + end.minute;
+        visible.add(
+          CalendarOccurrence.device(
+            event,
+            day,
+            event.allDay
+                ? const CalendarPlanning()
+                : CalendarPlanning(
+                  startMinute: start,
+                  durationMinutes: (stop - start).clamp(1, 1440 - start),
+                ),
+          ),
+        );
+      }
+    }
+    visible.sort((a, b) {
+      final date = a.day!.compareTo(b.day!);
+      if (date != 0) return date;
+      final time = (a.visibleStart ?? 1441).compareTo(b.visibleStart ?? 1441);
+      return time != 0 ? time : a.title.compareTo(b.title);
+    });
+    return CalendarRange(
+      occurrences: visible,
+      overdue: overdue,
+      undated: undated,
+      unknown: unknown,
+      timeOff: timeOff,
+    );
+  }
 }
 
 /// Pure projection over one coherent database snapshot; never generates entries.
 class CalendarProjection {
   CalendarProjection({
+    this.timeOff = const TimeOffIndex([]),
     required this.tasks,
     required this.entries,
     required this.versions,
@@ -78,6 +162,7 @@ class CalendarProjection {
     required this.applyVersion,
     required this.clock,
   });
+  final TimeOffIndex timeOff;
   final List<Aufgabe> tasks;
   final List<TaskEntry> entries;
   final List<TaskDefinitionVersion> versions;
@@ -89,7 +174,38 @@ class CalendarProjection {
   final Aufgabe Function(Aufgabe, TaskDefinitionVersion) applyVersion;
   final CalendarClock clock;
 
-  CalendarRange project(DateTime from, DateTime to, CalendarFilter filter) {
+  CalendarRange project(DateTime from, DateTime to, CalendarFilter filter) =>
+      _project(from, to, filter);
+
+  /// Use exactly the calendar's fixed dates. In particular, never turn an
+  /// unknown dependent follow-up into a task that can be answered.
+  List<CalendarOccurrence> priorities(DateTime day) {
+    final range = _project(
+      day,
+      day,
+      const CalendarFilter(trackers: true),
+      forPriority: true,
+    );
+    return [...range.overdue, ...range.occurrences, ...range.undated]
+        .where(
+          (item) =>
+              item.task.taskType == TaskTypes.task &&
+              (item.entry == null ||
+                  item.entry!.status == TaskEntryStatus.pending) &&
+              (!TrackingStartPolicy.isPure(item.task) ||
+                  item.task.recurrence == HabitRecurrence.none) &&
+              (item.day != null ||
+                  !calendarDay(item.task.startDate).isAfter(day)),
+        )
+        .toList();
+  }
+
+  CalendarRange _project(
+    DateTime from,
+    DateTime to,
+    CalendarFilter filter, {
+    bool forPriority = false,
+  }) {
     final today = calendarDay(clock.now());
     final result = <CalendarOccurrence>[],
         overdue = <CalendarOccurrence>[],
@@ -241,12 +357,13 @@ class CalendarProjection {
             projects
                 .where((p) => p.id == projectId && p.trashedAt == null)
                 .firstOrNull;
+        final dailySlot = canPlanSingleOccurrence(current, entry, today);
         final lock =
-            current.recurrence != 'none'
+            current.recurrence != 'none' && !dailySlot
                 ? 'Serie – bitte regulär bearbeiten.'
                 : entry != null && entry.status != 'pending'
                 ? 'Abgeschlossene Einträge bleiben erhalten.'
-                : history.length > 1
+                : history.length > 1 && !dailySlot
                 ? 'Mehrere historische Einträge – direktes Verschieben gesperrt.'
                 : !current.isActive || paused(today) || paused(ref)
                 ? 'Pausierter Eintrag.'
@@ -281,6 +398,7 @@ class CalendarProjection {
         );
       }
 
+      if (forPriority && (!current.isActive || paused(today))) continue;
       if (current.recurrence == 'none' && current.dueDate == null) {
         final item = occurrence(null, history.firstOrNull);
         if (filter.accepts(item.task)) undated.add(item);
@@ -288,6 +406,12 @@ class CalendarProjection {
       }
       for (final entry in history) {
         final day = calendarDay(entry.scheduledDate);
+        if (forPriority &&
+            (day.isAfter(today) ||
+                entry.status != TaskEntryStatus.pending ||
+                paused(day))) {
+          continue;
+        }
         final item = occurrence(day, entry);
         if (!filter.accepts(item.task)) continue;
         if (!day.isBefore(from) && !day.isAfter(to)) result.add(item);
@@ -325,27 +449,32 @@ class CalendarProjection {
                 .where(
                   (e) =>
                       TaskEntryStatus.isFinal(e.status) &&
-                      (e.effectiveAt ?? e.finalizedAt) != null,
+                      recurrenceAnchor(e) != null,
                 )
                 .toList()
-              ..sort(
-                (a, b) => (a.effectiveAt ?? a.finalizedAt!).compareTo(
-                  b.effectiveAt ?? b.finalizedAt!,
-                ),
-              );
+              ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
         final stable =
             changes.every((p) => p.groupKey != 'schedule') &&
             definitions.every((v) => v.recurrence == current.recurrence);
-        if (blocking == null && stable) {
+        if (stable) {
           next =
               finals.isEmpty
                   ? calendarDay(current.startDate)
-                  : calendarAddDays(
-                    finals.last.effectiveAt ?? finals.last.finalizedAt!,
-                    interval,
-                  );
+                  : calendarAddDays(recurrenceAnchor(finals.last)!, interval);
           if (next.isBefore(calendarDay(current.startDate))) {
             next = calendarDay(current.startDate);
+          }
+          // An early first completion can predate the series start by a whole
+          // interval. The scheduler requires a day after the occupied slot.
+          if (finals.isNotEmpty &&
+              !next.isAfter(calendarDay(finals.last.scheduledDate))) {
+            next = calendarAddDays(finals.last.scheduledDate, 1);
+          }
+          if (blocking != null &&
+              (!forPriority ||
+                  blocking.status != TaskEntryStatus.pending ||
+                  calendarDay(blocking.scheduledDate) != next)) {
+            next = null;
           }
         }
         final base =
@@ -404,6 +533,42 @@ class CalendarProjection {
           overdue.add(item);
         }
       }
+      if (forPriority &&
+          current.allowEarlyCompletion &&
+          current.taskType == TaskTypes.task &&
+          current.recurrence != HabitRecurrence.none &&
+          !TrackingStartPolicy.isPure(current) &&
+          !history.any(
+            (entry) =>
+                calendarDay(entry.scheduledDate).isAfter(today)
+                    ? TaskEntryStatus.isResolved(entry.status)
+                    : entry.status == TaskEntryStatus.pending,
+          ) &&
+          !dates.any(
+            (day) =>
+                day == today &&
+                allowed(effective(day), day) &&
+                !history.any(
+                  (entry) => calendarDay(entry.scheduledDate) == day,
+                ),
+          )) {
+        final day = dependent ? next : _nextCalendarDay(current, today);
+        if (day == null || !day.isAfter(today)) continue;
+        // A pending change has no version ID yet. Never pin an early answer
+        // to an obsolete schedule, planning time or goal.
+        if (changes.any((p) => !calendarDay(p.effectiveDate).isAfter(day))) {
+          continue;
+        }
+        final task = effective(day);
+        if (!allowed(task, day) || task.recurrence != current.recurrence) {
+          continue;
+        }
+        final saved =
+            history
+                .where((e) => calendarDay(e.scheduledDate) == day)
+                .firstOrNull;
+        result.add(occurrence(day, saved));
+      }
     }
     int compare(CalendarOccurrence a, CalendarOccurrence b) {
       final day = (a.day ?? from).compareTo(b.day ?? from);
@@ -412,14 +577,45 @@ class CalendarProjection {
       return time == 0 ? a.task.name.compareTo(b.task.name) : time;
     }
 
+    if (!timeOff.isEmpty) {
+      bool excluded(CalendarOccurrence e) =>
+          e.day != null && timeOff.excludes(e.task.id, e.day!);
+      result.removeWhere(excluded);
+      overdue.removeWhere(excluded);
+    }
     result.sort(compare);
     overdue.sort(compare);
     undated.sort(compare);
     return CalendarRange(
+      timeOff: timeOff,
       occurrences: result,
       overdue: overdue,
       undated: undated,
       unknown: unknown,
     );
   }
+}
+
+DateTime? _nextCalendarDay(Aufgabe task, DateTime today) {
+  if (!const {
+    HabitRecurrence.daily,
+    HabitRecurrence.weeklyFixedDays,
+    HabitRecurrence.monthlyFixedDays,
+  }.contains(task.recurrence)) {
+    return null;
+  }
+  final start = calendarDay(task.startDate);
+  final first = start.isAfter(today) ? start : calendarAddDays(today, 1);
+  // Even the 31st occurs within two months. Invalid selections must terminate.
+  for (var offset = 0; offset < 62; offset++) {
+    final day = calendarAddDays(first, offset);
+    if (HabitRecurrence.matchesCalendarDay(
+      task.recurrence,
+      task.activeWeekdays,
+      day,
+    )) {
+      return day;
+    }
+  }
+  return null;
 }

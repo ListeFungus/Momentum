@@ -8,6 +8,7 @@ import 'spark_store.dart';
 part 'spark_people.dart';
 part 'spark_sync.dart';
 part 'spark_sharing.dart';
+part 'spark_contributions.dart';
 part 'spark_transfer.dart';
 
 const _uuid = Uuid();
@@ -38,6 +39,7 @@ class Spark {
     return switch (method) {
       'profilesAndConnections' => people(input),
       'submitPrivateChange' => db.retry(() => submit(input)),
+      'publishProjectGoals' => db.retry(() => publishProjectGoals(input)),
       'pullPrivateChanges' => pull(input),
       'privateImport' => importData(input),
       'sharing' => sharing(input),

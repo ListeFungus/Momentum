@@ -1,9 +1,16 @@
+import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/features/aufgaben/data/missed_policy.dart';
+import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
+import 'package:momentum/features/aufgaben/data/task_goal.dart';
+
 class TaskAnalyticsSummary {
   const TaskAnalyticsSummary({
     required this.dueCount,
     required this.totalInstanceCount,
     required this.successCount,
     this.recordedCount = 0,
+    this.negativeAnswerCount = 0,
+    this.activeEntryCount = 0,
     required this.failureCount,
     required this.noEntryCount,
     required this.pendingCount,
@@ -14,10 +21,108 @@ class TaskAnalyticsSummary {
     this.automaticResolutionCount = 0,
   });
 
+  factory TaskAnalyticsSummary.fromEntries({
+    required List<TaskEntry> entries,
+    DateTime? today,
+  }) {
+    final referenceDate = _dateOnly(today ?? DateTime.now());
+
+    var successCount = 0;
+    var recordedCount = 0;
+    var failureCount = 0;
+    var noEntryCount = 0;
+    var pendingCount = 0;
+    var dueCount = 0;
+    var overdueEntryCount = 0;
+    var overdueDays = 0;
+    var bufferCompletionCount = 0;
+    var manualResolutionCount = 0;
+    var automaticResolutionCount = 0;
+    var negativeAnswerCount = 0;
+    var activeEntryCount = 0;
+
+    for (final entry in entries) {
+      final scheduledDate = _dateOnly(entry.scheduledDate);
+      switch (entry.status) {
+        case TaskEntryStatus.success:
+          successCount++;
+          break;
+        case TaskEntryStatus.recorded:
+          recordedCount++;
+          break;
+        case TaskEntryStatus.failure:
+          failureCount++;
+          break;
+        case TaskEntryStatus.noEntry:
+          noEntryCount++;
+          break;
+        case TaskEntryStatus.pending:
+          pendingCount++;
+          break;
+      }
+
+      if (TaskEntryStatus.isResolved(entry.status) &&
+          !scheduledDate.isAfter(referenceDate)) {
+        dueCount++;
+      }
+
+      if (TaskEntryStatus.isResolved(entry.status)) {
+        if (entry.resolutionOrigin == TaskEntryResolutionOrigin.manual) {
+          manualResolutionCount++;
+          // Manual no_entry is neutral. Only actual answers and values count.
+          if (TaskEntryStatus.isFinal(entry.status)) {
+            activeEntryCount++;
+            if (entry.checkboxValue == false) negativeAnswerCount++;
+          }
+        } else if (entry.resolutionOrigin ==
+            TaskEntryResolutionOrigin.automatic) {
+          automaticResolutionCount++;
+        }
+
+        if (entry.appliedMissedPolicy == MissedPolicy.buffer &&
+            entry.resolutionOrigin == TaskEntryResolutionOrigin.manual) {
+          bufferCompletionCount++;
+        }
+      }
+
+      if (entry.status == TaskEntryStatus.pending &&
+          scheduledDate.isBefore(referenceDate)) {
+        overdueEntryCount++;
+        overdueDays += referenceDate.difference(scheduledDate).inDays;
+      }
+    }
+
+    return TaskAnalyticsSummary(
+      negativeAnswerCount: negativeAnswerCount,
+      activeEntryCount: activeEntryCount,
+      dueCount: dueCount,
+      totalInstanceCount: entries.length,
+      successCount: successCount,
+      recordedCount: recordedCount,
+      failureCount: failureCount,
+      noEntryCount: noEntryCount,
+      pendingCount: pendingCount,
+      overdueEntryCount: overdueEntryCount,
+      overdueDays: overdueDays,
+      bufferCompletionCount: bufferCompletionCount,
+      manualResolutionCount: manualResolutionCount,
+      automaticResolutionCount: automaticResolutionCount,
+    );
+  }
+
   final int dueCount;
   final int totalInstanceCount;
   final int successCount;
   final int recordedCount;
+  final int negativeAnswerCount;
+  final int activeEntryCount;
+
+  int goalCount(String goalType) => switch (TaskGoalType.mode(goalType)) {
+    GoalCountMode.success => successCount,
+    GoalCountMode.negative => negativeAnswerCount,
+    GoalCountMode.active => activeEntryCount,
+  };
+
   final int failureCount;
   final int noEntryCount;
   final int pendingCount;
@@ -143,3 +248,5 @@ class OneTimeTaskAnalyticsSummary {
     return totalCurrentOverdueDays / currentOverdueCount;
   }
 }
+
+DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);

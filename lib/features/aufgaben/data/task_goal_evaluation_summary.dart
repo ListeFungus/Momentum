@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:momentum/core/date/calendar_days.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
 import 'package:momentum/features/aufgaben/data/task_analytics_summary.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
-import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
 import 'package:momentum/features/aufgaben/data/task_goal.dart';
 import 'package:momentum/features/aufgaben/data/task_value_analytics_summary.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle.dart';
@@ -30,6 +30,7 @@ class TaskGoalEvaluationSummary {
     required this.windowDays,
     required this.requiredSuccessCount,
     required this.successCount,
+    this.countedEntries = 0,
     required this.failureCount,
     required this.noEntryCount,
     required this.pendingCount,
@@ -64,11 +65,13 @@ class TaskGoalEvaluationSummary {
     required Aufgabe task,
     required TaskAnalyticsSummary summary,
     required DateTime today,
+    TaskGoalPeriod? window,
   }) {
     final goalType = task.goalType;
-    final windowDays = goalWindowDaysForTask(task);
-    final periodEnd = _dateOnly(today);
-    final periodStart = calendarAddDays(periodEnd, 1 - windowDays);
+    final period = window ?? TaskGoalPeriod.live(task, today);
+    final windowDays = period.days;
+    final periodEnd = period.end;
+    final periodStart = period.start;
 
     if (goalType == TaskGoalType.none) {
       return TaskGoalEvaluationSummary.noGoal(
@@ -95,7 +98,10 @@ class TaskGoalEvaluationSummary {
       );
     }
 
-    final requiredSuccessCount = requiredSuccessesForTask(task);
+    final requiredSuccessCount = requiredSuccessesForTask(
+      task,
+      days: windowDays,
+    );
     if (summary.totalInstanceCount == 0) {
       return TaskGoalEvaluationSummary(
         state: TaskGoalEvaluationState.noData,
@@ -113,9 +119,12 @@ class TaskGoalEvaluationSummary {
       );
     }
 
-    final possibleSuccessCount = summary.successCount + summary.pendingCount;
+    final counted = summary.goalCount(goalType);
+    // Calendar periods may still have days ahead. Never read future answers.
+    final remaining = period.remainingDays(task, today);
+    final possibleSuccessCount = counted + summary.pendingCount + remaining;
     final state =
-        summary.successCount >= requiredSuccessCount
+        counted >= requiredSuccessCount
             ? TaskGoalEvaluationState.achieved
             : possibleSuccessCount >= requiredSuccessCount
             ? TaskGoalEvaluationState.reachable
@@ -128,6 +137,7 @@ class TaskGoalEvaluationSummary {
       periodEnd: periodEnd,
       windowDays: windowDays,
       requiredSuccessCount: requiredSuccessCount,
+      countedEntries: counted,
       successCount: summary.successCount,
       failureCount: summary.failureCount,
       noEntryCount: summary.noEntryCount,
@@ -144,6 +154,8 @@ class TaskGoalEvaluationSummary {
   final int windowDays;
   final int requiredSuccessCount;
   final int successCount;
+  final int countedEntries;
+  GoalCountMode get countMode => TaskGoalType.mode(goalType);
   final int failureCount;
   final int noEntryCount;
   final int pendingCount;
@@ -156,14 +168,16 @@ class TaskGoalEvaluationSummary {
 
   bool get hasData => state != TaskGoalEvaluationState.noData;
 
-  bool get hasDataQualityWarning => noEntryCount > 0 || failureCount > 0;
+  int get warningCount =>
+      noEntryCount + (countMode == GoalCountMode.success ? failureCount : 0);
+  bool get hasDataQualityWarning => warningCount > 0;
 
   double? get successProgress {
     if (requiredSuccessCount == 0) {
       return null;
     }
 
-    return (successCount / requiredSuccessCount).clamp(0, 1).toDouble();
+    return (countedEntries / requiredSuccessCount).clamp(0, 1).toDouble();
   }
 }
 
@@ -445,8 +459,11 @@ class TaskGoalHistorySummary {
     required List<TaskEntry> entries,
     required DateTime today,
   }) {
-    final windowDays = goalWindowDaysForTask(task);
-    final requiredSuccessCount = requiredSuccessesForTask(task);
+    final windowDays = TaskGoalPeriod.live(task, today).days;
+    final requiredSuccessCount = requiredSuccessesForTask(
+      task,
+      days: windowDays,
+    );
 
     if (task.goalType == TaskGoalType.none) {
       return TaskGoalHistorySummary(
@@ -476,7 +493,8 @@ class TaskGoalHistorySummary {
     final blocks = <TaskGoalHistoryBlock>[];
 
     while (true) {
-      final blockEnd = calendarAddDays(blockStart, windowDays - 1);
+      final period = TaskGoalPeriod.block(task, blockStart);
+      final blockEnd = period.end;
       if (!blockEnd.isBefore(referenceDate)) {
         break;
       }
@@ -491,7 +509,13 @@ class TaskGoalHistorySummary {
         TaskGoalHistoryBlock.fromEntries(
           periodStart: blockStart,
           periodEnd: blockEnd,
-          requiredSuccessCount: requiredSuccessCount,
+          goalType: task.goalType,
+          requiredSuccessCount: requiredSuccessesForTask(
+            task,
+            days: period.days,
+          ),
+          forceNotEvaluated: blockStart.isAfter(period.start),
+          notEvaluatedMessage: partialPeriodMessage,
           entries: blockEntries,
         ),
       );
@@ -534,6 +558,8 @@ class TaskGoalHistorySummary {
 
 class TaskGoalHistoryBlock {
   const TaskGoalHistoryBlock({
+    required this.goalType,
+    required this.countedEntries,
     required this.state,
     required this.periodStart,
     required this.periodEnd,
@@ -546,7 +572,11 @@ class TaskGoalHistoryBlock {
     required this.message,
   });
 
+  final String goalType;
+  final int countedEntries;
+
   factory TaskGoalHistoryBlock.fromEntries({
+    required String goalType,
     required DateTime periodStart,
     required DateTime periodEnd,
     required int requiredSuccessCount,
@@ -554,98 +584,44 @@ class TaskGoalHistoryBlock {
     bool forceNotEvaluated = false,
     String? notEvaluatedMessage,
   }) {
-    var successCount = 0;
-    var failureCount = 0;
-    var noEntryCount = 0;
-    var pendingCount = 0;
-
-    for (final entry in entries) {
-      switch (entry.status) {
-        case TaskEntryStatus.success:
-          successCount++;
-          break;
-        case TaskEntryStatus.failure:
-          failureCount++;
-          break;
-        case TaskEntryStatus.noEntry:
-          noEntryCount++;
-          break;
-        case TaskEntryStatus.pending:
-          pendingCount++;
-          break;
-        case TaskEntryStatus.recorded:
-          break;
-      }
-    }
-
-    if (forceNotEvaluated) {
-      return TaskGoalHistoryBlock(
-        state: TaskGoalEvaluationState.notEvaluated,
-        periodStart: periodStart,
-        periodEnd: periodEnd,
-        requiredSuccessCount: requiredSuccessCount,
-        successCount: successCount,
-        failureCount: failureCount,
-        noEntryCount: noEntryCount,
-        pendingCount: pendingCount,
-        totalInstanceCount: entries.length,
-        message:
-            notEvaluatedMessage ??
+    final summary = TaskAnalyticsSummary.fromEntries(
+      entries: entries,
+      today: periodEnd,
+    );
+    final counted = summary.goalCount(goalType);
+    final (state, message) = switch (summary) {
+      _ when forceNotEvaluated => (
+        TaskGoalEvaluationState.notEvaluated,
+        notEvaluatedMessage ??
             'Nicht gewertet, weil der Zielblock nicht eindeutig bewertbar ist.',
-      );
-    }
-
-    if (entries.isEmpty) {
-      return TaskGoalHistoryBlock(
-        state: TaskGoalEvaluationState.noData,
-        periodStart: periodStart,
-        periodEnd: periodEnd,
-        requiredSuccessCount: requiredSuccessCount,
-        successCount: 0,
-        failureCount: 0,
-        noEntryCount: 0,
-        pendingCount: 0,
-        totalInstanceCount: 0,
-        message: 'Nicht gewertet, weil im Zielblock keine Einträge liegen.',
-      );
-    }
-
-    if (pendingCount > 0) {
-      return TaskGoalHistoryBlock(
-        state: TaskGoalEvaluationState.notEvaluated,
-        periodStart: periodStart,
-        periodEnd: periodEnd,
-        requiredSuccessCount: requiredSuccessCount,
-        successCount: successCount,
-        failureCount: failureCount,
-        noEntryCount: noEntryCount,
-        pendingCount: pendingCount,
-        totalInstanceCount: entries.length,
-        message:
-            'Nicht gewertet, weil im abgeschlossenen Zielblock noch offene '
-            'Einträge liegen.',
-      );
-    }
-
-    final state =
-        successCount >= requiredSuccessCount
-            ? TaskGoalEvaluationState.achieved
-            : TaskGoalEvaluationState.missed;
-
+      ),
+      TaskAnalyticsSummary(totalInstanceCount: 0) => (
+        TaskGoalEvaluationState.noData,
+        'Nicht gewertet, weil im Zielblock keine Einträge liegen.',
+      ),
+      TaskAnalyticsSummary(pendingCount: > 0) => (
+        TaskGoalEvaluationState.notEvaluated,
+        'Nicht gewertet, weil im abgeschlossenen Zielblock noch offene Einträge liegen.',
+      ),
+      _ when counted >= requiredSuccessCount => (
+        TaskGoalEvaluationState.achieved,
+        'Zielblock erreicht.',
+      ),
+      _ => (TaskGoalEvaluationState.missed, 'Zielblock nicht erreicht.'),
+    };
     return TaskGoalHistoryBlock(
+      goalType: goalType,
+      countedEntries: counted,
       state: state,
       periodStart: periodStart,
       periodEnd: periodEnd,
       requiredSuccessCount: requiredSuccessCount,
-      successCount: successCount,
-      failureCount: failureCount,
-      noEntryCount: noEntryCount,
-      pendingCount: pendingCount,
+      successCount: summary.successCount,
+      failureCount: summary.failureCount,
+      noEntryCount: summary.noEntryCount,
+      pendingCount: summary.pendingCount,
       totalInstanceCount: entries.length,
-      message:
-          state == TaskGoalEvaluationState.achieved
-              ? 'Zielblock erreicht.'
-              : 'Zielblock nicht erreicht.',
+      message: message,
     );
   }
 
@@ -665,21 +641,99 @@ class TaskGoalHistoryBlock {
       state == TaskGoalEvaluationState.missed;
 }
 
-int goalWindowDaysForTask(Aufgabe task) {
-  if (task.goalType == TaskGoalType.rollingSuccessCount ||
-      isValueGoalType(task.goalType)) {
-    return (task.goalWindowDays == null || task.goalWindowDays! < 1)
-        ? 7
-        : task.goalWindowDays!;
+const partialPeriodMessage =
+    'Dieser Zeitraum war beim Start schon angebrochen und zählt nicht zur Zielquote.';
+
+class TaskGoalPeriod {
+  const TaskGoalPeriod(this.start, this.end);
+
+  final DateTime start;
+  final DateTime end;
+  int get days => calendarDaysBetween(start, end) + 1;
+
+  int remainingDays(Aufgabe task, DateTime today) {
+    if (task.recurrence == HabitRecurrence.daily) {
+      final tomorrow = calendarAddDays(today, 1);
+      final first =
+          task.startDate.isAfter(tomorrow) ? task.startDate : tomorrow;
+      final last = task.endDate?.isBefore(end) == true ? task.endDate! : end;
+      return math.max(0, calendarDaysBetween(first, last) + 1);
+    }
+    var count = 0;
+    for (
+      var day = calendarAddDays(today, 1);
+      !day.isAfter(end);
+      day = calendarAddDays(day, 1)
+    ) {
+      if (task.endDate != null && day.isAfter(task.endDate!)) break;
+      if (day.isBefore(_dateOnly(task.startDate))) continue;
+      if (HabitRecurrence.matchesCalendarDay(
+        task.recurrence,
+        task.activeWeekdays,
+        day,
+      )) {
+        count++;
+      }
+    }
+    return count;
   }
 
-  if (task.goalType == TaskGoalType.countPerPeriod ||
-      task.goalType == TaskGoalType.percentage) {
-    return task.goalPeriod == GoalPeriod.month ? 30 : 7;
+  static bool _usesPeriod(Aufgabe task) {
+    final type = TaskGoalType.base(task.goalType);
+    return type == TaskGoalType.countPerPeriod ||
+        type == TaskGoalType.percentage;
   }
 
-  return 7;
+  /// Rolling goals look back from today. Period goals use the same boundaries
+  /// for live progress, history and scheduled edits.
+  factory TaskGoalPeriod.live(Aufgabe task, DateTime today) {
+    if (_usesPeriod(task)) return TaskGoalPeriod.block(task, today);
+    final end = _dateOnly(today);
+    return TaskGoalPeriod(calendarAddDays(end, 1 - _fixedDays(task)), end);
+  }
+
+  factory TaskGoalPeriod.block(Aufgabe task, DateTime date) {
+    final origin = _dateOnly(task.startDate);
+    final day = _dateOnly(date);
+    final calendar = task.goalPeriodAlignment == GoalPeriodAlignment.calendar;
+    if (_usesPeriod(task)) {
+      if (task.goalPeriod == GoalPeriod.month) {
+        // Always use the original anchor, including after a short February.
+        final anchor = calendar ? 1 : origin.day;
+        DateTime boundary(int offset) {
+          final month = day.month + offset;
+          final last = DateTime(day.year, month + 1, 0).day;
+          return DateTime(day.year, month, math.min(anchor, last));
+        }
+
+        final offset = day.isBefore(boundary(0)) ? -1 : 0;
+        return TaskGoalPeriod(
+          boundary(offset),
+          calendarAddDays(boundary(offset + 1), -1),
+        );
+      }
+      if (calendar && task.goalPeriod == GoalPeriod.week) {
+        final start = calendarAddDays(day, DateTime.monday - day.weekday);
+        return TaskGoalPeriod(start, calendarAddDays(start, 6));
+      }
+    }
+    final length = _fixedDays(task);
+    final elapsed = math.max(0, calendarDaysBetween(origin, day));
+    final start = calendarAddDays(origin, (elapsed ~/ length) * length);
+    return TaskGoalPeriod(start, calendarAddDays(start, length - 1));
+  }
+
+  static int _fixedDays(Aufgabe task) {
+    if (TaskGoalType.usesWindowDays(task.goalType, task.goalPeriod)) {
+      final days = task.goalWindowDays ?? 7;
+      return days < 1 ? 7 : days;
+    }
+    return 7;
+  }
 }
+
+int goalWindowDaysForTask(Aufgabe task, {DateTime? date}) =>
+    TaskGoalPeriod.live(task, date ?? task.startDate).days;
 
 int goalWindowDaysForBundle(TaskValueBundleVersion version) {
   if (!isValueGoalType(version.goalType)) {
@@ -689,11 +743,9 @@ int goalWindowDaysForBundle(TaskValueBundleVersion version) {
   return math.max(1, version.goalWindowDays ?? 7);
 }
 
-int requiredSuccessesForTask(Aufgabe task) {
-  final windowDays = goalWindowDaysForTask(task);
-
-  if (task.goalType == TaskGoalType.percentage) {
-    return math.max(1, (windowDays * task.goalValue / 100).ceil());
+int requiredSuccessesForTask(Aufgabe task, {required int days}) {
+  if (TaskGoalType.base(task.goalType) == TaskGoalType.percentage) {
+    return math.max(1, GoalPeriod.requiredDays(task.goalValue, days));
   }
 
   return math.max(1, task.goalValue);
@@ -721,35 +773,15 @@ bool isValueGoalType(String goalType) {
       goalType == TaskGoalType.valueAverageMax;
 }
 
-DateTime currentGoalBlockStartForTask(Aufgabe task, DateTime date) {
-  final windowDays = goalWindowDaysForTask(task);
-  final startDate = _dateOnly(task.startDate);
-  final referenceDate = _dateOnly(date);
+DateTime currentGoalBlockStartForTask(Aufgabe task, DateTime date) =>
+    TaskGoalPeriod.block(task, date).start;
 
-  if (!referenceDate.isAfter(startDate)) {
-    return startDate;
-  }
+DateTime nextGoalBlockStartForTask(Aufgabe task, DateTime date) =>
+    calendarAddDays(TaskGoalPeriod.block(task, date).end, 1);
 
-  final elapsedDays = calendarDaysBetween(startDate, referenceDate);
-  final blockOffset = elapsedDays ~/ windowDays;
-  return calendarAddDays(startDate, blockOffset * windowDays);
-}
-
-DateTime nextGoalBlockStartForTask(Aufgabe task, DateTime date) {
-  final windowDays = goalWindowDaysForTask(task);
-  return calendarAddDays(currentGoalBlockStartForTask(task, date), windowDays);
-}
-
-bool isSupportedStatusGoalForTask(Aufgabe task) {
-  if (task.erfassungsmodus == TaskCaptureMode.value &&
-      task.valueType != TaskValueType.none) {
-    return false;
-  }
-
-  return task.goalType == TaskGoalType.rollingSuccessCount ||
-      task.goalType == TaskGoalType.countPerPeriod ||
-      task.goalType == TaskGoalType.percentage;
-}
+bool isSupportedStatusGoalForTask(Aufgabe task) =>
+    TaskGoalType.isCountGoal(task.goalType) &&
+    TaskGoalType.allowsMode(task.goalType, task.taskType, task.erfassungsmodus);
 
 bool isSupportedValueGoalForTask(Aufgabe task) {
   if (!isValueGoalType(task.goalType)) {
@@ -810,8 +842,7 @@ class _BundleValueView {
 String _messageForState(String state) {
   return switch (state) {
     TaskGoalEvaluationState.achieved => 'Ziel im aktuellen Fenster erreicht.',
-    TaskGoalEvaluationState.reachable =>
-      'Ziel noch nicht erreicht, aber offene Einträge können es noch erreichen.',
+    TaskGoalEvaluationState.reachable => 'Du kannst dein Ziel noch erreichen.',
     TaskGoalEvaluationState.missed =>
       'Ziel im aktuellen Fenster nicht mehr erreichbar.',
     _ => 'Keine Zielbewertung verfügbar.',

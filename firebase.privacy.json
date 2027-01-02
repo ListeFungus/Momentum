@@ -1,0 +1,23 @@
+{
+  "hosting": {
+    "site": "momentum-dev-79fbc",
+    "public": "build/play-privacy",
+    "cleanUrls": true,
+    "trailingSlash": false,
+    "redirects": [
+      { "source": "/", "destination": "/datenschutz", "type": 302 }
+    ],
+    "headers": [
+      {
+        "source": "/datenschutz*",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=300" },
+          { "key": "Referrer-Policy", "value": "no-referrer" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+        ]
+      }
+    ]
+  }
+}

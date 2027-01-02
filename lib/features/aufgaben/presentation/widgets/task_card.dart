@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/date/calendar_days.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 import 'package:momentum/core/settings/checklist_density.dart';
 import 'package:momentum/core/settings/personal_reminders.dart';
@@ -9,16 +10,24 @@ import 'package:momentum/core/theme/hex_color.dart';
 import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
+import 'package:momentum/features/aufgaben/data/task_card_metric.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
+import 'package:momentum/features/aufgaben/data/task_goal.dart';
+import '../../data/parallel_goals.dart';
+import 'parallel_goal_field.dart';
+import 'package:momentum/features/aufgaben/data/task_goal_evaluation_summary.dart';
 import 'package:momentum/features/aufgaben/data/task_lifecycle_service.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_work_widgets.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
-import 'package:momentum/features/aufgaben/presentation/widgets/card_metric_chip.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_description_text.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
+
+part 'task_card_details.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({
@@ -33,45 +42,88 @@ class TaskCard extends StatelessWidget {
     required this.onDelete,
     required this.onConfigureCardMetric,
     this.onCreateBundle,
+    this.work,
     this.onOpenLinkedBundleDetails,
     this.onPause,
+    this.onPrivacy,
     this.metaLabel,
     this.avatar,
+    this.sharedOwner,
+    this.sharedHistory,
+    this.sharedInputs = const {},
+    this.controlOverride,
+    this.accessHint,
     this.recentEntries = const [],
     this.recentInterruptions = const [],
     this.historyDate,
+    this.referenceDate,
+    this.earlyCompletion = false,
     super.key,
   });
 
   final TaskForDate task;
+  final TaskWorkService? work;
   final DateTime scheduledDate;
   final ValueChanged<bool> onCompletedChanged;
   final ValueChanged<bool?> onBooleanValueChanged;
   final FutureOr<void> Function(TaskValueInput) onValueSaved;
-  final VoidCallback onEditNote;
+  final VoidCallback? onEditNote;
   final VoidCallback onOpenDetails;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback onConfigureCardMetric;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onConfigureCardMetric;
   final VoidCallback? onCreateBundle;
   final VoidCallback? onOpenLinkedBundleDetails;
   final VoidCallback? onPause;
+  final VoidCallback? onPrivacy;
   final String? metaLabel;
   final Widget? avatar;
+  final String? sharedOwner;
+  final Map<String, String>? sharedHistory;
+  final Map<String, ({String origin, bool negative})> sharedInputs;
+  final Widget? controlOverride;
+  final String? accessHint;
+  bool get _private => task.task.isPrivate || task.project?.isPrivate == true;
+  String get _namespace => sharedOwner == null ? '' : 'shared:$sharedOwner:';
   final List<TaskEntry> recentEntries;
   final List<TaskPlanningInterruption> recentInterruptions;
   final DateTime? historyDate;
+  final DateTime? referenceDate;
+  final bool earlyCompletion;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
     valueListenable: ChecklistDensity.instance,
     builder:
         (context, veryCompact, _) => ExpandableCardContent(
-          key: ValueKey('${task.task.id}:${scheduledDate.toIso8601String()}'),
-          identity: DisplayCardIdentity.task(task.task.id, scheduledDate),
-          builder:
-              (context, expanded, toggle) =>
-                  _buildRow(context, expanded, toggle, veryCompact),
+          key: ValueKey(
+            '$_namespace${task.task.id}:${scheduledDate.toIso8601String()}',
+          ),
+          identity: DisplayCardIdentity.task(
+            '$_namespace${task.task.id}',
+            scheduledDate,
+          ),
+          builder: (context, expanded, toggle) {
+            final entry = task.entry;
+            if (work == null ||
+                entry == null ||
+                task.task.taskType != TaskTypes.task ||
+                sharedOwner != null) {
+              return _buildRow(context, expanded, toggle, veryCompact, null);
+            }
+            return StreamBuilder<TaskWork>(
+              key: ValueKey(entry.id),
+              stream: work!.watch(entry.id),
+              builder:
+                  (context, snapshot) => _buildRow(
+                    context,
+                    expanded,
+                    toggle,
+                    veryCompact,
+                    snapshot.data,
+                  ),
+            );
+          },
         ),
   );
 
@@ -80,6 +132,7 @@ class TaskCard extends StatelessWidget {
     bool expanded,
     Widget toggle,
     bool veryCompact,
+    TaskWork? workState,
   ) {
     final palette = MinimalChecklistColors.of(context);
     final projectColor =
@@ -88,10 +141,10 @@ class TaskCard extends StatelessWidget {
             : colorFromHex(task.project!.colorHex);
     final toggleAction = (toggle as IconButton).onPressed;
     final isValue = task.task.erfassungsmodus == TaskCaptureMode.value;
-    final isBoolean =
-        task.task.erfassungsmodus == 'three_state' ||
-        (task.task.taskType == TaskTypes.habit &&
-            task.task.erfassungsmodus == TaskCaptureMode.checkbox);
+    final isBoolean = TaskCaptureMode.usesYesNo(
+      task.task.erfassungsmodus,
+      task.task.taskType,
+    );
     final showHistory = task.task.recurrence != 'none';
     final resolvedWithoutInput =
         task.isAnswered &&
@@ -100,7 +153,32 @@ class TaskCard extends StatelessWidget {
             : isBoolean
             ? task.booleanValue == null
             : !task.isCompleted);
+    final pastResult =
+        resolvedWithoutInput &&
+        controlOverride == null &&
+        calendarDay(
+          scheduledDate,
+        ).isBefore(calendarDay(referenceDate ?? DateTime.now()));
     final question = task.task.questionText.trim();
+    final selectedDate = DateUtils.dateOnly(historyDate ?? scheduledDate);
+    final week =
+        !expanded
+            ? null
+            : sharedOwner != null
+            ? TaskCardWeek.forDay(task.task, selectedDate)
+            : task.cardMetric?.week;
+    final time = _plannedTime(task);
+    final timing = [
+      if (metaLabel != null) metaLabel!,
+      if (pastResult)
+        task.entry?.status == TaskEntryStatus.noEntry
+            ? 'Kein Eintrag'
+            : task.entry?.resolutionOrigin ==
+                TaskEntryResolutionOrigin.automatic
+            ? 'Automatisch abgeschlossen'
+            : 'Nicht erledigt',
+      if (!expanded && time != null) time,
+    ].join(' · ');
 
     Widget title = Tooltip(
       message: expanded ? 'Karte einklappen' : 'Karte aufklappen',
@@ -121,7 +199,7 @@ class TaskCard extends StatelessWidget {
                     task.task.name,
                     style: TextStyle(
                       color: palette.text,
-                      fontSize: 14,
+                      fontSize: veryCompact ? 14 : 16,
                       fontWeight: FontWeight.w700,
                       height: 1.2,
                     ),
@@ -133,7 +211,7 @@ class TaskCard extends StatelessWidget {
                     size: 17,
                     color: palette.muted,
                   ),
-                  if (task.note.trim().isNotEmpty)
+                  if (!expanded && task.note.trim().isNotEmpty)
                     Icon(Icons.notes, size: 14, color: palette.muted),
                 ],
               ),
@@ -142,19 +220,44 @@ class TaskCard extends StatelessWidget {
                   question,
                   style: TextStyle(fontSize: 11, color: palette.muted),
                 ),
-              if (metaLabel != null)
+              if (timing.isNotEmpty)
                 Text(
-                  metaLabel!,
-                  style: TextStyle(fontSize: 11, color: palette.muted),
+                  timing,
+                  style: TextStyle(fontSize: 12, color: palette.muted),
                 ),
-              if (showHistory && (!veryCompact || expanded)) ...[
+              if (workState != null) WorkSummary(state: workState),
+              if (!expanded &&
+                  sharedOwner == null &&
+                  task.goals.any((g) => g.isMain))
+                GoalProgressLine(
+                  compact: true,
+                  progress: task.goals.firstWhere((g) => g.isMain),
+                  unit: GoalProgress.unit(task.task),
+                ),
+              if (week != null)
+                Text(
+                  [
+                    if (task.project != null) task.project!.name,
+                    _rhythm(week.task),
+                    if (time != null) time,
+                  ].join(' · '),
+                  style: TextStyle(fontSize: 13, color: palette.muted),
+                ),
+              if (week == null &&
+                  showHistory &&
+                  (!veryCompact || expanded)) ...[
                 const SizedBox(height: 4),
-                _HistoryMarkers(
-                  selectedDate: historyDate ?? scheduledDate,
-                  entries: recentEntries,
-                  interruptions: recentInterruptions,
-                  task: task,
-                  palette: palette,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: _HistoryMarkers(
+                    sharedHistory: sharedHistory,
+                    selectedDate: historyDate ?? scheduledDate,
+                    entries: recentEntries,
+                    interruptions: recentInterruptions,
+                    task: task,
+                    palette: palette,
+                  ),
                 ),
               ],
             ],
@@ -164,7 +267,15 @@ class TaskCard extends StatelessWidget {
     );
 
     Widget control;
-    if (resolvedWithoutInput) {
+    if (controlOverride != null) {
+      control = controlOverride!;
+    } else if (workState?.blocked == true) {
+      control = IconButton(
+        tooltip: 'Voraussetzungen anzeigen',
+        onPressed: toggleAction,
+        icon: Icon(Icons.lock_outline, color: palette.muted),
+      );
+    } else if (resolvedWithoutInput && !pastResult) {
       control = Text(
         task.entry?.status == TaskEntryStatus.noEntry
             ? 'Kein Eintrag'
@@ -177,8 +288,17 @@ class TaskCard extends StatelessWidget {
         task: task,
         scheduledDate: scheduledDate,
         onSave: onValueSaved,
+        draftNamespace: _namespace,
         compact: true,
         showDayOffset: expanded,
+      );
+    } else if (isBoolean && earlyCompletion) {
+      control = TaskAnswerButton(
+        yes: task.task.successValue,
+        selected: false,
+        successful: true,
+        palette: palette,
+        onPressed: () => onBooleanValueChanged(task.task.successValue),
       );
     } else if (isBoolean) {
       control = Row(
@@ -223,110 +343,37 @@ class TaskCard extends StatelessWidget {
 
     return TaskChecklistRow(
       title: title,
-      avatar: avatar,
+      avatar:
+          _private
+              ? const Icon(
+                Icons.lock_outline,
+                size: 17,
+                semanticLabel: 'Privat',
+              )
+              : avatar,
       control: control,
       veryCompact: veryCompact,
       projectColor: projectColor,
       minInlineWidth:
-          isValue && avatar != null
-              ? 395
-              : isValue || isBoolean || resolvedWithoutInput
+          controlOverride == null &&
+                  (isValue || isBoolean || resolvedWithoutInput)
               ? 345
               : 0,
-      details:
-          expanded
-              ? [
-                Divider(color: palette.line, height: 16),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 0, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          Text(
-                            task.project?.name ?? 'Ohne Projekt',
-                            style: TextStyle(color: palette.text, fontSize: 12),
-                          ),
-                          Text(
-                            task.task.recurrence == 'daily'
-                                ? 'Täglich'
-                                : task.task.recurrence == 'none'
-                                ? 'Einmalig'
-                                : task.task.recurrence,
-                            style: TextStyle(
-                              color: palette.muted,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (task.task.beschreibung.trim().isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        TaskDescriptionText(
-                          task.task.beschreibung,
-                          style: TextStyle(color: palette.text, fontSize: 13),
-                        ),
-                      ],
-                      if (isBoolean) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          'Erfolgreiche Antwort: ${task.task.successValue ? 'Ja' : 'Nein'}',
-                          style: TextStyle(color: palette.muted, fontSize: 12),
-                        ),
-                      ],
-                      if (task.entry?.status == TaskEntryStatus.noEntry)
-                        Text(
-                          'Kein Eintrag',
-                          style: TextStyle(color: palette.muted),
-                        ),
-                      if (task.cardMetrics.isNotEmpty ||
-                          task.cardMetric != null) ...[
-                        const SizedBox(height: 10),
-                        for (final metric
-                            in task.cardMetrics.isNotEmpty
-                                ? task.cardMetrics
-                                : [task.cardMetric!])
-                          CardMetricChip(metric: metric),
-                      ],
-                      if (task.linkedValueBundle != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            'Teil von ${task.linkedValueBundle!.version.name}',
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      TextButton.icon(
-                        onPressed: onEditNote,
-                        icon: const Icon(Icons.notes_outlined, size: 18),
-                        label: Text(
-                          task.note.isEmpty
-                              ? 'Notiz hinzufügen'
-                              : 'Notiz bearbeiten',
-                        ),
-                      ),
-                      if (task.note.isNotEmpty)
-                        Text(task.note, style: TextStyle(color: palette.muted)),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        runSpacing: 4,
-                        children: [
-                          TextButton(
-                            onPressed: onOpenDetails,
-                            child: const Text('Details & Auswertung ›'),
-                          ),
-                          _optionsMenu(context),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ]
-              : const [],
+      details: [
+        if (expanded && sharedOwner == null)
+          for (final goal in task.goals)
+            GoalProgressLine(
+              progress: goal,
+              unit: GoalProgress.unit(task.task),
+            ),
+        if (expanded)
+          _TaskCardDetails(
+            card: this,
+            week: week,
+            selectedDate: selectedDate,
+            workState: workState,
+          ),
+      ],
     );
   }
 
@@ -338,17 +385,19 @@ class TaskCard extends StatelessWidget {
         case _TaskAction.details:
           onOpenDetails();
         case _TaskAction.note:
-          onEditNote();
+          onEditNote?.call();
         case _TaskAction.edit:
-          onEdit();
+          onEdit?.call();
         case _TaskAction.cardMetric:
-          onConfigureCardMetric();
+          onConfigureCardMetric?.call();
         case _TaskAction.bundle:
           onCreateBundle?.call();
         case _TaskAction.bundleDetails:
           onOpenLinkedBundleDetails?.call();
         case _TaskAction.pause:
           onPause?.call();
+        case _TaskAction.privacy:
+          onPrivacy?.call();
         case _TaskAction.share:
           await SharingScope.share(
             context,
@@ -356,6 +405,7 @@ class TaskCard extends StatelessWidget {
             id: task.task.id,
             title: task.task.name,
             summary: switch (task.task.recurrence) {
+              HabitRecurrence.chooseNext => 'Beim Abhaken wählen',
               HabitRecurrence.none => 'Ohne Wiederholung',
               HabitRecurrence.daily => 'Täglich',
               HabitRecurrence.weeklyFixedDays => 'An ausgewählten Wochentagen',
@@ -376,18 +426,21 @@ class TaskCard extends StatelessWidget {
             day: scheduledDate,
           );
         case _TaskAction.delete:
-          onDelete();
+          onDelete?.call();
       }
     },
     itemBuilder:
         (_) => [
-          const PopupMenuItem(
-            value: _TaskAction.note,
-            child: Text('Notiz bearbeiten'),
-          ),
-          const PopupMenuItem(
+          if (onEditNote != null)
+            const PopupMenuItem(
+              value: _TaskAction.note,
+              child: Text('Notiz bearbeiten'),
+            ),
+          PopupMenuItem(
             value: _TaskAction.details,
-            child: Text('Details & Auswertung'),
+            child: Text(
+              sharedOwner == null ? 'Details & Auswertung' : 'Details öffnen',
+            ),
           ),
           if (onCreateBundle != null)
             const PopupMenuItem(
@@ -399,55 +452,55 @@ class TaskCard extends StatelessWidget {
               value: _TaskAction.bundleDetails,
               child: Text('Bündel-Auswertung'),
             ),
-          const PopupMenuItem(
-            value: _TaskAction.cardMetric,
-            child: Text('Kartenanzeige'),
-          ),
+          if (onConfigureCardMetric != null)
+            const PopupMenuItem(
+              value: _TaskAction.cardMetric,
+              child: Text('Kartenanzeige'),
+            ),
           if (onPause != null)
             const PopupMenuItem(
               value: _TaskAction.pause,
               child: Text('Planung pausieren'),
             ),
-          const PopupMenuItem(
-            value: _TaskAction.edit,
-            child: Text('Bearbeiten'),
-          ),
-          if (SharingScope.maybeOf(context) != null)
+          if (onPrivacy != null && sharedOwner == null)
+            PopupMenuItem(
+              value: _TaskAction.privacy,
+              child: Text(_private ? 'Privat aufheben' : 'Privat machen'),
+            ),
+          if (onEdit != null)
+            const PopupMenuItem(
+              value: _TaskAction.edit,
+              child: Text('Bearbeiten'),
+            ),
+          if (!_private &&
+              sharedOwner == null &&
+              SharingScope.maybeOf(context) != null)
             const PopupMenuItem(
               value: _TaskAction.share,
               child: Text('Teilen'),
             ),
-          if (PersonalReminders.available &&
+          if (sharedOwner == null &&
+              PersonalReminders.available &&
               task.entry != null &&
+              !recentInterruptions.any(
+                (item) =>
+                    item.reason == 'timeOff' &&
+                    item.fromDay == dayKey(task.entry!.scheduledDate),
+              ) &&
               !task.isAnswered)
             const PopupMenuItem(
               value: _TaskAction.reminder,
               child: Text('Persönliche Erinnerung'),
             ),
-          const PopupMenuItem(
-            value: _TaskAction.delete,
-            child: Text('In Papierkorb'),
-          ),
-        ],
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Optionen',
-            style: TextStyle(
-              color: MinimalChecklistColors.of(context).accent,
-              fontWeight: FontWeight.w600,
+          if (onDelete != null)
+            const PopupMenuItem(
+              value: _TaskAction.delete,
+              child: Text('In Papierkorb'),
             ),
-          ),
-          const SizedBox(width: 4),
-          Icon(
-            Icons.more_horiz,
-            color: MinimalChecklistColors.of(context).accent,
-          ),
         ],
-      ),
+    icon: Icon(
+      Icons.more_horiz,
+      color: MinimalChecklistColors.of(context).muted,
     ),
   );
 }
@@ -507,6 +560,7 @@ class TaskAnswerButton extends StatelessWidget {
 class _HistoryMarkers extends StatelessWidget {
   const _HistoryMarkers({
     required this.selectedDate,
+    required this.sharedHistory,
     required this.entries,
     required this.interruptions,
     required this.task,
@@ -514,6 +568,7 @@ class _HistoryMarkers extends StatelessWidget {
   });
 
   final DateTime selectedDate;
+  final Map<String, String>? sharedHistory;
   final List<TaskEntry> entries;
   final List<TaskPlanningInterruption> interruptions;
   final TaskForDate task;
@@ -546,6 +601,9 @@ class _HistoryMarkers extends StatelessWidget {
 
   Widget _marker(DateTime day, Map<DateTime, TaskEntry> byDay, bool last) {
     final key = dayKey(day);
+    final timeOff = interruptions.any(
+      (item) => item.reason == 'timeOff' && item.fromDay == key,
+    );
     final interrupted = interruptions.any(
       (item) =>
           item.fromDay.compareTo(key) <= 0 &&
@@ -562,9 +620,18 @@ class _HistoryMarkers extends StatelessWidget {
                 task.task.valueCommitment == TaskValueCommitment.pureTracking));
     final status =
         byDay[day]?.status ??
-        (visibleUnrecorded ? TaskEntryStatus.pending : null);
-    final planned = status != null;
+        (sharedHistory != null
+            ? sharedHistory![key]
+            : visibleUnrecorded
+            ? TaskEntryStatus.pending
+            : null);
+    final planned = status != null || timeOff;
     final (icon, background, label) = switch (status) {
+      _ when timeOff => (
+        Icons.pause,
+        palette.missing,
+        'Auszeit · ohne Wertung',
+      ),
       TaskEntryStatus.success => (Icons.check, palette.success, 'Erfolg'),
       TaskEntryStatus.failure => (Icons.close, palette.failure, 'Misserfolg'),
       TaskEntryStatus.recorded => (
@@ -578,6 +645,11 @@ class _HistoryMarkers extends StatelessWidget {
         'Kein Eintrag',
       ),
       TaskEntryStatus.pending => (Icons.circle, palette.missing, 'Offen'),
+      _ when sharedHistory != null => (
+        Icons.more_horiz,
+        Colors.transparent,
+        'Keine Angabe',
+      ),
       _ => (Icons.remove, Colors.transparent, 'Nicht vorgesehen'),
     };
     final dateLabel = '${day.day}.${day.month}.${day.year}';
@@ -599,12 +671,13 @@ class _HistoryMarkers extends StatelessWidget {
             child: Icon(
               icon,
               size:
-                  status == TaskEntryStatus.pending ||
-                          status == TaskEntryStatus.noEntry
+                  !timeOff &&
+                          (status == TaskEntryStatus.pending ||
+                              status == TaskEntryStatus.noEntry)
                       ? 3
                       : 9,
               color:
-                  status == TaskEntryStatus.recorded
+                  !timeOff && status == TaskEntryStatus.recorded
                       ? Colors.white
                       : palette.text,
             ),
@@ -648,6 +721,7 @@ class _DashedMarkerBorder extends CustomPainter {
 }
 
 enum _TaskAction {
+  privacy,
   details,
   note,
   edit,

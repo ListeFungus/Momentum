@@ -11,6 +11,8 @@ import 'package:momentum/core/firebase/momentum_firebase.dart'
 import 'package:momentum/core/firebase/spark.dart';
 import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
+import 'package:momentum/features/projekte/data/project_goal_repository.dart';
+import 'package:momentum/features/projekte/data/project_goals.dart';
 import 'spark_smoke.dart' show token;
 
 Future<List<Json>> changes(AccountChangeJournal journal) async => [
@@ -110,24 +112,44 @@ void main() {
         'create': true,
         'removeOwn': false,
       };
-      await a.invite({
+      final invitation = {
         'recipient': b.uid,
         'kind': 'project',
         'objectId': 'house',
         'invitationId': 'house',
+        'newOnly': true,
         'history': false,
         'rights': rights,
-      });
+      };
+      await a.invite(invitation);
+      Future<void> checkDuplicate() => expectLater(
+        a.invite({...invitation, 'invitationId': 'second'}),
+        throwsA(
+          isA<SparkException>().having((e) => e.code, 'code', 'already-exists'),
+        ),
+      );
+      await checkDuplicate();
       final grant = '${a.uid}~${b.uid}~project~house';
       await b.changeGrant({
         'action': 'accept',
         'invitationId': grant,
         'offerVersion': 1,
       });
+      await checkDuplicate();
+      final sent =
+          (await a.sharing({'action': 'listGrants'}))['results'].single;
+      final received =
+          (await b.sharing({'action': 'listGrants'}))['results'].single;
+      expect(sent['recipientName'], 'l');
+      expect(received['senderHandle'], a.uid);
+      expect(received.containsKey('sources'), isFalse);
       Future<Json> day(String d) async =>
           (await b.feed({'action': 'day', 'day': d}))['results'].single;
       final card = await day('2026-12-24');
       expect(card['taskType'], 'habit');
+      expect(card['task']['recurrence'], 'daily');
+      expect(card['record']['id'], card['entry']);
+      expect(card['historyStatuses'], {'2026-12-24': 'pending'});
       final offline = local('offline');
       final input = {
         'operation': 'offline',
@@ -162,7 +184,12 @@ void main() {
       clock = tomorrow;
       await repo.ensureTaskInstancesUpToDate(date: clock);
       await sync(a, owner);
-      expect((await day('2026-12-25'))['status'], 'pending');
+      final nextDay = await day('2026-12-25');
+      expect(nextDay['status'], 'pending');
+      expect(nextDay['historyStatuses'], {
+        '2026-12-24': 'success',
+        '2026-12-25': 'pending',
+      });
       expect((await day('2026-12-24'))['status'], 'success');
       await repo.setTaskCompleted(
         taskId: card['taskId'],
@@ -271,12 +298,156 @@ void main() {
           await sync(b, source);
         }
       }
+      await sync(a, owner);
+      final sharedTasks =
+          (await b.project({'grantId': grant}))['tasks'] as List;
+      final ownerTasks = (await owner.select(owner.aufgaben).get()).where(
+        (t) => t.projectId == 'house',
+      );
+      expect(ownerTasks, hasLength(6));
+      expect(
+        sharedTasks.map((task) => task['name']),
+        unorderedEquals(ownerTasks.map((task) => task.name)),
+      );
+      await a.changeGrant({
+        'action': 'access',
+        'grantId': grant,
+        'grantVersion': 2,
+        'history': false,
+        'rights': {for (final key in rights.keys) key: false},
+      });
+      expect((await b.project({'grantId': grant}))['canCreate'], isFalse);
+      final denied = throwsA(
+        isA<SparkException>().having(
+          (e) => e.code,
+          'code',
+          'permission-denied',
+        ),
+      );
+      await expectLater(
+        b.sharing({
+          'action': 'createProjectContent',
+          'grantId': grant,
+          'operation': 'forbidden',
+          'grantVersion': 3,
+          'changes': [],
+        }),
+        denied,
+      );
+      await expectLater(
+        b.transfer({
+          'action': 'preview',
+          'task': sourceId,
+          'kind': 'task',
+          'project': 'house',
+          'targetOwner': a.uid,
+          'destinationGrant': grant,
+          'id': 'no-access',
+          'mode': 'transfer',
+          'history': false,
+        }),
+        denied,
+      );
+      final goals = ProjectGoalRepository(owner, now: () => clock);
+      await goals.save(
+        'house',
+        const ProjectGoalPlan(
+          goals: [
+            ProjectGoal(
+              id: 'distance',
+              title: 'Zehn Kilometer',
+              kind: ProjectGoalKind.measure,
+              unit: 'km',
+              target: 10,
+              measure: GoalMeasure.sum,
+            ),
+          ],
+        ),
+        revision: 0,
+      );
+      await goals.record(
+        'house',
+        'distance',
+        revision: 1,
+        date: today,
+        amount: 6.5,
+      );
+      await goals.record(
+        'house',
+        'distance',
+        revision: 2,
+        date: tomorrow,
+        amount: 4,
+      );
+      await sync(a, owner);
+      final cursor = (await (await owner.accountJournal()).position())
+          .read<int>('cursor');
+      final projection = (await goals.load('house')).sharedProjection();
+      await a.publishProjectGoals({
+        'project': 'house',
+        'cursor': cursor,
+        ...projection,
+      });
+      final shared = await b.project({'grantId': grant});
+      expect(shared['goals'], projection['result']);
+      expect(shared['goals'], contains('10,5 km'));
+      expect(shared['goals'], isNot(contains('distance')));
+      expect(shared.containsKey('goalReadings'), isFalse);
+      final historyPath = 'spark/${a.uid}/archives/goals_house';
+      await expectLater(b.db.get(historyPath), denied);
+      await a.changeGrant({
+        'action': 'access',
+        'grantId': grant,
+        'grantVersion': 3,
+        'rights': rights,
+        'history': true,
+      });
+      expect(
+        (await b.project({'grantId': grant}))['goalReadings'],
+        projection['history'],
+      );
+      await expectLater(
+        b.db.commit([
+          b.db.put(historyPath, {'project': 'house'}),
+        ]),
+        denied,
+      );
+      await goals.setClosed('house', revision: 3, closed: true);
+      await sync(a, owner);
+      final next = (await (await owner.accountJournal()).position()).read<int>(
+        'cursor',
+      );
+      await expectLater(
+        a.publishProjectGoals({
+          'project': 'house',
+          'cursor': cursor,
+          ...projection,
+        }),
+        throwsA(isA<SparkException>().having((e) => e.code, 'code', 'aborted')),
+      );
+      await a.publishProjectGoals({
+        'project': 'house',
+        'cursor': next,
+        ...(await goals.load('house')).sharedProjection(),
+      });
+      expect(
+        (await b.project({'grantId': grant}))['goals'],
+        contains('closedOn'),
+      );
       await b.changeGrant({
         'action': 'leave',
         'grantId': grant,
-        'grantVersion': 2,
+        'grantVersion': 4,
       });
+      await expectLater(b.db.get(historyPath), denied);
+      await expectLater(b.project({'grantId': grant}), denied);
       await sync(a2, second);
+      final other = await ProjectGoalRepository(
+        second,
+        now: () => clock,
+      ).load('house');
+      expect(other.result.closed, isTrue);
+      expect(other.data.readings, hasLength(2));
       expect(await second.select(second.aufgaben).get(), hasLength(6));
     },
     timeout: const Timeout(Duration(minutes: 6)),

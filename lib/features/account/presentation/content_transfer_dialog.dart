@@ -12,6 +12,7 @@ class ContentTransferDialog extends StatefulWidget {
     required this.project,
     required this.projectName,
     this.grant,
+    this.initialTaskId,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class ContentTransferDialog extends StatefulWidget {
   final String project;
   final String projectName;
   final String? grant;
+  final String? initialTaskId;
 
   @override
   State<ContentTransferDialog> createState() => _ContentTransferDialogState();
@@ -38,6 +40,11 @@ class _ContentTransferDialogState extends State<ContentTransferDialog> {
 
   Future<List<({String id, String label, String kind})>> _load() async {
     final db = widget.scope.sync.database;
+    final hidden =
+        (await (db.select(db.projects)
+              ..where((p) => p.isPrivate.equals(true))).get())
+            .map((p) => p.id)
+            .toSet();
     final values =
         await (db.select(db.aufgaben)
           ..where((task) => task.trashedAt.isNull())).get();
@@ -51,12 +58,19 @@ class _ContentTransferDialogState extends State<ContentTransferDialog> {
     final names = {
       for (final version in versions) version.bundleId: version.name,
     };
-    return [
+    final choices = [
       for (final task in values)
-        if (task.projectId != widget.project)
+        if (!task.isPrivate &&
+            !hidden.contains(task.projectId) &&
+            task.projectId != widget.project &&
+            (widget.initialTaskId == null || widget.initialTaskId == task.id))
           (id: task.id, label: task.name, kind: 'task'),
       for (final bundle in bundles)
-        if (bundle.projectId != widget.project && names.containsKey(bundle.id))
+        if (widget.initialTaskId == null &&
+            !bundle.isPrivate &&
+            !hidden.contains(bundle.projectId) &&
+            bundle.projectId != widget.project &&
+            names.containsKey(bundle.id))
           (
             id: bundle.id,
             label: '${names[bundle.id]} (Bündel)',
@@ -66,6 +80,10 @@ class _ContentTransferDialogState extends State<ContentTransferDialog> {
       (first, second) =>
           first.label.toLowerCase().compareTo(second.label.toLowerCase()),
     );
+    if (widget.initialTaskId != null && choices.isNotEmpty && mounted) {
+      setState(() => _choice = choices.single);
+    }
+    return choices;
   }
 
   void _edit(VoidCallback action) => setState(() {
@@ -204,12 +222,16 @@ class _ContentTransferDialogState extends State<ContentTransferDialog> {
               onSelected: _busy ? null : (_) => _edit(() => _copy = true),
             ),
             ChoiceChip(
-              label: const Text('Übertragen'),
+              label: const Text('Verschieben'),
               selected: !_copy,
               onSelected: _busy ? null : (_) => _edit(() => _copy = false),
             ),
           ],
         ),
+        if (!_copy && widget.owner != widget.scope.sync.uid)
+          const Text(
+            'Nach Bestätigung gehört der Inhalt dem Projekteigentümer. Bis dahin bleibt dein Original erhalten.',
+          ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Bisherigen Verlauf mitnehmen'),

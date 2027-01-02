@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:momentum/core/firebase/momentum_firebase.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/account/presentation/shared_access_screen.dart';
+import 'package:momentum/features/account/presentation/sharing_directory.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:uuid/uuid.dart';
 
 enum PeopleView {
@@ -112,6 +114,9 @@ class _PeopleScreenState extends State<PeopleScreen> {
     _match = _map(result['profile']);
     if (_match == null) {
       _message = 'Keine Person mit diesem Benutzernamen gefunden.';
+    } else if (_match!['uid'] == widget.accountUid) {
+      _match = null;
+      _message = 'Wähle eine andere Person.';
     }
   });
 
@@ -238,7 +243,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
             onPressed:
                 () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const SharedAccessScreen(),
+                    builder:
+                        (_) => const SharedAccessScreen(showInvitations: true),
                   ),
                 ),
             child: const Text('Einladungen zu gemeinsamen Inhalten'),
@@ -258,10 +264,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     if (_profile case final profile?)
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: _ProfileAvatar(
-          profile: profile,
-          accountUid: widget.accountUid,
-        ),
+        leading: ProfileAvatar(profile: profile, accountUid: widget.accountUid),
         title: Text(profile['name'] as String),
         subtitle: Text('@${profile['handle']}'),
       ),
@@ -307,6 +310,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
       textInputAction: TextInputAction.search,
       decoration: const InputDecoration(labelText: 'Vollständiger @Name'),
       onSubmitted: (_) => _find(),
+      onChanged: (_) {
+        if (_match != null || _message != null) {
+          setState(() {
+            _match = null;
+            _message = null;
+          });
+        }
+      },
     ),
     const SizedBox(height: 8),
     OutlinedButton(
@@ -315,7 +326,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     ),
     if (_match case final profile?)
       ListTile(
-        leading: _ProfileAvatar(
+        leading: ProfileAvatar(
           profile: profile,
           lookupHandle: _searchedHandle,
           accountUid: widget.accountUid,
@@ -323,7 +334,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
         title: Text(profile['name'] as String),
         subtitle: Text('@${profile['handle']}'),
       ),
-    if (_match case final profile?)
+    if (_match case final profile?
+        when !_connections.any(
+          (r) =>
+              r['uid'] == profile['uid'] &&
+              {'pending', 'accepted'}.contains(r['state']),
+        ))
       FilledButton(
         onPressed:
             _busy || _profile == null
@@ -342,6 +358,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
                   });
                 },
         child: const Text('Kontaktanfrage senden'),
+      )
+    else if (_match case final profile?)
+      Text(
+        _connections.any(
+              (r) => r['uid'] == profile['uid'] && r['state'] == 'accepted',
+            )
+            ? 'Ihr seid bereits verbunden.'
+            : 'Es gibt bereits eine offene Kontaktanfrage.',
       ),
     if (_profile == null && !_busy)
       const Text('Lege dein Profil an, um Kontaktanfragen zu senden.'),
@@ -370,14 +394,28 @@ class _PeopleScreenState extends State<PeopleScreen> {
               }.contains(state);
         }).toList();
     return [
-      if (records.isEmpty && !_busy)
+      if (widget.view == PeopleView.connections)
+        Padding(
+          padding: const EdgeInsets.only(top: 24, bottom: 8),
+          child: Text(
+            'Deine Connections',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+      if (!records.any((r) => r['state'] != 'blocked') && !_busy)
         Text(
           widget.view == PeopleView.connections
               ? 'Du hast hier noch keine Verbindungen.'
               : 'Hier erscheinen deine Einladungen.',
         ),
-      for (final record in records)
+      for (final record in records.where((r) => r['state'] != 'blocked'))
         _connectionTile(record, names[record['state']]!),
+      if (records.any((r) => r['state'] == 'blocked')) ...[
+        const SizedBox(height: 24),
+        Text('Blockiert', style: Theme.of(context).textTheme.titleMedium),
+        for (final record in records.where((r) => r['state'] == 'blocked'))
+          _connectionTile(record, names['blocked']!),
+      ],
       if (_nextPage != null)
         TextButton(
           onPressed:
@@ -403,6 +441,49 @@ class _PeopleScreenState extends State<PeopleScreen> {
       'blocked' => const {'unblock': 'Blockierung aufheben'},
       _ => const <String, String>{},
     };
+    if (state == 'accepted' && widget.view == PeopleView.connections) {
+      final person =
+          profile == null
+              ? SharePerson(uid, 'Name nicht verfügbar')
+              : SharePerson.fromProfile(profile);
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading:
+            profile == null
+                ? null
+                : ProfileAvatar(
+                  profile: profile,
+                  accountUid: widget.accountUid,
+                ),
+        title: Text(person.name),
+        subtitle: Text(
+          [
+            if (person.handle != null) '@${person.handle}',
+            'Gemeinsame Inhalte',
+          ].join('\n'),
+        ),
+        onTap:
+            _busy
+                ? null
+                : () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SharedAccessScreen(person: person),
+                    ),
+                  );
+                },
+        trailing: PopupMenuButton<String>(
+          enabled: !_busy,
+          tooltip: 'Verbindung mit ${person.name} verwalten',
+          onSelected: (action) => _confirm(action, uid),
+          itemBuilder:
+              (_) => [
+                for (final action in actions.entries)
+                  PopupMenuItem(value: action.key, child: Text(action.value)),
+              ],
+        ),
+      );
+    }
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -411,7 +492,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
             leading:
                 profile == null
                     ? null
-                    : _ProfileAvatar(
+                    : ProfileAvatar(
                       profile: profile,
                       accountUid: widget.accountUid,
                     ),
@@ -458,7 +539,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
   Future<Map<String, dynamic>> _request(
     String action, [
     Map<String, dynamic> fields = const {},
-  ]) => _call(widget.accountUid, action, fields);
+  ]) {
+    final scope = context.getInheritedWidgetOfExactType<SharingScope>();
+    if (scope == null) return _call(widget.accountUid, action, fields);
+    if (scope.sync.uid != widget.accountUid) {
+      throw StateError('Account changed.');
+    }
+    return scope.people(action, fields);
+  }
 }
 
 Map<String, dynamic>? _map(Object? value) =>
@@ -477,8 +565,9 @@ Future<Map<String, dynamic>> _call(
   }, timeout: const Duration(seconds: 12));
 }
 
-class _ProfileAvatar extends StatefulWidget {
-  const _ProfileAvatar({
+class ProfileAvatar extends StatefulWidget {
+  const ProfileAvatar({
+    super.key,
     required this.profile,
     required this.accountUid,
     this.lookupHandle,
@@ -489,14 +578,14 @@ class _ProfileAvatar extends StatefulWidget {
   final String accountUid;
 
   @override
-  State<_ProfileAvatar> createState() => _ProfileAvatarState();
+  State<ProfileAvatar> createState() => _ProfileAvatarState();
 }
 
-class _ProfileAvatarState extends State<_ProfileAvatar> {
+class _ProfileAvatarState extends State<ProfileAvatar> {
   late Future<Uint8List?> _image = _loadAvatar();
 
   @override
-  void didUpdateWidget(covariant _ProfileAvatar oldWidget) {
+  void didUpdateWidget(covariant ProfileAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.profile['uid'] != oldWidget.profile['uid'] ||
         widget.profile['avatarVersion'] != oldWidget.profile['avatarVersion']) {
@@ -527,6 +616,7 @@ class _ProfileAvatarState extends State<_ProfileAvatar> {
         name
             .trim()
             .split(RegExp(r'\s+'))
+            .where((word) => word.isNotEmpty)
             .take(2)
             .map((word) => word.characters.first.toUpperCase())
             .join();
@@ -540,7 +630,7 @@ class _ProfileAvatarState extends State<_ProfileAvatar> {
         return CircleAvatar(
           foregroundImage: bytes == null ? null : MemoryImage(bytes),
           onForegroundImageError: bytes == null ? null : (_, __) {},
-          child: Text(initials),
+          child: ExcludeSemantics(child: FittedBox(child: Text(initials))),
         );
       },
     );

@@ -35,6 +35,8 @@ void main() {
       final raw = sqlite3.open(file.path);
       raw.execute('DROP TABLE calendar_settings');
       raw.execute('DROP TABLE task_type_changes');
+      raw.execute('DROP TABLE project_goal_readings');
+      raw.execute('DROP TABLE project_goal_plans');
       raw.execute('DROP TABLE task_display_group_members');
       raw.execute('DROP TABLE task_display_groups');
       for (final table in [
@@ -142,9 +144,12 @@ void main() {
           jsonDecode(envelope['payload'] as String) as Map<String, dynamic>;
       content['schemaVersion'] = 23;
       final tables = content['tables'] as Map<String, dynamic>;
+      tables.remove('feature_records');
       tables.remove('calendar_settings');
       tables.remove('task_type_changes');
       tables.remove('task_display_groups');
+      tables.remove('project_goal_readings');
+      tables.remove('project_goal_plans');
       tables.remove('task_display_group_members');
       for (final name in [
         'aufgaben',

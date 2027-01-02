@@ -5,11 +5,14 @@ import 'package:momentum/features/account/presentation/shared_access_screen.dart
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 import 'package:momentum/features/calendar/presentation/calendar_screen.dart';
 import 'package:momentum/core/settings/options_screen.dart';
+import 'package:momentum/core/privacy/privacy_link.dart';
 import 'package:momentum/core/backup/backup_service.dart';
 import 'package:momentum/core/backup/backup_screen.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgabe_hinzufuegen_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgaben_screen.dart';
+import 'package:momentum/features/aufgaben/presentation/quick_creation.dart';
+import 'package:momentum/features/aufgaben/presentation/tracking_dashboard_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/completed_one_time_tasks_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/one_time_task_collection_analytics_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_lifecycle_screen.dart';
@@ -18,7 +21,13 @@ import 'package:momentum/features/projekte/data/project_repository.dart';
 import 'package:momentum/features/projekte/presentation/project_create_screen.dart';
 import 'package:momentum/features/projekte/presentation/projects_screen.dart';
 
-enum _TaskLibraryAction { completed, analytics, pausedAndTrash }
+enum _TaskLibraryAction {
+  completed,
+  analytics,
+  pausedAndTrash,
+  templates,
+  compare,
+}
 
 class Hauptseite extends StatefulWidget {
   const Hauptseite({
@@ -52,6 +61,7 @@ class _HauptseiteState extends State<Hauptseite> {
   }
 
   int _selectedIndex = 0;
+  TaskView _taskView = TaskView.today;
   final Set<int> _visitedPages = {0};
   bool _backupOpen = false;
   int _taskViewSession = 0;
@@ -88,6 +98,19 @@ class _HauptseiteState extends State<Hauptseite> {
 
   void _openTaskCreateScreen() async {
     if (!await _drafts.confirm(context) || !mounted) return;
+    final habit = _taskView == TaskView.habits;
+    if (habit) {
+      final templates = await chooseHabitCreation(context);
+      if (!mounted || templates == null) return;
+      if (templates) {
+        await showStarters(
+          context,
+          widget.aufgabenRepository,
+          habitsOnly: true,
+        );
+        return;
+      }
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder:
@@ -95,6 +118,7 @@ class _HauptseiteState extends State<Hauptseite> {
               aufgabenRepository: widget.aufgabenRepository,
               projectRepository: widget.projectRepository,
               creationMode: TaskCreationMode.advanced,
+              initialHabit: habit,
             ),
       ),
     );
@@ -102,11 +126,42 @@ class _HauptseiteState extends State<Hauptseite> {
 
   void _openProjectCreateScreen() async {
     if (!await _drafts.confirm(context) || !mounted) return;
+    final category = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder:
+          (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.folder_outlined),
+                  title: const Text('Kategorie erstellen'),
+                  subtitle: const Text(
+                    'Ein Bereich für Aufgaben, Habits und Projekte',
+                  ),
+                  onTap: () => Navigator.pop(ctx, true),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  title: const Text('Projekt erstellen'),
+                  subtitle: const Text(
+                    'Ein Vorhaben mit optionalen Zielen und Abschluss',
+                  ),
+                  onTap: () => Navigator.pop(ctx, false),
+                ),
+              ],
+            ),
+          ),
+    );
+    if (category == null || !mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder:
-            (context) =>
-                ProjectCreateScreen(repository: widget.projectRepository),
+            (context) => ProjectCreateScreen(
+              repository: widget.projectRepository,
+              category: category,
+            ),
       ),
     );
   }
@@ -114,6 +169,10 @@ class _HauptseiteState extends State<Hauptseite> {
   Future<void> _openTaskLibrary(_TaskLibraryAction action) async {
     if (!await _drafts.confirm(context) || !mounted) return;
     final page = switch (action) {
+      _TaskLibraryAction.templates => null,
+      _TaskLibraryAction.compare => TrackingDashboardScreen(
+        repository: widget.aufgabenRepository,
+      ),
       _TaskLibraryAction.completed => CompletedOneTimeTasksScreen(
         repository: widget.aufgabenRepository,
         projectRepository: widget.projectRepository,
@@ -126,7 +185,11 @@ class _HauptseiteState extends State<Hauptseite> {
         projectRepository: widget.projectRepository,
       ),
     };
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    if (page == null) {
+      await showStarters(context, widget.aufgabenRepository);
+    } else {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    }
   }
 
   @override
@@ -139,6 +202,8 @@ class _HauptseiteState extends State<Hauptseite> {
     final pages = [
       AufgabenScreen(
         displaySession: _taskViewSession,
+        onViewChanged: (view) => setState(() => _taskView = view),
+        onCalendar: () => _selectPage(1),
         aufgabenRepository: widget.aufgabenRepository,
         projectRepository: widget.projectRepository,
       ),
@@ -183,9 +248,20 @@ class _HauptseiteState extends State<Hauptseite> {
                 'Aufgaben',
               0 => 'Aufgaben und Habits',
               1 => 'Kalender',
-              _ => 'Projekte',
+              _ => 'Kategorien & Projekte',
             }),
             actions: [
+              if (_selectedIndex == 0 && _taskView == TaskView.today)
+                IconButton(
+                  tooltip: 'Schnellaufgabe',
+                  onPressed: () async {
+                    if (!await _drafts.confirm(context) || !context.mounted) {
+                      return;
+                    }
+                    await showQuickTask(context, widget.aufgabenRepository);
+                  },
+                  icon: const Icon(Icons.bolt_outlined),
+                ),
               if (compactTaskCreate)
                 IconButton(
                   tooltip: 'Aufgabe oder Habit hinzufügen',
@@ -199,6 +275,14 @@ class _HauptseiteState extends State<Hauptseite> {
                   onSelected: _openTaskLibrary,
                   itemBuilder:
                       (_) => const [
+                        PopupMenuItem(
+                          value: _TaskLibraryAction.templates,
+                          child: Text('Vorlagen'),
+                        ),
+                        PopupMenuItem(
+                          value: _TaskLibraryAction.compare,
+                          child: Text('Messwerte vergleichen'),
+                        ),
                         PopupMenuItem(
                           value: _TaskLibraryAction.completed,
                           child: Text('Abgeschlossene Aufgaben'),
@@ -311,7 +395,11 @@ class _HauptseiteState extends State<Hauptseite> {
                       Navigator.pop(context);
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const OptionsScreen(),
+                          builder:
+                              (_) => OptionsScreen(
+                                preferences:
+                                    widget.aufgabenRepository.preferences,
+                              ),
                         ),
                       );
                     },
@@ -323,6 +411,7 @@ class _HauptseiteState extends State<Hauptseite> {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _openBackup,
                   ),
+                  const PrivacyLink(inMenu: true),
                 ],
               ),
             ),
@@ -342,7 +431,7 @@ class _HauptseiteState extends State<Hauptseite> {
                     heroTag: 'main-create-$_selectedIndex',
                     tooltip:
                         isProjectPage
-                            ? 'Projekt hinzufügen'
+                            ? 'Kategorie oder Projekt hinzufügen'
                             : 'Aufgabe oder Habit hinzufügen',
                     onPressed:
                         isProjectPage
@@ -353,7 +442,7 @@ class _HauptseiteState extends State<Hauptseite> {
                           ? Icons.create_new_folder_outlined
                           : Icons.add,
                     ),
-                    label: Text(isProjectPage ? 'Projekt' : 'Erstellen'),
+                    label: const Text('Erstellen'),
                   ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,

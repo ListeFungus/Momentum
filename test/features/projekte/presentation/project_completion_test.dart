@@ -207,8 +207,19 @@ void main() {
       );
       await tester.tap(find.byType(Checkbox));
       await tester.pumpAndSettle();
-      expect(find.text('Wann wurde es durchgeführt?'), findsOneWidget);
-      await tester.tap(find.text('Heute'));
+      expect(
+        find.text('Für welchen Tag soll die Antwort gespeichert werden?'),
+        findsOneWidget,
+      );
+      expect(find.text('Gestern'), findsOneWidget);
+      await tester.tap(find.textContaining('Durchgeführt am'));
+      await tester.pumpAndSettle();
+      final picker = find.byType(DatePickerDialog);
+      expect(tester.widget<DatePickerDialog>(picker).initialDate, yesterday);
+      expect(tester.widget<DatePickerDialog>(picker).lastDate, today);
+      Navigator.of(tester.element(picker)).pop(today);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Speichern'));
       await refresh(tester);
       final entries = await tester.runAsync(
         () => db.select(db.taskEntries).get(),

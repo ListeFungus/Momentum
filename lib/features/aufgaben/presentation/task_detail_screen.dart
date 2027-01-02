@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/habit_insights.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_description_text.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
@@ -71,6 +72,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             icon: const Icon(Icons.more_vert),
             onSelected: (action) {
               switch (action) {
+                case _TaskDetailAction.reminder:
+                  editTrackingInterval(
+                    context,
+                    widget.repository,
+                    widget.task.id,
+                  );
+                  return;
                 case _TaskDetailAction.plannedChanges:
                   _showPlannedChanges();
                   return;
@@ -95,8 +103,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               }
             },
             itemBuilder:
-                (_) => const [
-                  PopupMenuItem(
+                (_) => [
+                  if (widget.task.valueCommitment == 'pure_tracking')
+                    const PopupMenuItem(
+                      value: _TaskDetailAction.reminder,
+                      child: Text('Messung in der App erinnern'),
+                    ),
+                  const PopupMenuItem(
                     value: _TaskDetailAction.corrections,
                     child: Text('Einträge korrigieren'),
                   ),
@@ -165,20 +178,62 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     );
                   }
 
+                  Widget content({
+                    String? message,
+                    List<TaskAnalyticsMetricDisplay>? metrics,
+                    TaskGoalHistorySummary? history,
+                  }) {
+                    return _TaskValueDetailContent(
+                      task: widget.task,
+                      selectedPeriod: _selectedPeriod,
+                      summary: summary,
+                      goalMessage: message,
+                      goalMetrics: metrics,
+                      goalHistory: history,
+                      onPeriodChanged:
+                          (period) => setState(() => _selectedPeriod = period),
+                    );
+                  }
+
+                  if (isSupportedStatusGoalForTask(widget.task)) {
+                    return StreamBuilder<TaskGoalEvaluationSummary>(
+                      stream: widget.repository.watchTaskGoalEvaluationSummary(
+                        task: widget.task,
+                      ),
+                      builder: (context, goalSnapshot) {
+                        final goal = goalSnapshot.data;
+                        return StreamBuilder<TaskGoalHistorySummary>(
+                          stream: widget.repository.watchTaskGoalHistorySummary(
+                            task: widget.task,
+                          ),
+                          builder:
+                              (context, snapshot) => content(
+                                message: goal?.message,
+                                metrics:
+                                    goal == null
+                                        ? null
+                                        : TaskGoalEvaluationDisplay.fromSummary(
+                                          goal,
+                                        ).metrics,
+                                history: snapshot.data,
+                              ),
+                        );
+                      },
+                    );
+                  }
                   return StreamBuilder<TaskValueGoalEvaluationSummary>(
                     stream: widget.repository
                         .watchTaskValueGoalEvaluationSummary(task: widget.task),
                     builder: (context, goalSnapshot) {
-                      return _TaskValueDetailContent(
-                        task: widget.task,
-                        selectedPeriod: _selectedPeriod,
-                        summary: summary,
-                        goalSummary: goalSnapshot.data,
-                        onPeriodChanged: (period) {
-                          setState(() {
-                            _selectedPeriod = period;
-                          });
-                        },
+                      final goal = goalSnapshot.data;
+                      return content(
+                        message: goal?.message,
+                        metrics:
+                            goal == null
+                                ? null
+                                : TaskValueGoalEvaluationDisplay.fromSummary(
+                                  goal,
+                                ).metrics,
                       );
                     },
                   );
@@ -224,6 +279,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             ),
                             builder: (context, plannedChangeSnapshot) {
                               return _TaskDetailContent(
+                                repository: widget.repository,
                                 task: widget.task,
                                 selectedPeriod: _selectedPeriod,
                                 summary: summary,
@@ -308,7 +364,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 }
 
-enum _TaskDetailAction { corrections, plannedChanges, cardDisplay }
+enum _TaskDetailAction { corrections, plannedChanges, cardDisplay, reminder }
 
 bool _isOneTimeTask(Aufgabe task) {
   return task.taskType == TaskTypes.task &&
@@ -320,7 +376,9 @@ bool _isValueTask(Aufgabe task) {
 }
 
 class _TaskDetailContent extends StatelessWidget {
+  final AufgabenRepository repository;
   const _TaskDetailContent({
+    required this.repository,
     required this.task,
     required this.selectedPeriod,
     required this.summary,
@@ -388,6 +446,9 @@ class _TaskDetailContent extends StatelessWidget {
                 );
               }).toList(),
         ),
+        if (task.taskType == TaskTypes.habit &&
+            task.erfassungsmodus != TaskCaptureMode.value)
+          StreakCard(repository, task.id),
         if ((_hasGoal(task) || plannedGoalChange != null) &&
             goalSummary != null) ...[
           const SizedBox(height: 22),
@@ -443,14 +504,18 @@ class _TaskValueDetailContent extends StatelessWidget {
     required this.task,
     required this.selectedPeriod,
     required this.summary,
-    required this.goalSummary,
+    required this.goalMessage,
+    required this.goalMetrics,
+    required this.goalHistory,
     required this.onPeriodChanged,
   });
 
   final Aufgabe task;
   final TaskAnalyticsPeriod selectedPeriod;
   final TaskValueAnalyticsSummary summary;
-  final TaskValueGoalEvaluationSummary? goalSummary;
+  final String? goalMessage;
+  final List<TaskAnalyticsMetricDisplay>? goalMetrics;
+  final TaskGoalHistorySummary? goalHistory;
   final ValueChanged<TaskAnalyticsPeriod> onPeriodChanged;
 
   @override
@@ -509,16 +574,15 @@ class _TaskValueDetailContent extends StatelessWidget {
                 );
               }).toList(),
         ),
-        if (_hasGoal(task) && goalSummary != null) ...[
+        if (_hasGoal(task) && goalMetrics != null) ...[
           const SizedBox(height: 22),
-          _SectionTitle(title: 'Ziel', subtitle: goalSummary!.message),
+          _SectionTitle(title: 'Ziel', subtitle: goalMessage!),
           const SizedBox(height: 10),
-          _MetricGrid(
-            metrics:
-                TaskValueGoalEvaluationDisplay.fromSummary(
-                  goalSummary!,
-                ).metrics,
-          ),
+          _MetricGrid(metrics: goalMetrics!),
+          if (goalHistory != null) ...[
+            const SizedBox(height: 16),
+            _GoalHistorySection(summary: goalHistory!),
+          ],
         ],
         const SizedBox(height: 22),
         const _SectionTitle(

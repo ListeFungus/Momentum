@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'flexible_series.dart';
+import 'parallel_goals.dart';
+import '../../auszeiten/data/time_off.dart';
+import 'package:momentum/features/projekte/data/project_visibility.dart';
 import 'task_display_group_store.dart';
 import 'task_display_group_service.dart';
 import 'task_type_change_service.dart';
@@ -11,6 +16,7 @@ import 'package:momentum/features/aufgaben/data/daily_completion_summary.dart';
 
 import 'package:drift/drift.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/settings/local_preferences.dart';
 import 'package:momentum/features/aufgaben/data/habit_recurrence.dart';
 import 'package:momentum/features/aufgaben/data/missed_policy.dart';
 import 'package:momentum/features/aufgaben/data/post_buffer_behavior.dart';
@@ -47,6 +53,12 @@ import 'package:momentum/features/aufgaben/data/task_value_type.dart';
 import 'package:momentum/features/aufgaben/data/task_value_unit.dart';
 import 'package:uuid/uuid.dart';
 import 'package:momentum/features/aufgaben/data/task_occurrence_identity.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
+
+part 'tracking_dashboard.dart';
+part 'habit_insights.dart';
+part 'current_definition.dart';
+part 'parallel_goal_evaluation.dart';
 
 class AufgabenRepository {
   TaskDisplayGroupService get displayGroups =>
@@ -64,6 +76,10 @@ class AufgabenRepository {
       _now = now ?? DateTime.now;
 
   final AppDatabase _database;
+  late final flexible = FlexibleSeries(_database, _now);
+  AppDatabase get database => _database;
+  late final preferences = LocalPreferences(_database);
+  late final work = TaskWorkService(_database, now: _now);
 
   TaskTypeChangeService get taskTypeChanges =>
       TaskTypeChangeService(_database, now: _now);
@@ -88,6 +104,7 @@ class AufgabenRepository {
   final TaskInstanceScheduler _taskInstanceScheduler;
   final TaskEntryCorrectionService _correctionService;
   final TaskProjectAssignmentService _projectAssignmentService;
+  late final visibility = ProjectVisibility(_database);
   final TaskLifecycleService _lifecycleService;
   final DateTime Function() _now;
   final Uuid _uuid = const Uuid();
@@ -249,7 +266,10 @@ class AufgabenRepository {
                   item.untilDayExclusive.isBiggerThanValue(dayKey(firstDay))),
         )).get();
     final result = <String, List<TaskPlanningInterruption>>{};
-    for (final item in interruptions) {
+    for (final item in [
+      ...interruptions,
+      ...await _timeOffInterruptions(taskIds, from: firstDay, through: day),
+    ]) {
       result.putIfAbsent(item.taskId, () => []).add(item);
     }
     return result;
@@ -267,9 +287,12 @@ class AufgabenRepository {
           (item.untilDayExclusive.isNull() |
               item.untilDayExclusive.isBiggerThanValue(dayKey(firstDay))),
     );
-    return query.watch().map((items) {
+    return _watchWithCardMetricDependencies(query.watch(), (items) async {
       final result = <String, List<TaskPlanningInterruption>>{};
-      for (final item in items) {
+      for (final item in [
+        ...items,
+        ...await _timeOffInterruptions(taskIds, from: firstDay, through: day),
+      ]) {
         result.putIfAbsent(item.taskId, () => []).add(item);
       }
       return result;
@@ -316,7 +339,14 @@ class AufgabenRepository {
     String? taskType,
   }) async {
     final visible = <TaskForDate>[];
+    final timeOff = await TimeOffIndex.load(_database);
     for (final raw in _mapAndSortTasks(rows)) {
+      final entry = raw.entry;
+      if (entry != null &&
+          _dateOnly(entry.scheduledDate) != day &&
+          timeOff.excludes(entry.taskId, entry.scheduledDate)) {
+        continue;
+      }
       final task = await _resolvedTaskForDate(raw, day);
       if ((taskType == null || task.task.taskType == taskType) &&
           await _isTaskVisibleOnDate(task, day)) {
@@ -344,7 +374,9 @@ class AufgabenRepository {
                       '(task_entries.task_definition_version_id IS NULL OR '
                       'EXISTS (SELECT 1 FROM task_definition_versions AS version '
                       'WHERE version.id = task_entries.task_definition_version_id '
-                      "AND version.missed_policy IN ('carryover', 'buffer')))",
+                      "AND version.missed_policy IN ('carryover', 'buffer')) OR "
+                      "EXISTS (SELECT 1 FROM feature_records WHERE kind = 'workHold' "
+                      "AND entity_id = task_entries.id))",
                     ))),
       ),
       leftOuterJoin(
@@ -389,11 +421,112 @@ class AufgabenRepository {
     required DateTime date,
   }) => _taskForDateById(taskId: taskId, date: date);
 
+  // Looking for another day must never run the scheduler, pick an older
+  // carryover, or apply a value to a different historical unit.
+  Future<TaskForDate?> pastAnswerTarget(Aufgabe source, DateTime date) async {
+    final day = _dateOnly(date);
+    if (!day.isBefore(today)) return null;
+    final target = await _taskForDateById(taskId: source.id, date: day);
+    if (target == null || !_sameAnswerFormat(source, target.task)) return null;
+    if (target.entry != null) return target;
+    if (!_isPureTrackingTask(target.task) ||
+        !await _taskInstanceScheduler.isDueOnDate(target.task, day)) {
+      return null;
+    }
+    return target;
+  }
+
+  /// A past answer replaces one stored occurrence. Even an automatic result
+  /// can be replaced directly, without reopening it or restarting its deadline.
+  Future<String?> writePastAnswer({
+    required TaskEntry expectedEntry,
+    NextOccurrence? next,
+    bool? answer,
+    double? numberValue,
+    int? durationSeconds,
+    int? timeMinutes,
+    int dayOffset = 0,
+    DateTime? performedOn,
+  }) => _database.transaction(() async {
+    final day = _dateOnly(expectedEntry.scheduledDate);
+    final taskId = expectedEntry.taskId;
+    final current = await _taskByIdOrNull(taskId);
+    final entry = await _entryForTaskDate(taskId, day);
+    if (current == null ||
+        !current.isActive ||
+        current.trashedAt != null ||
+        !day.isBefore(today) ||
+        entry == null ||
+        entry.id != expectedEntry.id ||
+        entry.revision != expectedEntry.revision ||
+        entry.updatedAt != expectedEntry.updatedAt) {
+      throw const TaskCorrectionException(
+        'Der Eintrag hat sich geändert. Bitte erneut öffnen.',
+      );
+    }
+    final task = await _definitionResolver.taskForEntry(current, entry);
+    if (task.erfassungsmodus == TaskCaptureMode.value) {
+      if (answer != null ||
+          !_validMeasurement(
+            task.valueType,
+            numberValue,
+            durationSeconds,
+            timeMinutes,
+            dayOffset,
+          )) {
+        throw const TaskCorrectionException('Bitte prüfe den Messwert.');
+      }
+      await setTaskEntryValue(
+        task: task,
+        scheduledDate: day,
+        valueType: task.valueType,
+        numberValue: numberValue,
+        durationSeconds: durationSeconds,
+        timeMinutes: timeMinutes,
+        dayOffset: dayOffset,
+        performedOn: performedOn,
+      );
+      return null;
+    }
+    if (numberValue != null ||
+        timeMinutes != null ||
+        durationSeconds != null ||
+        dayOffset != 0 ||
+        (task.erfassungsmodus != TaskCaptureMode.checkbox &&
+            task.erfassungsmodus != TaskCaptureMode.threeState)) {
+      throw const TaskCorrectionException('Bitte prüfe die Erfassungsart.');
+    }
+    final yesNo = TaskCaptureMode.usesYesNo(
+      task.erfassungsmodus,
+      task.taskType,
+    );
+    final success = answer == (yesNo ? task.successValue : true);
+    return _correctionService.applyStatusCorrections(
+      next: next,
+      taskId: taskId,
+      targets: [
+        TaskStatusCorrectionTarget(
+          entryId: entry.id,
+          expectedRevision: entry.revision,
+          status:
+              answer == null
+                  ? TaskEntryStatus.pending
+                  : success
+                  ? TaskEntryStatus.success
+                  : TaskEntryStatus.failure,
+          checkboxValue: answer,
+          performedOn: success ? performedOn ?? day : null,
+        ),
+      ],
+    );
+  });
+
   /// Writes only the occurrence that was opened in the calendar. The ordinary
   /// setters remain responsible for value and completion semantics.
   Future<void> writeCalendarOccurrence({
     required Aufgabe expectedTask,
     required TaskEntry? expectedEntry,
+    NextOccurrence? next,
     required DateTime date,
     bool? answer,
     double? numberValue,
@@ -418,16 +551,43 @@ class AufgabenRepository {
           current.trashedAt != null ||
           selectedDay.isAfter(today) ||
           await _lifecycleService.isTaskExcludedOnDay(current.id, today) ||
-          (entry != null && entry.status != TaskEntryStatus.pending) ||
+          (selectedDay == today &&
+              entry != null &&
+              entry.status != TaskEntryStatus.pending) ||
           (entry == null &&
-              (selectedDay != today ||
-                  !await _taskInstanceScheduler.isDueOnDate(current, today)))) {
+              ((selectedDay != today && !_isPureTrackingTask(current)) ||
+                  !await _taskInstanceScheduler.isDueOnDate(
+                    current,
+                    selectedDay,
+                  )))) {
         throw StateError('Dieser Eintrag kann hier nicht beantwortet werden.');
+      }
+      if (entry != null && selectedDay.isBefore(today)) {
+        final task = await _definitionResolver.taskForEntry(current, entry);
+        if (TaskCaptureMode.usesYesNo(task.erfassungsmodus, task.taskType) &&
+            answer == null) {
+          throw StateError('Bitte Ja oder Nein wählen.');
+        }
+        await writePastAnswer(
+          expectedEntry: entry,
+          next: next,
+          answer:
+              task.erfassungsmodus == TaskCaptureMode.checkbox
+                  ? answer ?? true
+                  : answer,
+          numberValue: numberValue,
+          durationSeconds: durationSeconds,
+          timeMinutes: timeMinutes,
+          dayOffset: dayOffset,
+          performedOn: performedOn,
+        );
+        return;
       }
       switch (current.erfassungsmodus) {
         case TaskCaptureMode.checkbox:
           await setTaskCompleted(
             taskId: current.id,
+            next: next,
             scheduledDate: selectedDay,
             isCompleted: true,
             performedOn: performedOn,
@@ -602,8 +762,13 @@ class AufgabenRepository {
     reason: reason,
   );
 
-  Future<bool> undoLatestTaskCorrection(String taskId) =>
-      _correctionService.undoLatest(taskId);
+  Future<bool> undoLatestTaskCorrection(
+    String taskId, {
+    String? expectedOperationId,
+  }) => _correctionService.undoLatest(
+    taskId,
+    expectedOperationId: expectedOperationId,
+  );
 
   Future<String?> removeTaskEntryValue({
     required String taskId,
@@ -790,41 +955,17 @@ class AufgabenRepository {
   }
 
   Stream<List<TaskForDate>> watchTasksByUrgency() {
-    final query = _database.select(_database.aufgaben).join([
-      leftOuterJoin(
-        _database.taskEntries,
-        _database.taskEntries.taskId.equalsExp(_database.aufgaben.id),
-      ),
-      leftOuterJoin(
-        _database.taskEntryValues,
-        _database.taskEntryValues.entryId.equalsExp(_database.taskEntries.id),
-      ),
-      leftOuterJoin(
-        _database.projects,
-        _database.projects.id.equalsExp(_database.aufgaben.projectId),
-      ),
-    ])..where(
-      _database.aufgaben.isActive.equals(true) &
-          _database.aufgaben.trashedAt.isNull() &
-          (_database.taskEntries.status.equals(TaskEntryStatus.pending) |
-              (_database.taskEntries.id.isNull() &
-                  _database.aufgaben.recurrence.equals(HabitRecurrence.none) &
-                  _database.aufgaben.erfassungsmodus.equals(
-                    TaskCaptureMode.value,
-                  ) &
-                  _database.aufgaben.valueCommitment.equals(
-                    TaskValueCommitment.pureTracking,
-                  ))),
-    );
-
-    return _watchWithCardMetricDependencies(query.watch(), (rows) async {
-      final rawTasks = _mapAndSortTasks(rows);
-      final tasks = <TaskForDate>[];
-      final today = _dateOnly(DateTime.now());
-      for (final task in rawTasks) {
-        final resolved = await _resolvedTaskForDate(task, today);
-        if (resolved.task.taskType == TaskTypes.task) tasks.add(resolved);
-      }
+    return calendarRepository.watchPriorities().asyncMap((occurrences) {
+      final tasks = [
+        for (final item in occurrences)
+          TaskForDate(
+            task: item.task,
+            entry: item.entry,
+            entryValue: null,
+            projectedDate: item.entry == null ? item.day : null,
+            project: item.project,
+          ),
+      ]..sort(compareDayTasks);
       return _withTaskCardMetrics(tasks, today);
     });
   }
@@ -923,6 +1064,9 @@ class AufgabenRepository {
           unawaited(emit(value));
         }, onError: controller.addError);
         triggerSubscriptions.addAll([
+          (_database.select(_database.featureRecords)..where(
+            (row) => row.kind.isIn([GoalSet.kind, 'timeOff', 'workHold']),
+          )).watch().distinct(listEquals).skip(1).listen(refresh),
           _database
               .select(_database.taskCardMetricPreferences)
               .watch()
@@ -989,7 +1133,18 @@ class AufgabenRepository {
     final entries =
         await _analyticsEntriesQuery(taskId: taskId, from: from, to: to).get();
 
-    return _buildTaskAnalyticsSummary(entries: entries, today: today);
+    return TaskAnalyticsSummary.fromEntries(
+      entries: await _ratedEntries(entries),
+      today: today,
+    );
+  }
+
+  Future<List<TaskEntry>> _ratedEntries(List<TaskEntry> entries) async {
+    final timeOff = await TimeOffIndex.load(_database);
+    if (timeOff.isEmpty) return entries;
+    return entries
+        .where((e) => !timeOff.excludes(e.taskId, e.scheduledDate))
+        .toList();
   }
 
   Stream<TaskAnalyticsSummary> watchTaskAnalyticsSummary({
@@ -998,12 +1153,13 @@ class AufgabenRepository {
     DateTime? to,
     DateTime? today,
   }) {
-    return _analyticsEntriesQuery(
-      taskId: taskId,
-      from: from,
-      to: to,
-    ).watch().map(
-      (entries) => _buildTaskAnalyticsSummary(entries: entries, today: today),
+    final query = _analyticsEntriesQuery(taskId: taskId, from: from, to: to);
+    return _watchWithCardMetricDependencies(
+      query.watch(),
+      (entries) async => TaskAnalyticsSummary.fromEntries(
+        entries: await _ratedEntries(entries),
+        today: today,
+      ),
     );
   }
 
@@ -1052,10 +1208,10 @@ class AufgabenRepository {
       task,
       referenceDate,
     );
-    final windowDays = goalWindowDaysForTask(effectiveTask);
+    final period = TaskGoalPeriod.live(effectiveTask, referenceDate);
     final summary = await getTaskAnalyticsSummary(
       taskId: task.id,
-      from: calendarAddDays(referenceDate, 1 - windowDays),
+      from: period.start,
       to: referenceDate,
       today: referenceDate,
     );
@@ -1082,11 +1238,11 @@ class AufgabenRepository {
       task,
       referenceDate,
     );
-    final windowDays = goalWindowDaysForTask(effectiveTask);
+    final period = TaskGoalPeriod.live(effectiveTask, referenceDate);
 
     final source = watchTaskAnalyticsSummary(
       taskId: task.id,
-      from: calendarAddDays(referenceDate, 1 - windowDays),
+      from: period.start,
       to: referenceDate,
       today: referenceDate,
     );
@@ -1122,7 +1278,7 @@ class AufgabenRepository {
     return _buildTaskGoalHistorySummary(
       task: task,
       versions: versions,
-      entries: entries,
+      entries: await _ratedEntries(entries),
       interruptions: await _interruptionsForTask(task.id),
       today: referenceDate,
     );
@@ -1144,7 +1300,7 @@ class AufgabenRepository {
       return _buildTaskGoalHistorySummary(
         task: task,
         versions: await _goalDefinitionVersionsForTask(task.id),
-        entries: entries,
+        entries: await _ratedEntries(entries),
         interruptions: await _interruptionsForTask(task.id),
         today: referenceDate,
       );
@@ -1265,6 +1421,8 @@ class AufgabenRepository {
     final task =
         await (_database.select(_database.aufgaben)
           ..where((task) => task.id.equals(taskId))).getSingle();
+    _checkGoalMode(goalType, task.taskType, task.erfassungsmodus);
+    _checkDayPeriod(goalType, goalPeriod, goalWindowDays, task.startDate);
     final validFrom = nextGoalBlockStartForTask(task, referenceDate);
 
     await _definitionResolver.scheduleChange(
@@ -1277,7 +1435,10 @@ class AufgabenRepository {
             goalValue: goalValue,
             goalWindowDays: goalWindowDays,
             goalPeriod: goalPeriod,
-            goalPeriodAlignment: goalPeriodAlignment,
+            goalPeriodAlignment:
+                goalPeriod == GoalPeriod.days
+                    ? GoalPeriodAlignment.fromStartDate
+                    : goalPeriodAlignment,
           ).encode(),
     );
   }
@@ -1361,8 +1522,8 @@ class AufgabenRepository {
         task,
         _goalDefinitionVersionForDateFromList(versions, blockStart),
       );
-      final windowDays = goalWindowDaysForTask(blockTask);
-      final blockEnd = calendarAddDays(blockStart, windowDays - 1);
+      final period = TaskGoalPeriod.block(blockTask, blockStart);
+      final blockEnd = period.end;
 
       if (!blockEnd.isBefore(referenceDate)) {
         break;
@@ -1380,9 +1541,14 @@ class AufgabenRepository {
           TaskGoalHistoryBlock.fromEntries(
             periodStart: blockStart,
             periodEnd: blockEnd,
-            requiredSuccessCount: requiredSuccessesForTask(blockTask),
+            goalType: blockTask.goalType,
+            requiredSuccessCount: requiredSuccessesForTask(
+              blockTask,
+              days: period.days,
+            ),
             entries: blockEntries,
             forceNotEvaluated:
+                blockStart.isAfter(period.start) ||
                 _hasGoalVersionChangeInsideBlock(
                   versions,
                   blockStart,
@@ -1392,6 +1558,8 @@ class AufgabenRepository {
             notEvaluatedMessage:
                 _interruptionsIntersect(interruptions, blockStart, blockEnd)
                     ? 'Pausiert oder im Papierkorb – nicht bewertet.'
+                    : blockStart.isAfter(period.start)
+                    ? partialPeriodMessage
                     : 'Nicht gewertet, weil die Zielregel mitten in diesem '
                         'Zielblock geändert wurde.',
           ),
@@ -1401,11 +1569,12 @@ class AufgabenRepository {
       blockStart = calendarAddDays(blockEnd, 1);
     }
 
+    final days = TaskGoalPeriod.live(currentTask, referenceDate).days;
     return TaskGoalHistorySummary(
       hasGoal: true,
       isSupported: true,
-      windowDays: goalWindowDaysForTask(currentTask),
-      requiredSuccessCount: requiredSuccessesForTask(currentTask),
+      windowDays: days,
+      requiredSuccessCount: requiredSuccessesForTask(currentTask, days: days),
       blocks: blocks.reversed.toList(growable: false),
     );
   }
@@ -1420,6 +1589,11 @@ class AufgabenRepository {
 
     return task.copyWith(
       erfassungsmodus: version.captureMode,
+      taskType: version.taskType,
+      successValue: version.successValue,
+      recurrence: version.recurrence,
+      activeWeekdays: version.activeWeekdays,
+      endDate: Value(version.endDate),
       startDate: _dateOnly(version.startDate),
       goalType: version.goalType,
       goalValue: version.goalValue,
@@ -1459,9 +1633,81 @@ class AufgabenRepository {
     });
   }
 
-  Future<List<TaskPlanningInterruption>> _interruptionsForTask(String taskId) =>
-      (_database.select(_database.taskPlanningInterruptions)
-        ..where((item) => item.taskId.equals(taskId))).get();
+  Future<List<TaskPlanningInterruption>> _interruptionsForTask(
+    String taskId,
+  ) async {
+    final saved =
+        await (_database.select(_database.taskPlanningInterruptions)
+          ..where((item) => item.taskId.equals(taskId))).get();
+    return [
+      ...saved,
+      ...await _timeOffInterruptions({taskId}),
+    ];
+  }
+
+  // Use only planned days. A weekend away does not interrupt a weekday goal.
+  // Project these as read-only gaps, never write them as lifecycle changes.
+  Future<List<TaskPlanningInterruption>> _timeOffInterruptions(
+    Set<String> ids, {
+    DateTime? from,
+    DateTime? through,
+  }) async {
+    final breaks = await TimeOffIndex.load(_database);
+    if (breaks.isEmpty) return const [];
+    final relevant =
+        breaks.periods.expand((p) => p.tasks).where(ids.contains).toSet();
+    if (relevant.isEmpty) return const [];
+    final tasks =
+        await (_database.select(_database.aufgaben)
+          ..where((task) => task.id.isIn(relevant))).get();
+    final entries =
+        await (_database.select(_database.taskEntries)..where(
+          (e) =>
+              e.taskId.isIn(relevant) &
+              (from == null
+                  ? const Constant(true)
+                  : e.scheduledDate.isBiggerOrEqualValue(from)) &
+              (through == null
+                  ? const Constant(true)
+                  : e.scheduledDate.isSmallerOrEqualValue(through)),
+        )).get();
+    final planned = {
+      for (final e in entries) _taskDateKey(e.taskId, e.scheduledDate),
+    };
+    final gaps = <TaskPlanningInterruption>[];
+    for (final period in breaks.periods) {
+      for (final task in tasks) {
+        if (!period.tasks.contains(task.id)) continue;
+        var date =
+            from != null && period.from.isBefore(from) ? from : period.from;
+        final end =
+            through != null && through.isBefore(period.through)
+                ? through
+                : period.through;
+        for (; !date.isAfter(end); date = calendarAddDays(date, 1)) {
+          if (!period.covers(task.id, date)) continue;
+          if (!planned.contains(_taskDateKey(task.id, date)) &&
+              (!_isPureTrackingTask(task) ||
+                  !await _taskInstanceScheduler.isDueOnDate(task, date))) {
+            continue;
+          }
+          gaps.add(
+            TaskPlanningInterruption(
+              id: 'timeOff:${period.id}:${dayKey(date)}',
+              taskId: task.id,
+              reason: 'timeOff',
+              fromDay: dayKey(date),
+              untilDayExclusive: nextDayKey(date),
+              createdAt: date,
+              updatedAt: date,
+              revision: 0,
+            ),
+          );
+        }
+      }
+    }
+    return gaps;
+  }
 
   Future<bool> _hasLifecycleInterruption(
     String taskId,
@@ -1574,6 +1820,7 @@ class AufgabenRepository {
               _database.taskEntryValues,
               _database.taskDefinitionVersions,
               _database.taskPlanningInterruptions,
+              _database.featureRecords,
             },
           )
           .watch();
@@ -1738,6 +1985,20 @@ class AufgabenRepository {
     required DateTime date,
   }) async {
     final rows = await _activeValueBundleRowsForDate(date);
+    final ids =
+        rows
+            .map((r) => r.readTable(_database.taskValueBundles).projectId)
+            .whereType<String>()
+            .toSet();
+    final byId =
+        ids.isEmpty
+            ? <String, Project>{}
+            : {
+              for (final p
+                  in await (_database.select(_database.projects)
+                    ..where((p) => p.id.isIn(ids))).get())
+                p.id: p,
+            };
     final result = <TaskValueBundleForDate>[];
 
     for (final row in rows) {
@@ -1784,6 +2045,7 @@ class AufgabenRepository {
         TaskValueBundleForDate(
           scheduledDate: _dateOnly(date),
           bundle: bundle,
+          project: byId[bundle.projectId],
           version: version,
           firstTask: firstTask,
           secondTask: secondTask,
@@ -1853,6 +2115,7 @@ class AufgabenRepository {
         entryValue: task.entryValue,
         project: task.project,
         cardMetrics: task.cardMetrics,
+        goals: task.goals,
         linkedValueBundles: linkedBundles,
       );
     }).toList();
@@ -1863,9 +2126,21 @@ class AufgabenRepository {
     DateTime date,
   ) async {
     final context = _CardMetricLoadContext();
+    final goals = await GoalSet.loadMany(
+      _database,
+      tasks.map((e) => e.task.id).toSet(),
+      date,
+    );
     final result = <TaskForDate>[];
     for (final task in tasks) {
-      result.add(await _withTaskCardMetric(task, date, context: context));
+      result.add(
+        await _withTaskCardMetric(
+          task,
+          date,
+          context: context,
+          goals: goals[task.task.id] ?? const GoalSet(),
+        ),
+      );
     }
 
     return result;
@@ -1875,6 +2150,7 @@ class AufgabenRepository {
     TaskForDate task,
     DateTime date, {
     _CardMetricLoadContext? context,
+    GoalSet? goals,
   }) async {
     final metrics = await _taskCardMetricsFor(
       task,
@@ -1883,9 +2159,11 @@ class AufgabenRepository {
     );
     return TaskForDate(
       task: task.task,
+      goals: await parallelGoals(task.task, date, loaded: goals),
       entry: task.entry,
       entryValue: task.entryValue,
       project: task.project,
+      projectedDate: task.projectedDate,
       cardMetrics: metrics,
       linkedValueBundles: task.linkedValueBundles,
     );
@@ -1946,6 +2224,7 @@ class AufgabenRepository {
       ];
     }
     final metric = await _taskCardMetricForItem(
+      usesDefault: preference.usesDefault,
       task: task,
       effectiveTask: effectiveTask,
       item: item,
@@ -1993,6 +2272,7 @@ class AufgabenRepository {
   }
 
   Future<TaskCardMetric> _taskCardMetricForItem({
+    required bool usesDefault,
     required TaskForDate task,
     required Aufgabe effectiveTask,
     required TaskCardMetricPreferenceItem item,
@@ -2046,6 +2326,14 @@ class AufgabenRepository {
           );
           return _metricFromStatusGoalSummary(
             summary,
+            week:
+                isFutureView
+                    ? null
+                    : TaskCardWeek.forDay(
+                      effectiveTask,
+                      statisticsDate,
+                      summary: summary,
+                    ),
             futureDetail: futureDetail,
           );
         }
@@ -2139,6 +2427,8 @@ class AufgabenRepository {
       case TaskCardMetricKey.entryStatus:
         return TaskCardMetric(
           label: 'Status',
+          // The checkbox already shows the default status. Keep explicit metrics.
+          implicitStatus: usesDefault,
           value:
               task.entry == null
                   ? 'Noch kein Eintrag'
@@ -2395,6 +2685,7 @@ class AufgabenRepository {
     return TaskValueBundleForDate(
       scheduledDate: bundle.scheduledDate,
       bundle: bundle.bundle,
+      project: bundle.project,
       version: bundle.version,
       firstTask: bundle.firstTask,
       secondTask: bundle.secondTask,
@@ -2706,6 +2997,7 @@ class AufgabenRepository {
     int secondTaskDayOffset = 0,
     DateTime? validFrom,
     String? projectId,
+    bool isPrivate = false,
   }) async {
     if (!TaskValueBundleType.values.contains(bundleType)) {
       throw ArgumentError.value(bundleType, 'bundleType');
@@ -2790,6 +3082,7 @@ class AufgabenRepository {
           .insert(
             TaskValueBundlesCompanion.insert(
               id: bundleId,
+              isPrivate: Value(isPrivate),
               createdAt: Value(now),
               updatedAt: now,
             ),
@@ -3000,7 +3293,7 @@ class AufgabenRepository {
           _database.taskEntries.scheduledDate.isSmallerOrEqualValue(range.end),
     );
 
-    return query.watch().asyncMap((_) {
+    return _watchWithCardMetricDependencies(query.watch(), (_) {
       return _buildTaskValueBundleAnalyticsSummary(
         version: version,
         periodStart: range.start,
@@ -3320,6 +3613,7 @@ class AufgabenRepository {
     var missingCount = 0;
     var notCalculableCount = 0;
 
+    final timeOff = await TimeOffIndex.load(_database);
     if (!periodStart.isAfter(periodEnd)) {
       var date = periodStart;
       while (!date.isAfter(periodEnd)) {
@@ -3332,6 +3626,11 @@ class AufgabenRepository {
         }
         final firstDate = _bundleSourceDate(date, version.firstTaskDayOffset);
         final secondDate = _bundleSourceDate(date, version.secondTaskDayOffset);
+        if (timeOff.excludes(availableFirstTask.id, firstDate) ||
+            timeOff.excludes(availableSecondTask.id, secondDate)) {
+          date = calendarAddDays(date, 1);
+          continue;
+        }
         final firstDue = await _taskInstanceScheduler.isDueOnDate(
           availableFirstTask,
           firstDate,
@@ -3385,6 +3684,7 @@ class AufgabenRepository {
             scheduledDate: date,
             bundle: TaskValueBundle(
               id: version.bundleId,
+              isPrivate: false,
               createdAt: version.createdAt,
               updatedAt: version.createdAt,
               projectId: null,
@@ -3581,6 +3881,7 @@ class AufgabenRepository {
     final values = <double>[];
     var recordedCount = 0;
     final entryDates = <DateTime>{};
+    final timeOff = await TimeOffIndex.load(_database);
     var pendingCount = 0;
     var noEntryCount = 0;
     var failureCount = 0;
@@ -3591,6 +3892,7 @@ class AufgabenRepository {
       final entryValue = row.readTableOrNull(_database.taskEntryValues);
       final scheduledDate = _dateOnly(entry.scheduledDate);
       entryDates.add(scheduledDate);
+      if (timeOff.excludes(entry.taskId, scheduledDate)) continue;
 
       double? value;
       switch (entry.status) {
@@ -3637,6 +3939,7 @@ class AufgabenRepository {
       var date = periodStart;
       while (!date.isAfter(periodEnd)) {
         if (!entryDates.contains(date) &&
+            !timeOff.excludes(task.id, date) &&
             await _taskInstanceScheduler.isDueOnDate(
               task,
               date,
@@ -3745,86 +4048,6 @@ class AufgabenRepository {
     return TaskValueUnits.byKey(task.valueUnitKey)?.label ?? '';
   }
 
-  TaskAnalyticsSummary _buildTaskAnalyticsSummary({
-    required List<TaskEntry> entries,
-    DateTime? today,
-  }) {
-    final referenceDate = _dateOnly(today ?? DateTime.now());
-
-    var successCount = 0;
-    var recordedCount = 0;
-    var failureCount = 0;
-    var noEntryCount = 0;
-    var pendingCount = 0;
-    var dueCount = 0;
-    var overdueEntryCount = 0;
-    var overdueDays = 0;
-    var bufferCompletionCount = 0;
-    var manualResolutionCount = 0;
-    var automaticResolutionCount = 0;
-
-    for (final entry in entries) {
-      final scheduledDate = _dateOnly(entry.scheduledDate);
-      switch (entry.status) {
-        case TaskEntryStatus.success:
-          successCount++;
-          break;
-        case TaskEntryStatus.recorded:
-          recordedCount++;
-          break;
-        case TaskEntryStatus.failure:
-          failureCount++;
-          break;
-        case TaskEntryStatus.noEntry:
-          noEntryCount++;
-          break;
-        case TaskEntryStatus.pending:
-          pendingCount++;
-          break;
-      }
-
-      if (TaskEntryStatus.isResolved(entry.status) &&
-          !scheduledDate.isAfter(referenceDate)) {
-        dueCount++;
-      }
-
-      if (TaskEntryStatus.isResolved(entry.status)) {
-        if (entry.resolutionOrigin == TaskEntryResolutionOrigin.manual) {
-          manualResolutionCount++;
-        } else if (entry.resolutionOrigin ==
-            TaskEntryResolutionOrigin.automatic) {
-          automaticResolutionCount++;
-        }
-
-        if (entry.appliedMissedPolicy == MissedPolicy.buffer &&
-            entry.resolutionOrigin == TaskEntryResolutionOrigin.manual) {
-          bufferCompletionCount++;
-        }
-      }
-
-      if (entry.status == TaskEntryStatus.pending &&
-          scheduledDate.isBefore(referenceDate)) {
-        overdueEntryCount++;
-        overdueDays += referenceDate.difference(scheduledDate).inDays;
-      }
-    }
-
-    return TaskAnalyticsSummary(
-      dueCount: dueCount,
-      totalInstanceCount: entries.length,
-      successCount: successCount,
-      recordedCount: recordedCount,
-      failureCount: failureCount,
-      noEntryCount: noEntryCount,
-      pendingCount: pendingCount,
-      overdueEntryCount: overdueEntryCount,
-      overdueDays: overdueDays,
-      bufferCompletionCount: bufferCompletionCount,
-      manualResolutionCount: manualResolutionCount,
-      automaticResolutionCount: automaticResolutionCount,
-    );
-  }
-
   OneTimeTaskAnalyticsSummary _buildOneTimeTaskAnalyticsSummary({
     required List<TypedResult> rows,
     required DateTime today,
@@ -3929,27 +4152,71 @@ class AufgabenRepository {
     );
   }
 
+  /// Re-read the same fixed occurrence as the list inside the answer's
+  /// transaction. A stale card, an estimate or a second tap cannot write.
+  Future<Aufgabe> _requireEarlyOccurrence(
+    String taskId,
+    DateTime date,
+    String captureMode,
+    DateTime? performedOn,
+  ) async {
+    final occurrences = await calendarRepository.loadPriorities(taskId: taskId);
+    final occurrence =
+        occurrences.where((item) => item.day == date).firstOrNull;
+    if (occurrence == null ||
+        !occurrence.currentTask.allowEarlyCompletion ||
+        occurrence.task.erfassungsmodus != captureMode ||
+        (performedOn != null && _dateOnly(performedOn) != today)) {
+      throw StateError(
+        'Für diesen Termin ist Vorarbeiten nicht möglich. Bitte prüfe die Priorität.',
+      );
+    }
+    return occurrence.task;
+  }
+
+  void _requireEarlyAnswer(TaskEntry? entry) {
+    if (entry == null ||
+        entry.status != TaskEntryStatus.success ||
+        entry.performedOn == null ||
+        !entry.performedOn!.isBefore(entry.scheduledDate)) {
+      throw StateError('Für diesen Termin gibt es keine vorzeitige Antwort.');
+    }
+  }
+
   Future<void> setTaskCompleted({
     required String taskId,
     required DateTime scheduledDate,
     required bool isCompleted,
+    NextOccurrence? next,
     DateTime? performedOn,
-  }) async {
+  }) => _database.transaction(() async {
     await _lifecycleService.ensureTaskWritable(taskId);
     final date = _dateOnly(scheduledDate);
+    final early = isCompleted && date.isAfter(today);
+    final existingEntry = await _entryForTaskDate(taskId, date);
+    if (!isCompleted && date.isAfter(today)) _requireEarlyAnswer(existingEntry);
+    if (early) {
+      await _requireEarlyOccurrence(
+        taskId,
+        date,
+        TaskCaptureMode.checkbox,
+        performedOn,
+      );
+    }
     final performedDate =
-        isCompleted
+        early
+            ? today
+            : isCompleted
             ? performedOn == null
                 ? date
                 : await _validatedPerformedOn(taskId, performedOn)
             : null;
-    final now = DateTime.now();
+    final now = _now();
     final definitionVersionId = await _definitionVersionIdForEntry(
       taskId,
       date,
     );
     final planning = await _calendarPlanningForVersion(definitionVersionId);
-    final existingEntry = await _entryForTaskDate(taskId, date);
     final planningOrigin = await _planningOriginForEntry(
       taskId,
       date,
@@ -3960,6 +4227,7 @@ class AufgabenRepository {
             existingEntry.checkboxValue != null)) {
       await _correctionService.applyStatusCorrections(
         taskId: taskId,
+        next: next,
         targets: [
           TaskStatusCorrectionTarget(
             entryId: existingEntry.id,
@@ -3973,6 +4241,30 @@ class AufgabenRepository {
       return;
     }
 
+    final version =
+        await (_database.select(_database.taskDefinitionVersions)
+          ..where((v) => v.id.equals(definitionVersionId))).getSingle();
+    if (version.recurrence == HabitRecurrence.chooseNext) {
+      if (existingEntry == null) {
+        throw StateError('Bitte öffne den geplanten Termin.');
+      }
+      await flexible.change(
+        existingEntry,
+        completed: isCompleted,
+        performedOn: performedDate,
+        next: next,
+      );
+    } else if (next != null) {
+      throw StateError(
+        'Der Rhythmus hat sich geändert. Bitte öffne die Aufgabe erneut.',
+      );
+    }
+    if (existingEntry != null) {
+      await work.beforeAnswer(
+        existingEntry,
+        isCompleted ? TaskEntryStatus.success : TaskEntryStatus.pending,
+      );
+    }
     await _database
         .into(_database.taskEntries)
         .insertOnConflictUpdate(
@@ -4017,21 +4309,37 @@ class AufgabenRepository {
             planningOrigin: Value(planningOrigin),
           ),
         );
-  }
+  });
 
   Future<void> setBooleanHabitValue({
     required Aufgabe task,
     required DateTime scheduledDate,
     required bool? value,
     DateTime? performedOn,
-  }) async {
+  }) => _database.transaction(() async {
     await _lifecycleService.ensureTaskWritable(task.id);
     final date = _dateOnly(scheduledDate);
-    final now = DateTime.now();
+    final now = _now();
     final isPending = value == null;
+    final early = !isPending && date.isAfter(today);
+    final existingEntry = await _entryForTaskDate(task.id, date);
+    if (isPending && date.isAfter(today)) _requireEarlyAnswer(existingEntry);
+    if (early) {
+      task = await _requireEarlyOccurrence(
+        task.id,
+        date,
+        TaskCaptureMode.threeState,
+        performedOn,
+      );
+      if (value != task.successValue) {
+        throw StateError('Nur eine Erledigung ist vor dem Termin möglich.');
+      }
+    }
     final isSuccessful = value != null && value == task.successValue;
     final performedDate =
-        isSuccessful
+        early
+            ? today
+            : isSuccessful
             ? performedOn == null
                 ? date
                 : await _validatedPerformedOn(task.id, performedOn)
@@ -4041,7 +4349,6 @@ class AufgabenRepository {
       date,
     );
     final planning = await _calendarPlanningForVersion(definitionVersionId);
-    final existingEntry = await _entryForTaskDate(task.id, date);
     final planningOrigin = await _planningOriginForEntry(
       task.id,
       date,
@@ -4069,6 +4376,16 @@ class AufgabenRepository {
       return;
     }
 
+    if (existingEntry != null) {
+      await work.beforeAnswer(
+        existingEntry,
+        isPending
+            ? TaskEntryStatus.pending
+            : isSuccessful
+            ? TaskEntryStatus.success
+            : TaskEntryStatus.failure,
+      );
+    }
     await _database
         .into(_database.taskEntries)
         .insertOnConflictUpdate(
@@ -4123,7 +4440,7 @@ class AufgabenRepository {
             planningOrigin: Value(planningOrigin),
           ),
         );
-  }
+  });
 
   Future<void> setTaskEntryNoEntry({
     required Aufgabe task,
@@ -4132,6 +4449,11 @@ class AufgabenRepository {
   }) async {
     await _lifecycleService.ensureTaskWritable(task.id);
     final date = _dateOnly(scheduledDate);
+    if (date.isAfter(today)) {
+      throw StateError(
+        'Erst am Fälligkeitstag lässt sich ein Termin auslassen.',
+      );
+    }
     final now = DateTime.now();
     final definitionVersionId = await _definitionVersionIdForEntry(
       task.id,
@@ -4202,12 +4524,13 @@ class AufgabenRepository {
     required Aufgabe task,
     required DateTime scheduledDate,
     required String valueType,
+    bool expectEmptyPastDay = false,
     double? numberValue,
     int? durationSeconds,
     int? timeMinutes,
     int dayOffset = 0,
     DateTime? performedOn,
-  }) async {
+  }) => _database.transaction(() async {
     await _lifecycleService.ensureTaskWritable(task.id);
     if (!TaskValueType.phase12Values.contains(valueType)) {
       throw ArgumentError.value(valueType, 'valueType');
@@ -4216,8 +4539,42 @@ class AufgabenRepository {
     final date = _dateOnly(scheduledDate);
     final existingEntry = await _entryForTaskDate(task.id, date);
     final current = await _taskByIdOrNull(task.id) ?? task;
-    if (_isPureTrackingTask(current) && date.isAfter(_dateOnly(_now()))) {
+    if (expectEmptyPastDay &&
+        (existingEntry != null ||
+            await pastAnswerTarget(task, date) == null ||
+            task.valueType != valueType ||
+            !_validMeasurement(
+              valueType,
+              numberValue,
+              durationSeconds,
+              timeMinutes,
+              dayOffset,
+            ))) {
+      throw const TaskCorrectionException(
+        'Die Messung hat sich geändert. Bitte öffne den Tag erneut.',
+      );
+    }
+    final early = date.isAfter(today);
+    if (_isPureTrackingTask(current) && early) {
       throw ArgumentError('Messungen dürfen nicht in der Zukunft liegen.');
+    }
+    if (early) {
+      final expected = await _requireEarlyOccurrence(
+        task.id,
+        date,
+        TaskCaptureMode.value,
+        performedOn,
+      );
+      if (expected.valueType != valueType ||
+          !_validMeasurement(
+            valueType,
+            numberValue,
+            durationSeconds,
+            timeMinutes,
+            dayOffset,
+          )) {
+        throw ArgumentError('Bitte einen passenden Wert eingeben.');
+      }
     }
     final previousValue =
         existingEntry == null
@@ -4228,11 +4585,13 @@ class AufgabenRepository {
     final oldPerformed =
         existingEntry?.performedOn ?? existingEntry?.scheduledDate;
     final requestedPerformed = _dateOnly(
-      performedOn ?? (previousValue != null ? oldPerformed : null) ?? date,
+      performedOn ??
+          (previousValue != null ? oldPerformed : null) ??
+          (early ? today : date),
     );
     final preserveOldDate =
-        _isPureTrackingTask(current) &&
         previousValue != null &&
+        (existingEntry?.performedOn != null || _isPureTrackingTask(current)) &&
         requestedPerformed == _dateOnly(oldPerformed!);
     if (_isPureTrackingTask(current) &&
         date.isBefore(_dateOnly(current.startDate)) &&
@@ -4244,7 +4603,7 @@ class AufgabenRepository {
     final performedDate = await _validatedPerformedOn(
       task.id,
       requestedPerformed,
-      allowBeforeStart: preserveOldDate,
+      allowBeforeStart: preserveOldDate || early,
     );
     task =
         existingEntry == null
@@ -4296,67 +4655,68 @@ class AufgabenRepository {
       return;
     }
 
-    await _database.transaction(() async {
-      await _database
-          .into(_database.taskEntries)
-          .insertOnConflictUpdate(
-            TaskEntriesCompanion.insert(
-              id: entryId,
-              taskId: task.id,
-              taskDefinitionVersionId: Value(definitionVersionId),
-              scheduledDate: date,
-              createdAt: Value(existingEntry?.createdAt ?? now),
-              status: const Value(TaskEntryStatus.recorded),
-              plannedStartMinute:
-                  existingEntry == null
-                      ? Value(planning.startMinute)
-                      : const Value.absent(),
-              plannedDurationMinutes:
-                  existingEntry == null
-                      ? Value(planning.durationMinutes)
-                      : const Value.absent(),
-              updatedAt: now,
-              respondedAt: Value(now),
-              finalizedAt: Value(now),
-              effectiveAt: Value(performedDate),
-              performedOn: Value(performedDate),
-              performedOnSource: const Value(TaskEntryPerformedOnSource.user),
-              resolutionOrigin: const Value(TaskEntryResolutionOrigin.manual),
-              appliedMissedPolicy: const Value(null),
-              appliedMissedConsequence: const Value(null),
-              checkboxValue: const Value(null),
-              numberValue: Value(numberValue),
-              note: Value(existingEntry?.note ?? ''),
-              revision: Value((existingEntry?.revision ?? -1) + 1),
-              planningOrigin: Value(planningOrigin),
-            ),
-          );
+    if (existingEntry != null) {
+      await work.beforeAnswer(existingEntry, TaskEntryStatus.recorded);
+    }
+    await _database
+        .into(_database.taskEntries)
+        .insertOnConflictUpdate(
+          TaskEntriesCompanion.insert(
+            id: entryId,
+            taskId: task.id,
+            taskDefinitionVersionId: Value(definitionVersionId),
+            scheduledDate: date,
+            createdAt: Value(existingEntry?.createdAt ?? now),
+            status: const Value(TaskEntryStatus.recorded),
+            plannedStartMinute:
+                existingEntry == null
+                    ? Value(planning.startMinute)
+                    : const Value.absent(),
+            plannedDurationMinutes:
+                existingEntry == null
+                    ? Value(planning.durationMinutes)
+                    : const Value.absent(),
+            updatedAt: now,
+            respondedAt: Value(now),
+            finalizedAt: Value(now),
+            effectiveAt: Value(performedDate),
+            performedOn: Value(performedDate),
+            performedOnSource: const Value(TaskEntryPerformedOnSource.user),
+            resolutionOrigin: const Value(TaskEntryResolutionOrigin.manual),
+            appliedMissedPolicy: const Value(null),
+            appliedMissedConsequence: const Value(null),
+            checkboxValue: const Value(null),
+            numberValue: Value(numberValue),
+            note: Value(existingEntry?.note ?? ''),
+            revision: Value((existingEntry?.revision ?? -1) + 1),
+            planningOrigin: Value(planningOrigin),
+          ),
+        );
 
-      await _database
-          .into(_database.taskEntryValues)
-          .insertOnConflictUpdate(
-            TaskEntryValuesCompanion.insert(
-              id:
-                  existingValue?.id ??
-                  newTaskValueId(
-                    entryId,
-                    synchronized: _database.isAccountDatabase,
-                  ),
-              entryId: entryId,
-              valueType: valueType,
-              numberValue: Value(numberValue),
-              normalizedNumberValue: Value(normalizedNumberValue),
-              unitKey: Value(task.valueUnitKey),
-              unitLabel: Value(task.valueUnitLabel),
-              durationSeconds: Value(durationSeconds),
-              timeMinutes: Value(timeMinutes),
-              dayOffset: Value(dayOffset),
-              createdAt: Value(existingValue?.createdAt ?? now),
-              updatedAt: now,
-            ),
-          );
-    });
-  }
+    await _database
+        .into(_database.taskEntryValues)
+        .insertOnConflictUpdate(
+          TaskEntryValuesCompanion.insert(
+            id:
+                existingValue?.id ??
+                newTaskValueId(
+                  entryId,
+                  synchronized: _database.isAccountDatabase,
+                ),
+            entryId: entryId,
+            valueType: valueType,
+            numberValue: Value(numberValue),
+            normalizedNumberValue: Value(normalizedNumberValue),
+            unitKey: Value(task.valueUnitKey),
+            unitLabel: Value(task.valueUnitLabel),
+            durationSeconds: Value(durationSeconds),
+            timeMinutes: Value(timeMinutes),
+            dayOffset: Value(dayOffset),
+            createdAt: Value(existingValue?.createdAt ?? now),
+            updatedAt: now,
+          ),
+        );
+  });
 
   Future<void> setTaskEntryNote({
     required String taskId,
@@ -4430,8 +4790,42 @@ class AufgabenRepository {
   Future<String?> startDateBlockedReason(String taskId) =>
       TrackingStartPolicy.blockedReason(_database, taskId);
 
+  /// A fresh occurrence may be replanned before work starts. Changing an
+  /// existing tracking boundary still has its own, stricter history checks.
+  Future<String?> editStartBlockedReason(String taskId) async {
+    final task = await _taskById(taskId);
+    if (TrackingStartPolicy.isPure(task)) return startDateBlockedReason(taskId);
+    if (_dateOnly(task.startDate).isBefore(today)) {
+      return 'Der Beginn gehört zum bisherigen Verlauf. Den künftigen Rhythmus kannst du ändern.';
+    }
+    final entries =
+        await (_database.select(_database.taskEntries)
+              ..where((e) => e.taskId.equals(taskId))
+              ..limit(2))
+            .get();
+    if (entries.length > 1) {
+      return 'Der bisherige Verlauf behält seinen Beginn.';
+    }
+    for (final e in entries) {
+      if (e.status != TaskEntryStatus.pending ||
+          e.respondedAt != null ||
+          e.note.trim().isNotEmpty ||
+          e.originalScheduledDate != null ||
+          await work.hasProgress(e.id) ||
+          await work.isProtected(e.id) ||
+          await work.hasLinks(e.id)) {
+        return 'Ein begonnener oder verknüpfter Termin behält seinen Start.';
+      }
+    }
+    return null;
+  }
+
   Future<void> updateTask({
     required String taskId,
+    Map<String, bool> timeOffChoices = const {},
+    GoalSet? goals,
+    String? captureMode,
+    TaskWorkDraft? workDraft,
     required String name,
     required String description,
     required String? projectId,
@@ -4443,6 +4837,7 @@ class AufgabenRepository {
     required bool successValue,
     required Set<int> activeWeekdays,
     required String recurrence,
+    bool? allowEarlyCompletion,
     String? missedPolicy,
     String? missedConsequence,
     int? missedBufferDays,
@@ -4458,8 +4853,74 @@ class AufgabenRepository {
     String? valueUnitKey,
     String? valueUnitLabel,
   }) async {
+    _checkWeeklyDays(recurrence, activeWeekdays);
     await _lifecycleService.ensureTaskWritable(taskId);
     await _database.transaction(() async {
+      if (captureMode != null) {
+        await TimeOffIndex.applyChoices(_database, taskId, timeOffChoices);
+        final old = await _taskById(taskId);
+        final effectiveGoal = goalType ?? old.goalType;
+        final period = goalPeriod ?? old.goalPeriod;
+        final changed = old.copyWith(
+          name: name.trim(),
+          beschreibung: description.trim(),
+          questionText: questionText.trim(),
+          taskType: taskType,
+          projectId: Value(projectId),
+          startDate: _dateOnly(startDate),
+          dueDate: Value(dueDate == null ? null : _dateOnly(dueDate)),
+          successValue: successValue,
+          erfassungsmodus: captureMode,
+          activeWeekdays: _encodeWeekdays(activeWeekdays),
+          recurrence: recurrence,
+          missedPolicy:
+              recurrence == HabitRecurrence.chooseNext
+                  ? MissedPolicy.none
+                  : missedPolicy ?? old.missedPolicy,
+          missedConsequence: missedConsequence,
+          missedBufferDays: missedBufferDays,
+          postBufferBehavior: postBufferBehavior,
+          maxCarryoverCount: maxCarryoverCount,
+          goalType: effectiveGoal,
+          goalValue: goalValue,
+          goalWindowDays: Value(
+            TaskGoalType.usesWindowDays(effectiveGoal, period)
+                ? goalWindowDays ?? old.goalWindowDays
+                : null,
+          ),
+          goalPeriod: period,
+          goalPeriodAlignment: goalPeriodAlignment,
+          allowEarlyCompletion: allowEarlyCompletion,
+          plannedStartMinute:
+              calendarPlanning == null
+                  ? const Value.absent()
+                  : Value(calendarPlanning.startMinute),
+          plannedDurationMinutes:
+              calendarPlanning == null
+                  ? const Value.absent()
+                  : Value(calendarPlanning.durationMinutes),
+          valueType: valueType,
+          valueUnitKey: valueUnitKey,
+          valueUnitLabel: valueUnitLabel?.trim(),
+          valueCommitment: valueCommitment,
+        );
+        await _saveCurrentDefinition(old, changed, workDraft);
+        if (goals != null) {
+          final d = _dateOnly(_now());
+          final version = await _goalDefinitionVersionForDate(taskId, d);
+          final locked =
+              (version != null && version.goalType != changed.goalType) ||
+              (await (_database.select(_database.taskEntries)..where(
+                    (t) =>
+                        t.taskId.equals(taskId) &
+                        t.scheduledDate.equals(d) &
+                        t.status.equals(TaskEntryStatus.pending).not(),
+                  )).getSingleOrNull()) !=
+                  null;
+          await goals.save(_database, changed, locked ? _nextLocalDay(d) : d);
+        }
+        return;
+      }
       if (calendarPlanning != null) {
         calendarPlanning.validate();
         final current =
@@ -4554,23 +5015,44 @@ class AufgabenRepository {
               previousTask.postBufferBehavior != postBufferBehavior) ||
           (maxCarryoverCount != null &&
               previousTask.maxCarryoverCount != maxCarryoverCount);
+      if (goalType != null || previousTask.taskType != taskType) {
+        _checkGoalMode(
+          goalType ?? previousTask.goalType,
+          taskType,
+          previousTask.erfassungsmodus,
+        );
+      }
       final hasGoalUpdate =
           goalType != null ||
           goalValue != null ||
           goalWindowDays != null ||
           goalPeriod != null ||
           goalPeriodAlignment != null;
+      final nextGoalType = goalType ?? previousTask.goalType;
+      final nextGoalPeriod = goalPeriod ?? previousTask.goalPeriod;
       final nextGoalWindowDays =
-          goalWindowDays ??
-          (goalType == TaskGoalType.none ? null : previousTask.goalWindowDays);
+          TaskGoalType.usesWindowDays(nextGoalType, nextGoalPeriod)
+              ? goalWindowDays ?? previousTask.goalWindowDays
+              : null;
+      if (hasGoalUpdate) {
+        _checkDayPeriod(
+          nextGoalType,
+          nextGoalPeriod,
+          nextGoalWindowDays,
+          nextStart,
+        );
+      }
+      final nextAlignment =
+          nextGoalPeriod == GoalPeriod.days
+              ? GoalPeriodAlignment.fromStartDate
+              : goalPeriodAlignment ?? previousTask.goalPeriodAlignment;
       final goalChanged =
           (goalType != null && previousTask.goalType != goalType) ||
           (goalValue != null && previousTask.goalValue != goalValue) ||
           (hasGoalUpdate &&
               previousTask.goalWindowDays != nextGoalWindowDays) ||
           (goalPeriod != null && previousTask.goalPeriod != goalPeriod) ||
-          (goalPeriodAlignment != null &&
-              previousTask.goalPeriodAlignment != goalPeriodAlignment);
+          (hasGoalUpdate && previousTask.goalPeriodAlignment != nextAlignment);
       final dueDateChanged = previousTask.dueDate != nextDueDate;
       final projectChanged = previousTask.projectId != projectId;
       final textChanged =
@@ -4579,7 +5061,13 @@ class AufgabenRepository {
           previousTask.questionText != nextQuestionText;
       final successValueChanged = previousTask.successValue != successValue;
       final directGoalChanged = !scheduleChanged && goalChanged;
+      final nextAllowEarlyCompletion =
+          taskType == TaskTypes.task &&
+          recurrence != HabitRecurrence.none &&
+          !_isPureTrackingTask(previousTask) &&
+          (allowEarlyCompletion ?? previousTask.allowEarlyCompletion);
       final taskRowChanged =
+          nextAllowEarlyCompletion != previousTask.allowEarlyCompletion ||
           startDateChanged ||
           textChanged ||
           successValueChanged ||
@@ -4614,12 +5102,11 @@ class AufgabenRepository {
             effectiveDate: tomorrow,
             payloadJson:
                 TaskGoalChangePayload(
-                  goalType: goalType ?? previousTask.goalType,
+                  goalType: nextGoalType,
                   goalValue: goalValue ?? previousTask.goalValue,
                   goalWindowDays: nextGoalWindowDays,
-                  goalPeriod: goalPeriod ?? previousTask.goalPeriod,
-                  goalPeriodAlignment:
-                      goalPeriodAlignment ?? previousTask.goalPeriodAlignment,
+                  goalPeriod: nextGoalPeriod,
+                  goalPeriodAlignment: nextAlignment,
                 ).encode(),
           );
         }
@@ -4638,6 +5125,7 @@ class AufgabenRepository {
         await (_database.update(_database.aufgaben)
           ..where((task) => task.id.equals(taskId))).write(
           AufgabenCompanion(
+            allowEarlyCompletion: Value(nextAllowEarlyCompletion),
             startDate: Value(nextStart),
             name: Value(nextName),
             beschreibung: Value(nextDescription),
@@ -4661,9 +5149,7 @@ class AufgabenRepository {
                     ? Value(goalPeriod)
                     : const Value.absent(),
             goalPeriodAlignment:
-                directGoalChanged && goalPeriodAlignment != null
-                    ? Value(goalPeriodAlignment)
-                    : const Value.absent(),
+                directGoalChanged ? Value(nextAlignment) : const Value.absent(),
             updatedAt: Value(changedAt),
           ),
         );
@@ -4680,6 +5166,12 @@ class AufgabenRepository {
       final updatedTask =
           await (_database.select(_database.aufgaben)
             ..where((task) => task.id.equals(taskId))).getSingle();
+      if (workDraft != null) {
+        await work.configure(updatedTask, workDraft);
+      }
+      if (goals != null) {
+        await goals.save(_database, updatedTask, _dateOnly(_now()));
+      }
       if (startDateChanged ||
           textChanged ||
           successValueChanged ||
@@ -4784,7 +5276,34 @@ class AufgabenRepository {
     return existing.id;
   }
 
+  DateTime get today => _dateOnly(_now());
+
+  Future<void> createQuickTask(
+    String title, {
+    String description = '',
+    DateTime? dueDate,
+  }) {
+    final day = dueDate == null ? today : _dateOnly(dueDate);
+    if (title.trim().isEmpty) throw ArgumentError('Bitte gib einen Titel ein.');
+    return createTask(
+      name: title.trim(),
+      beschreibung: description,
+      taskType: TaskTypes.task,
+      erfassungsmodus: TaskCaptureMode.checkbox,
+      projectId: null,
+      startDate: day,
+      dueDate: day,
+      recurrence: HabitRecurrence.none,
+    );
+  }
+
   Future<void> createTask({
+    Map<String, bool> timeOffChoices = const {},
+    GoalSet? goals,
+    void Function(Aufgabe, TaskEntry)? onInitialEntry,
+    TaskWorkDraft? workDraft,
+    bool isPrivate = false,
+    bool allowEarlyCompletion = false,
     required String name,
     required String beschreibung,
     required String erfassungsmodus,
@@ -4817,11 +5336,23 @@ class AufgabenRepository {
       startMinute: plannedStartMinute,
       durationMinutes: plannedDurationMinutes,
     ).validate();
+    if (recurrence == HabitRecurrence.chooseNext) {
+      if (taskType != TaskTypes.task ||
+          erfassungsmodus != TaskCaptureMode.checkbox) {
+        throw ArgumentError(
+          'Die flexible Wiederholung braucht eine Aufgabe zum Abhaken.',
+        );
+      }
+      missedPolicy = MissedPolicy.none;
+    }
+    _checkGoalMode(goalType, taskType, erfassungsmodus);
+    _checkWeeklyDays(recurrence, activeWeekdays);
     final taskId = _uuid.v4();
     final clock = _now();
     final now = clock.toUtc();
     final today = _dateOnly(clock);
     final selectedStartDate = startDate == null ? today : _dateOnly(startDate);
+    _checkDayPeriod(goalType, goalPeriod, goalWindowDays, selectedStartDate);
     final selectedDueDate = dueDate == null ? null : _dateOnly(dueDate);
     CalendarClock(now: _now).validate(
       selectedDueDate ?? selectedStartDate,
@@ -4830,23 +5361,64 @@ class AufgabenRepository {
         durationMinutes: plannedDurationMinutes,
       ),
     );
-    final initialEntryDate =
+    var initialEntryDate =
         taskType == TaskTypes.task &&
                 recurrence == HabitRecurrence.none &&
                 selectedDueDate != null
             ? selectedDueDate
             : selectedStartDate;
+    final encodedWeekdays = _encodeWeekdays(activeWeekdays);
+    // Links target the first actual occurrence. For a fixed schedule the
+    // selected start date may be a day on which no occurrence is due.
+    if (workDraft?.requires.isNotEmpty == true &&
+        (recurrence == HabitRecurrence.weeklyFixedDays ||
+            recurrence == HabitRecurrence.monthlyFixedDays)) {
+      for (var days = 0; days <= 62; days++) {
+        final day = DateTime(
+          selectedStartDate.year,
+          selectedStartDate.month,
+          selectedStartDate.day + days,
+        );
+        if (HabitRecurrence.matchesCalendarDay(
+          recurrence,
+          encodedWeekdays,
+          day,
+        )) {
+          initialEntryDate = day;
+          break;
+        }
+      }
+    }
+    // A series can start before its first scheduled day. One-time tasks
+    // still need their own entry even when they have no due date.
     final shouldCreateInitialEntry =
         !_isPureTrackingConfiguration(
           erfassungsmodus: erfassungsmodus,
           valueCommitment: valueCommitment,
-        );
+        ) &&
+        (recurrence == HabitRecurrence.none ||
+            recurrence == HabitRecurrence.chooseNext ||
+            HabitRecurrence.matchesCalendarDay(
+              recurrence,
+              encodedWeekdays,
+              initialEntryDate,
+            ));
 
     return _database.transaction(() async {
       await _database
           .into(_database.aufgaben)
           .insert(
             AufgabenCompanion.insert(
+              isPrivate: Value(isPrivate),
+              allowEarlyCompletion: Value(
+                allowEarlyCompletion &&
+                    taskType == TaskTypes.task &&
+                    recurrence != HabitRecurrence.none &&
+                    !_isPureTrackingConfiguration(
+                      erfassungsmodus: erfassungsmodus,
+                      valueCommitment: valueCommitment,
+                    ),
+              ),
               id: taskId,
               name: name.trim(),
               beschreibung: Value(beschreibung.trim()),
@@ -4857,7 +5429,7 @@ class AufgabenRepository {
               taskType: Value(taskType),
               questionText: Value(questionText.trim()),
               successValue: Value(successValue),
-              activeWeekdays: Value(_encodeWeekdays(activeWeekdays)),
+              activeWeekdays: Value(encodedWeekdays),
               recurrence: Value(recurrence),
               startDate: selectedStartDate,
               dueDate: Value(selectedDueDate),
@@ -4872,7 +5444,11 @@ class AufgabenRepository {
               goalValue: Value(goalValue),
               goalWindowDays: Value(goalWindowDays),
               goalPeriod: Value(goalPeriod),
-              goalPeriodAlignment: Value(goalPeriodAlignment),
+              goalPeriodAlignment: Value(
+                goalPeriod == GoalPeriod.days
+                    ? GoalPeriodAlignment.fromStartDate
+                    : goalPeriodAlignment,
+              ),
               valueType: Value(valueType),
               valueCommitment: Value(valueCommitment),
               valueUnitKey: Value(valueUnitKey),
@@ -4908,7 +5484,24 @@ class AufgabenRepository {
                 updatedAt: now,
               ),
             );
+        if (onInitialEntry != null) {
+          final entry =
+              await (_database.select(_database.taskEntries)
+                ..where((e) => e.taskId.equals(taskId))).getSingle();
+          onInitialEntry(task, entry);
+        }
       }
+      if (workDraft != null) {
+        await work.configure(task, workDraft, creating: true);
+      }
+      if (goals != null) await goals.save(_database, task, task.startDate);
+      await TimeOffIndex.applyChoices(_database, taskId, timeOffChoices);
+      await TimeOffIndex.attachNew(
+        _database,
+        task,
+        today,
+        changes: timeOffChoices,
+      );
     });
   }
 
@@ -4933,34 +5526,35 @@ class AufgabenRepository {
           );
         }).toList();
 
-    tasks.sort((first, second) {
-      final firstEntryDate = first.entry?.scheduledDate;
-      final secondEntryDate = second.entry?.scheduledDate;
-      if (firstEntryDate != null && secondEntryDate != null) {
-        final entryDateOrder = firstEntryDate.compareTo(secondEntryDate);
-        if (entryDateOrder != 0) {
-          return entryDateOrder;
-        }
-      } else if (firstEntryDate != null) {
-        return -1;
-      } else if (secondEntryDate != null) {
-        return 1;
-      }
-
-      final firstProjectOrder = first.project?.sortOrder ?? 1 << 30;
-      final secondProjectOrder = second.project?.sortOrder ?? 1 << 30;
-      final projectOrder = firstProjectOrder.compareTo(secondProjectOrder);
-
-      if (projectOrder != 0) {
-        return projectOrder;
-      }
-
-      return first.task.name.toLowerCase().compareTo(
-        second.task.name.toLowerCase(),
-      );
-    });
-
+    tasks.sort(compareDayTasks);
     return tasks;
+  }
+
+  static int compareDayTasks(TaskForDate first, TaskForDate second) {
+    final firstEntryDate = first.scheduledDate;
+    final secondEntryDate = second.scheduledDate;
+    if (firstEntryDate != null && secondEntryDate != null) {
+      final entryDateOrder = firstEntryDate.compareTo(secondEntryDate);
+      if (entryDateOrder != 0) {
+        return entryDateOrder;
+      }
+    } else if (firstEntryDate != null) {
+      return -1;
+    } else if (secondEntryDate != null) {
+      return 1;
+    }
+
+    final firstProjectOrder = first.project?.sortOrder ?? 1 << 30;
+    final secondProjectOrder = second.project?.sortOrder ?? 1 << 30;
+    final projectOrder = firstProjectOrder.compareTo(secondProjectOrder);
+
+    if (projectOrder != 0) {
+      return projectOrder;
+    }
+
+    return first.task.name.toLowerCase().compareTo(
+      second.task.name.toLowerCase(),
+    );
   }
 
   Future<TaskForDate> _resolvedTaskForDate(
@@ -4995,6 +5589,12 @@ class AufgabenRepository {
 
   Future<bool> _isTaskVisibleOnDate(TaskForDate task, DateTime date) async {
     final entry = task.entry;
+    if (entry != null &&
+        entry.status == TaskEntryStatus.pending &&
+        entry.scheduledDate.isBefore(date) &&
+        await work.carryTo(entry.id, date)) {
+      return true;
+    }
     if (entry != null &&
         {
           MissedPolicy.carryover,
@@ -5088,12 +5688,80 @@ class AufgabenRepository {
   }
 }
 
+bool _sameAnswerFormat(Aufgabe source, Aufgabe target) {
+  if (source.erfassungsmodus != target.erfassungsmodus) return false;
+  if (source.erfassungsmodus == TaskCaptureMode.value) {
+    return source.valueType == target.valueType &&
+        source.valueUnitKey == target.valueUnitKey &&
+        source.valueUnitLabel == target.valueUnitLabel;
+  }
+  return TaskCaptureMode.usesYesNo(source.erfassungsmodus, source.taskType) ==
+      TaskCaptureMode.usesYesNo(target.erfassungsmodus, target.taskType);
+}
+
+bool _validMeasurement(
+  String type,
+  double? number,
+  int? duration,
+  int? minutes,
+  int dayOffset,
+) {
+  if (type == TaskValueType.timeOfDay) {
+    return minutes != null &&
+        minutes >= 0 &&
+        minutes < 1440 &&
+        dayOffset.abs() <= 1 &&
+        number == null &&
+        duration == null;
+  }
+  if (number == null ||
+      !number.isFinite ||
+      number < 0 ||
+      minutes != null ||
+      dayOffset != 0) {
+    return false;
+  }
+  return switch (type) {
+    TaskValueType.number => duration == null,
+    TaskValueType.duration => duration != null && duration >= 0,
+    _ => false,
+  };
+}
+
 String _encodeWeekdays(Set<int> weekdays) {
   final sortedWeekdays = weekdays.toList()..sort();
   return sortedWeekdays.join(',');
 }
 
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
+
+void _checkWeeklyDays(String recurrence, Set<int> days) {
+  if (recurrence == HabitRecurrence.weeklyFixedDays &&
+      (days.isEmpty ||
+          days.any((d) => d < DateTime.monday || d > DateTime.sunday))) {
+    throw ArgumentError('Bitte wähle mindestens einen gültigen Wochentag.');
+  }
+}
+
+void _checkDayPeriod(String type, String period, int? days, DateTime start) {
+  if (period != GoalPeriod.days) return;
+  if (TaskGoalType.base(type) != TaskGoalType.percentage ||
+      days == null ||
+      days < 1) {
+    throw ArgumentError('Ein Prozentziel benötigt eine positive Tagesanzahl.');
+  }
+  if (days > GoalPeriod.maxDaysFrom(start)) {
+    throw ArgumentError('Dieser Zeitraum reicht über das Jahr 9999 hinaus.');
+  }
+}
+
+void _checkGoalMode(String goalType, String taskType, String captureMode) {
+  if (!TaskGoalType.allowsMode(goalType, taskType, captureMode)) {
+    throw ArgumentError(
+      'Die gewählte Eingabe ist bei dieser Erfassung nicht möglich.',
+    );
+  }
+}
 
 TaskGoalEvaluationSummary _notEvaluatedStatusGoal(
   TaskGoalEvaluationSummary value,
@@ -5104,6 +5772,7 @@ TaskGoalEvaluationSummary _notEvaluatedStatusGoal(
   periodEnd: value.periodEnd,
   windowDays: value.windowDays,
   requiredSuccessCount: value.requiredSuccessCount,
+  countedEntries: value.countedEntries,
   successCount: value.successCount,
   failureCount: value.failureCount,
   noEntryCount: value.noEntryCount,
@@ -5172,6 +5841,7 @@ bool _isPureTrackingTask(Aufgabe task) {
 
 TaskCardMetric _metricFromStatusGoalSummary(
   TaskGoalEvaluationSummary summary, {
+  required TaskCardWeek? week,
   String? futureDetail,
 }) {
   if (!summary.hasGoal || !summary.isSupported) {
@@ -5184,14 +5854,16 @@ TaskCardMetric _metricFromStatusGoalSummary(
 
   return TaskCardMetric(
     label: 'Ziel',
+    week: week,
     value:
         summary.requiredSuccessCount > 0
-            ? '${summary.successCount} von ${summary.requiredSuccessCount}'
+            ? '${summary.countedEntries} von ${summary.requiredSuccessCount}'
             : _goalStateLabel(summary.state),
     tone: _toneForGoalState(summary.state),
     detail: _joinMetricDetails([
       _goalStateLabel(summary.state),
-      '${summary.windowDays} Tage',
+      if (summary.countMode != GoalCountMode.success) summary.countMode.label,
+      summary.windowDays == 1 ? '1 Tag' : '${summary.windowDays} Tage',
       futureDetail,
     ]),
   );

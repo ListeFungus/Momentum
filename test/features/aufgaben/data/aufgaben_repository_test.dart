@@ -31,6 +31,65 @@ extension _TestCalendarDays on DateTime {
 }
 
 void main() {
+  for (final type in [TaskTypes.task, TaskTypes.habit]) {
+    test('Montag und Freitag lassen den Startmittwoch frei ($type)', () async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
+      final wednesday = DateTime(2026, 1, 7);
+      final repository = AufgabenRepository(database, now: () => wednesday);
+      await repository.createTask(
+        name: 'Training',
+        beschreibung: '',
+        erfassungsmodus: 'checkbox',
+        projectId: null,
+        taskType: type,
+        recurrence: HabitRecurrence.weeklyFixedDays,
+        activeWeekdays: {DateTime.monday, DateTime.friday},
+      );
+
+      final task = await database.select(database.aufgaben).getSingle();
+      expect(task.startDate, wednesday);
+      expect(task.activeWeekdays, '1,5');
+      expect(await _entriesForTask(database, 'Training'), isEmpty);
+
+      for (var offset = 0; offset <= 7; offset++) {
+        final day = wednesday.shiftDays(offset);
+        final feed =
+            await repository.watchTasksForDate(day, taskType: type).first;
+        expect(
+          feed.map((item) => item.task.name),
+          offset == 2 || offset == 5 ? ['Training'] : <String>[],
+          reason: day.toString(),
+        );
+      }
+      final entries = await _entriesForTask(database, 'Training');
+      expect(entries.map((e) => e.scheduledDate), [
+        DateTime(2026, 1, 9),
+        DateTime(2026, 1, 12),
+      ]);
+    });
+  }
+
+  test('Ein ausgewählter Starttag erhält sofort genau eine Instanz', () async {
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(database.close);
+    final friday = DateTime(2026, 1, 9);
+    final repository = AufgabenRepository(database, now: () => friday);
+    await repository.createTask(
+      name: 'Training',
+      beschreibung: '',
+      erfassungsmodus: 'checkbox',
+      projectId: null,
+      recurrence: HabitRecurrence.weeklyFixedDays,
+      activeWeekdays: {DateTime.monday, DateTime.friday},
+    );
+
+    final initial = await database.select(database.taskEntries).getSingle();
+    expect(initial.scheduledDate, friday);
+    final feed = await repository.watchTasksForDate(friday).first;
+    expect(feed.single.entry?.id, initial.id);
+  });
+
   test('speichert Aufgabe und heutigen Tagesstatus', () async {
     final database = AppDatabase.forTesting(NativeDatabase.memory());
     final repository = AufgabenRepository(database);
@@ -1229,11 +1288,11 @@ void main() {
       scheduledDate: yesterday,
       reason: 'Krank',
     );
-    await repository.setBooleanHabitValue(
-      task: task,
-      scheduledDate: tomorrow,
-      value: null,
-    );
+    // Future pending occurrences are created by scheduling, never by
+    // clearing a non-existent answer.
+    await TaskInstanceScheduler(
+      database,
+    ).ensureEntriesInRange(from: tomorrow, to: tomorrow);
 
     final summary = await repository.getTaskAnalyticsSummary(
       taskId: task.id,
@@ -1647,11 +1706,9 @@ void main() {
         scheduledDate: today,
         value: true,
       );
-      await repository.setBooleanHabitValue(
-        task: task,
-        scheduledDate: today.shiftDays(1),
-        value: null,
-      );
+      await TaskInstanceScheduler(
+        database,
+      ).ensureEntriesInRange(from: today.shiftDays(1), to: today.shiftDays(1));
       await repository.scheduleTaskGoalChangeForNextBlock(
         taskId: task.id,
         goalType: TaskGoalType.rollingSuccessCount,

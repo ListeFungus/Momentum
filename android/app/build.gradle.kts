@@ -17,7 +17,19 @@ val isolatedSharingTest = System.getenv("MOMENTUM_ISOLATED_ANDROID_BUILD") == "1
 val dartDefines = providers.gradleProperty("dart-defines").orNull.orEmpty()
     .split(",").map { String(Base64.getDecoder().decode(it)) }
 val sparkDefine = "MOMENTUM_SPARK=true" in dartDefines
+val debugSparkDefine = "MOMENTUM_DEBUG_SPARK=true" in dartDefines
 val demoDefine = "MOMENTUM_FIREBASE_EMULATORS=true" in dartDefines
+val playBuild = "MOMENTUM_PLAY=true" in dartDefines
+val playPackage = providers.environmentVariable("MOMENTUM_PLAY_ID").orNull
+require(playBuild == (playPackage != null)) { "Use tool/play/release.ps1 for Google Play" }
+if (playBuild) {
+    require(!mobilePreview && !isolatedSharingTest && !demoDefine && !debugSparkDefine && !sparkDefine)
+    require(playPackage!!.matches(Regex("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+")) &&
+        !playPackage.startsWith("com.example.")) { "Invalid Play application ID" }
+}
+require(!debugSparkDefine || (!mobilePreview && !isolatedSharingTest && !demoDefine && !sparkDefine)) {
+    "Live debug is only available in the regular Momentum app without Firebase emulators"
+}
 require(!sparkPreview || !demoDefine) { "A Spark Preview cannot use emulators" }
 require(sparkDefine == sparkPreview) { "Spark requires the Preview build script" }
 if (sparkPreview) {
@@ -34,6 +46,37 @@ if (sparkPreview) {
 }
 if ((!mobilePreview && !isolatedSharingTest && !demoDefine) || sparkPreview) apply(plugin = "com.google.gms.google-services")
 
+if (playBuild) {
+    // Keep the emulator and Preview configurations untouched, even during a build.
+    val config = file(providers.environmentVariable("MOMENTUM_PLAY_FIREBASE").get())
+    val json = groovy.json.JsonSlurper().parse(config) as Map<*, *>
+    require((json["project_info"] as Map<*, *>)["project_id"] == "momentum-dev-79fbc")
+    require((json["client"] as List<*>).count {
+        val info = (it as Map<*, *>)["client_info"] as Map<*, *>
+        (info["android_client_info"] as Map<*, *>)["package_name"] == playPackage
+    } == 1) { "Missing Play Firebase registration" }
+    // The plugin sets its default search paths in the task registration action.
+    // Override those only after registration, and only for this release task.
+    afterEvaluate {
+        tasks.named<com.google.gms.googleservices.GoogleServicesTask>("processReleaseGoogleServices") {
+            googleServicesJsonFiles.set(listOf(config))
+            googleServicesJsonFiles.disallowChanges()
+        }
+    }
+    androidComponents.beforeVariants { if (it.buildType != "release") it.enable = false }
+    // The engine in Flutter's Maven artifact is already stripped. Supply the
+    // matching tables separately, never as JNI libraries in the installed app.
+    val engineSymbols = file(providers.environmentVariable("MOMENTUM_PLAY_SYMBOLS").get())
+    androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+        for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64")) {
+            variant.bundleConfig.addMetadataFile(
+                "com.android.tools.build.debugsymbols/$abi",
+                layout.file(providers.provider { engineSymbols.resolve("$abi/libflutter.so.sym") }),
+            )
+        }
+    }
+}
+
 android {
     namespace = "com.example.momentum"
     compileSdk = flutter.compileSdkVersion
@@ -45,13 +88,11 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = if (mobilePreview) "com.example.momentum.preview" else "com.example.momentum"
+        applicationId = playPackage ?: if (mobilePreview) "com.example.momentum.preview" else "com.example.momentum"
         manifestPlaceholders["appLabel"] = if (mobilePreview) "Momentum Preview" else "Momentum"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 23
-        targetSdk = flutter.targetSdkVersion
+        // Google Play automatic protection requires API 24. Keep local builds compatible with API 23.
+        minSdk = if (playBuild) 24 else 23
+        targetSdk = if (playBuild) maxOf(36, flutter.targetSdkVersion) else flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -74,9 +115,11 @@ android {
             }
         }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = if (mobilePreview) signingConfigs.findByName("preview")
+            // AGP extracts the Dart AOT symbols before stripping the installed libraries.
+            if (playBuild) ndk.debugSymbolLevel = "SYMBOL_TABLE"
+            // Play bundles are signed separately with jarsigner. Gradle never gets the secret.
+            signingConfig = if (playBuild) null
+                else if (mobilePreview) signingConfigs.findByName("preview")
                 else signingConfigs.getByName("debug")
         }
     }

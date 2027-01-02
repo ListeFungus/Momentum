@@ -5,21 +5,39 @@ typedef SharedRow = Map<String, dynamic>;
 /// Read-only projection. Received items never go into the owner's local tables.
 class SharedDay {
   SharedDay._(this.scope, this.date, SharedRow data, this.notice)
-    : items = _rows(data['results']),
+    : ready = data.containsKey('outgoing'),
+      items = _rows(data['results']),
       projects = _rows(data['projects']),
       outgoing = _rows(data['outgoing']),
       avatars = {
         for (final e in (data['avatars'] as Map? ?? {}).entries)
           e.key as String: MemoryImage(base64Decode(e.value)),
-      };
+      } {
+    // Decode at the load boundary, so an invalid snapshot can never break
+    // the recipient's local list or fall through to local actions.
+    for (final item in items) {
+      if (item['kind'] != 'bundle') {
+        _projected[item] = _projectTask(item);
+      }
+    }
+  }
+
+  final _projected = <SharedRow, TaskForDate>{};
+  TaskForDate projectTask(SharedRow item) => _projected[item]!;
 
   static List<SharedRow> _rows(dynamic value) =>
       (value as List? ?? const []).map(_map).toList();
+  final bool ready;
   final SharingScope? scope;
   final DateTime date;
   final Widget? notice;
   final List<SharedRow> items, projects, outgoing;
   final Map<String, MemoryImage> avatars;
+
+  static bool canAnswer(SharedRow row) =>
+      row['waiting'] != true &&
+      row['pendingSync'] != true &&
+      _canAnswerShared(row, feed: true);
 
   static String projectKey(SharedRow item) =>
       'shared:${item['owner']}:${item['project']}';
@@ -154,8 +172,62 @@ class SharedDay {
     );
   }
 
-  Widget task(SharedRow item) =>
-      _SharedTaskRow(key: ValueKey(entryKey(item)), day: this, item: item);
+  // Map the authorized snapshot to the same model as a local occurrence.
+  // Never insert it into the recipient's private Drift tables.
+  TaskForDate _projectTask(SharedRow item) {
+    final db = scope!.sync.database;
+    final task = db.aufgaben.map(
+      transferAccountRow('aufgaben', _map(item['task']), upload: false)!,
+    );
+    final entry = db.taskEntries.map(
+      transferAccountRow('task_entries', {
+        ..._map(item['record']),
+        // The offline queue can already contain a newer answer.
+        'status': item['status'],
+        'checkbox_value': item['answer'],
+      }, upload: false)!,
+    );
+    if (task.id != item['taskId'] ||
+        entry.taskId != task.id ||
+        entry.id != item['entry'] ||
+        dayKey(entry.scheduledDate) != item['day'] ||
+        task.taskType != item['taskType'] ||
+        task.erfassungsmodus != item['mode']) {
+      throw const FormatException('Ungültiger gemeinsamer Eintrag');
+    }
+    final project =
+        item['project'] == null
+            ? null
+            : Project(
+              id: projectKey(item),
+              isCategory: item['isCategory'] == true,
+              isPrivate: false,
+              name: item['projectName'],
+              description: '',
+              colorHex: item['projectColor'] ?? '#667085',
+              sortOrder: 0,
+              revision: 0,
+              updatedAt: task.createdAt,
+            );
+    return TaskForDate(
+      task: task,
+      entry: entry,
+      project: project,
+      entryValue:
+          item['value'] == null
+              ? null
+              : db.taskEntryValues.map(_map(item['value'])),
+    );
+  }
+
+  Widget task(SharedRow item, {TaskForDate? projected, String? metaLabel}) =>
+      _SharedTaskBinding(
+        key: ValueKey(entryKey(item)),
+        day: this,
+        item: item,
+        task: item['kind'] == 'bundle' ? null : projected ?? projectTask(item),
+        metaLabel: metaLabel,
+      );
 
   Widget projectCard(
     BuildContext context,
@@ -164,6 +236,8 @@ class SharedDay {
   ) {
     final project = Project(
       id: grant['objectId'],
+      isCategory: grant['isCategory'] == true,
+      isPrivate: false,
       name: grant['title'],
       description: grant['description'] ?? '',
       colorHex: grant['color'] ?? '#667085',
@@ -173,6 +247,16 @@ class SharedDay {
     );
     return ProjectCard(
       project: project,
+      categoryName:
+          projects
+              .where(
+                (p) =>
+                    p['owner'] == grant['owner'] &&
+                    p['objectId'] == grant['categoryId'],
+              )
+              .firstOrNull?['title'],
+      closed: grant['goalClosed'] == true,
+      aborted: grant['goalAborted'] == true,
       avatar: avatar([grant]),
       onOpen:
           () => Navigator.push(

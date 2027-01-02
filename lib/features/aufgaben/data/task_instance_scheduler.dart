@@ -12,6 +12,8 @@ import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
 import 'package:momentum/features/aufgaben/data/task_entries_tabelle.dart';
 import 'package:momentum/features/aufgaben/data/task_lifecycle_service.dart';
 import 'package:momentum/features/aufgaben/data/task_occurrence_identity.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
+import 'package:momentum/features/auszeiten/data/time_off.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
 
@@ -106,6 +108,12 @@ class TaskInstanceScheduler {
               .get();
       final relevantPolicies =
           policyRows.map((row) => row.read<String>('missed_policy')).toSet();
+      // Replaying older dates can still create missing occurrences. Until
+      // that happens, no policy can act before its first open occurrence.
+      final firstPending =
+          relevantPolicies.any((p) => p != MissedPolicy.none)
+              ? await _earliestPendingWithPolicy()
+              : null;
       final activeTasks =
           await (_database.select(_database.aufgaben)..where(
             (task) => task.isActive.equals(true) & task.trashedAt.isNull(),
@@ -129,6 +137,8 @@ class TaskInstanceScheduler {
       for (final version in versions) {
         versionsByTask.putIfAbsent(version.taskId, () => []).add(version);
       }
+      // Include adjacent dates even for a single-day run. A legacy midnight
+      // timestamp can fall outside the queried day after a timezone change.
       final existingRows =
           await (_database.selectOnly(_database.taskEntries)
                 ..addColumns([
@@ -137,10 +147,10 @@ class TaskInstanceScheduler {
                 ])
                 ..where(
                   _database.taskEntries.scheduledDate.isBiggerOrEqualValue(
-                        rangeStart,
+                        _addLocalDays(rangeStart, -2),
                       ) &
                       _database.taskEntries.scheduledDate.isSmallerOrEqualValue(
-                        rangeEnd,
+                        _addLocalDays(rangeEnd, 3),
                       ) &
                       _database.taskEntries.taskId.isIn(activeTaskIds),
                 ))
@@ -153,19 +163,9 @@ class TaskInstanceScheduler {
             .putIfAbsent(taskId, () => <String>{})
             .add(dayKey(date));
       }
-      final firstVersionRows =
-          await _database
-              .customSelect(
-                'SELECT task_id, MIN(valid_from) AS first_day '
-                'FROM task_definition_versions WHERE superseded_at IS NULL '
-                'GROUP BY task_id',
-              )
-              .get();
       final firstVersionDays = {
-        for (final row in firstVersionRows)
-          row.read<String>('task_id'): DateTime.fromMillisecondsSinceEpoch(
-            row.read<int>('first_day') * 1000,
-          ),
+        for (final item in versionsByTask.entries)
+          item.key: item.value.first.validFrom,
       };
       final interruptions =
           await _database.select(_database.taskPlanningInterruptions).get();
@@ -175,21 +175,31 @@ class TaskInstanceScheduler {
             .putIfAbsent(interruption.taskId, () => [])
             .add(interruption);
       }
+      final holds = await TaskWorkService(_database, now: _now).holds();
+      final timeOff = await TimeOffIndex.load(_database);
       var date = rangeStart;
       while (!date.isAfter(rangeEnd)) {
-        if (relevantPolicies.contains(MissedPolicy.direct)) {
+        final checkPending =
+            createdCount > 0 ||
+            (firstPending != null && !date.isBefore(firstPending));
+        if (checkPending && relevantPolicies.contains(MissedPolicy.direct)) {
           await _applyDirectMissedConsequences(
+            timeOff: timeOff,
+            holds: holds,
             referenceDate: date,
             taskType: taskType,
           );
         }
-        if (relevantPolicies.contains(MissedPolicy.buffer)) {
+        if (checkPending && relevantPolicies.contains(MissedPolicy.buffer)) {
           await _applyBufferMissedConsequences(
+            timeOff: timeOff,
+            holds: holds,
             referenceDate: date,
             taskType: taskType,
           );
         }
         createdCount += await _ensureEntriesForSingleDate(
+          timeOff: timeOff,
           date: date,
           taskType: taskType,
           activeTasks: activeTasks,
@@ -198,8 +208,14 @@ class TaskInstanceScheduler {
           firstVersionDays: firstVersionDays,
           interruptionsByTask: interruptionsByTask,
         );
-        if (relevantPolicies.contains(MissedPolicy.carryover)) {
-          await _applyCarryoverLimits(referenceDate: date, taskType: taskType);
+        if ((checkPending || createdCount > 0) &&
+            relevantPolicies.contains(MissedPolicy.carryover)) {
+          await _applyCarryoverLimits(
+            timeOff: timeOff,
+            referenceDate: date,
+            taskType: taskType,
+            holds: holds,
+          );
         }
         date = _addLocalDays(date, 1);
       }
@@ -242,7 +258,31 @@ class TaskInstanceScheduler {
     return earliestDate ?? selectedDate;
   }
 
+  Future<DateTime?> _earliestPendingWithPolicy() async {
+    final entries = _database.taskEntries;
+    final versions = _database.taskDefinitionVersions;
+    final first = entries.scheduledDate.min();
+    final query =
+        _database.selectOnly(entries)
+          ..addColumns([first])
+          ..join([
+            leftOuterJoin(
+              versions,
+              versions.id.equalsExp(entries.taskDefinitionVersionId),
+              useColumns: false,
+            ),
+          ])
+          ..where(
+            entries.status.equals(TaskEntryStatus.pending) &
+                (versions.id.isNull() |
+                    versions.missedPolicy.equals(MissedPolicy.none).not()),
+          );
+    return (await query.getSingle()).read(first);
+  }
+
   Future<int> _applyDirectMissedConsequences({
+    required TimeOffIndex timeOff,
+    required Map<String, WorkHold> holds,
     required DateTime referenceDate,
     required String? taskType,
   }) async {
@@ -250,6 +290,7 @@ class TaskInstanceScheduler {
     final rows = await _pendingEntriesForPolicy(
       cutoffDate: cutoffDate,
       policy: MissedPolicy.direct,
+      timeOff: timeOff,
     );
     if (rows.isEmpty) {
       return 0;
@@ -270,7 +311,12 @@ class TaskInstanceScheduler {
           task.missedConsequence == MissedConsequence.keepNeutral
               ? TaskEntryStatus.noEntry
               : TaskEntryStatus.failure;
-      final effectiveAt = _addLocalDays(entry.scheduledDate, 1);
+      final hold = holds[entry.id];
+      final effectiveAt =
+          hold == null
+              ? _addLocalDays(entry.scheduledDate, 1)
+              : hold.effectiveDate(entry.scheduledDate, 1);
+      if (effectiveAt == null || effectiveAt.isAfter(cutoffDate)) continue;
 
       await (_database.update(_database.taskEntries)
         ..where((candidate) => candidate.id.equals(entry.id))).write(
@@ -294,6 +340,8 @@ class TaskInstanceScheduler {
   }
 
   Future<int> _applyBufferMissedConsequences({
+    required TimeOffIndex timeOff,
+    required Map<String, WorkHold> holds,
     required DateTime referenceDate,
     required String? taskType,
   }) async {
@@ -301,6 +349,7 @@ class TaskInstanceScheduler {
     final rows = await _pendingEntriesForPolicy(
       cutoffDate: cutoffDate,
       policy: MissedPolicy.buffer,
+      timeOff: timeOff,
     );
     if (rows.isEmpty) {
       return 0;
@@ -325,12 +374,15 @@ class TaskInstanceScheduler {
         continue;
       }
 
-      final effectiveAt = _addLocalDays(
-        entry.scheduledDate,
-        task.missedBufferDays + 1,
-      );
-
-      if (effectiveAt.isAfter(cutoffDate)) {
+      final hold = holds[entry.id];
+      final effectiveAt =
+          hold == null
+              ? _addLocalDays(entry.scheduledDate, task.missedBufferDays + 1)
+              : hold.effectiveDate(
+                entry.scheduledDate,
+                task.missedBufferDays + 1,
+              );
+      if (effectiveAt == null || effectiveAt.isAfter(cutoffDate)) {
         continue;
       }
 
@@ -356,6 +408,8 @@ class TaskInstanceScheduler {
   }
 
   Future<int> _applyCarryoverLimits({
+    required TimeOffIndex timeOff,
+    required Map<String, WorkHold> holds,
     required DateTime referenceDate,
     required String? taskType,
   }) async {
@@ -363,6 +417,7 @@ class TaskInstanceScheduler {
     final rows = await _pendingEntriesForPolicy(
       cutoffDate: cutoffDate,
       policy: MissedPolicy.carryover,
+      timeOff: timeOff,
       includeCutoff: true,
       plannedOnly: true,
     );
@@ -400,6 +455,7 @@ class TaskInstanceScheduler {
       for (final pair in group.take(overflowCount)) {
         if (taskType != null && pair.$2.taskType != taskType) continue;
         final entry = pair.$1;
+        if (holds[entry.id]?.activeThrough(cutoffDate) == true) continue;
         await (_database.update(_database.taskEntries)
           ..where((candidate) => candidate.id.equals(entry.id))).write(
           TaskEntriesCompanion(
@@ -423,6 +479,7 @@ class TaskInstanceScheduler {
   }
 
   Future<List<TypedResult>> _pendingEntriesForPolicy({
+    required TimeOffIndex timeOff,
     required DateTime cutoffDate,
     required String policy,
     bool includeCutoff = false,
@@ -454,7 +511,14 @@ class TaskInstanceScheduler {
     if (includeCutoff) {
       query.orderBy([OrderingTerm.asc(entries.scheduledDate)]);
     }
-    return query.get();
+    if (timeOff.isEmpty) return query.get();
+    return query.get().then(
+      (rows) =>
+          rows.where((row) {
+            final entry = row.readTable(entries);
+            return !_suspended(timeOff, entry.taskId, entry.scheduledDate);
+          }).toList(),
+    );
   }
 
   Future<bool> isDueOnDate(
@@ -481,6 +545,7 @@ class TaskInstanceScheduler {
   Future<bool> _isResolvedTaskDueOnDate(
     Aufgabe task,
     DateTime selectedDate, {
+    TimeOffIndex? timeOff,
     DateTime? trackingStart,
   }) async {
     if (_isPureTrackingTask(task)) {
@@ -514,7 +579,7 @@ class TaskInstanceScheduler {
     }
 
     if (task.recurrence == HabitRecurrence.weeklyAfterCompletion) {
-      return _isAfterCompletionDue(task, selectedDate, 7);
+      return _isAfterCompletionDue(task, selectedDate, 7, timeOff);
     }
 
     if (HabitRecurrence.isCustomAfterCompletion(task.recurrence)) {
@@ -522,25 +587,19 @@ class TaskInstanceScheduler {
         task,
         selectedDate,
         HabitRecurrence.customAfterCompletionDays(task.recurrence),
+        timeOff,
       );
     }
 
-    if (task.recurrence == HabitRecurrence.weeklyFixedDays) {
-      return _isActiveOnWeekday(task, selectedDate.weekday);
-    }
-
-    if (task.recurrence == HabitRecurrence.monthlyFixedDays) {
-      return _isActiveOnMonthDay(task, selectedDate);
-    }
-
-    if (task.recurrence == HabitRecurrence.none) {
-      return false;
-    }
-
-    return true;
+    return HabitRecurrence.matchesCalendarDay(
+      task.recurrence,
+      task.activeWeekdays,
+      selectedDate,
+    );
   }
 
   Future<int> _ensureEntriesForSingleDate({
+    required TimeOffIndex timeOff,
     required DateTime date,
     required String? taskType,
     required List<Aufgabe> activeTasks,
@@ -553,6 +612,16 @@ class TaskInstanceScheduler {
     final dateKey = dayKey(date);
 
     for (final task in activeTasks) {
+      final existing = existingEntryDays[task.id];
+      if (existing != null &&
+          (existing.contains(dateKey) ||
+              task.recurrence == HabitRecurrence.none &&
+                  (versionsByTask[task.id]?.every(
+                        (v) => v.recurrence == HabitRecurrence.none,
+                      ) ??
+                      true))) {
+        continue;
+      }
       final firstVersionDay = firstVersionDays[task.id];
       // Before both the tracking start and its first definition, no historical
       // occurrence can exist. Avoid resolving each future tracking every day.
@@ -577,9 +646,11 @@ class TaskInstanceScheduler {
         versionsByTask[task.id],
       );
       if (taskType != null && effectiveTask.taskType != taskType) continue;
+      if (_isPureTrackingTask(effectiveTask)) continue;
       final isDue = await _isResolvedTaskDueOnDate(
         effectiveTask,
         date,
+        timeOff: timeOff,
         trackingStart: task.startDate,
       );
       if (isDue) {
@@ -591,14 +662,6 @@ class TaskInstanceScheduler {
     final now = _now();
 
     for (final task in dueTasks) {
-      if (_isPureTrackingTask(task)) {
-        continue;
-      }
-
-      if (existingEntryDays[task.id]?.contains(dateKey) ?? false) {
-        continue;
-      }
-
       await _database
           .into(_database.taskEntries)
           .insert(
@@ -662,76 +725,89 @@ class TaskInstanceScheduler {
     Aufgabe task,
     DateTime date,
     int intervalDays,
+    TimeOffIndex? timeOff,
   ) async {
+    final breaks = timeOff ?? await TimeOffIndex.load(_database);
+    final duringBreak = _suspended(breaks, task.id, date);
+    final openQuery =
+        _database.select(_database.taskEntries)
+          ..where(
+            (entry) =>
+                entry.taskId.equals(task.id) &
+                entry.status.isIn({
+                  TaskEntryStatus.pending,
+                  TaskEntryStatus.noEntry,
+                }) &
+                entry.scheduledDate.isSmallerOrEqualValue(date),
+          )
+          ..orderBy([(entry) => OrderingTerm.asc(entry.scheduledDate)]);
+    if (breaks.isEmpty) openQuery.limit(1);
     final openEntry =
-        await (_database.select(_database.taskEntries)
-              ..where(
-                (entry) =>
-                    entry.taskId.equals(task.id) &
-                    entry.status.isIn({
-                      TaskEntryStatus.pending,
-                      TaskEntryStatus.noEntry,
-                    }) &
-                    entry.scheduledDate.isSmallerOrEqualValue(date),
-              )
-              ..orderBy([(entry) => OrderingTerm.asc(entry.scheduledDate)])
-              ..limit(1))
-            .getSingleOrNull();
+        (await openQuery.get())
+            .where(
+              (e) =>
+                  !_suspended(breaks, task.id, e.scheduledDate) ||
+                  (duringBreak &&
+                      breaks.periods.any(
+                        (p) =>
+                            p.covers(task.id, e.scheduledDate) &&
+                            p.covers(task.id, date),
+                      )),
+            )
+            .firstOrNull;
 
     if (openEntry != null) {
       return _dateOnly(openEntry.scheduledDate) == date;
     }
 
+    final lastQuery =
+        _database.select(_database.taskEntries)
+          ..where(
+            (entry) =>
+                entry.taskId.equals(task.id) &
+                entry.status.isIn(TaskEntryStatus.finalValues) &
+                entry.scheduledDate.isSmallerThanValue(date),
+          )
+          ..orderBy([(entry) => OrderingTerm.desc(entry.scheduledDate)]);
+    if (breaks.isEmpty) lastQuery.limit(1);
     final lastFinalEntry =
-        await (_database.select(_database.taskEntries)
-              ..where(
-                (entry) =>
-                    entry.taskId.equals(task.id) &
-                    entry.status.isIn(TaskEntryStatus.finalValues) &
-                    entry.scheduledDate.isSmallerThanValue(date),
-              )
-              ..orderBy([
-                (entry) => OrderingTerm.desc(entry.effectiveAt),
-                (entry) => OrderingTerm.desc(entry.scheduledDate),
-              ])
-              ..limit(1))
-            .getSingleOrNull();
+        (await lastQuery.get())
+            .where((e) => !_suspended(breaks, task.id, e.scheduledDate))
+            .firstOrNull;
 
     final lastEffectiveDate =
-        lastFinalEntry?.effectiveAt ?? lastFinalEntry?.finalizedAt;
+        lastFinalEntry == null ? null : recurrenceAnchor(lastFinalEntry);
 
     if (lastEffectiveDate == null) {
       return true;
     }
 
-    return !date.isBefore(_addLocalDays(lastEffectiveDate, intervalDays));
+    if (date.isBefore(_addLocalDays(lastEffectiveDate, intervalDays))) {
+      return false;
+    }
+    // A correction can move the predecessor's effective day earlier. A
+    // successor that was already scheduled still owns this interval.
+    final successor =
+        await (_database.select(_database.taskEntries)
+              ..where(
+                (entry) =>
+                    entry.taskId.equals(task.id) &
+                    entry.scheduledDate.isBiggerThanValue(date),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return successor == null;
   }
 }
+
+// A personal break on shared content affects the owner's own statistics,
+// never another person's deadline or successor.
+bool _suspended(TimeOffIndex index, String taskId, DateTime day) =>
+    index.excludes(taskId, day) && !index.personalOnly(taskId, day);
 
 bool _isPureTrackingTask(Aufgabe task) {
   return task.erfassungsmodus == TaskCaptureMode.value &&
       task.valueCommitment == TaskValueCommitment.pureTracking;
-}
-
-bool _isActiveOnWeekday(Aufgabe task, int weekday) {
-  return task.activeWeekdays
-      .split(',')
-      .map(int.tryParse)
-      .whereType<int>()
-      .contains(weekday);
-}
-
-bool _isActiveOnMonthDay(Aufgabe task, DateTime date) {
-  final selectedDays =
-      task.activeWeekdays.split(',').map(int.tryParse).whereType<int>().toSet();
-
-  return selectedDays.contains(date.day) ||
-      (selectedDays.contains(_lastDayOfMonthValue) && _isLastDayOfMonth(date));
-}
-
-bool _isLastDayOfMonth(DateTime date) {
-  final nextDay = _addLocalDays(date, 1);
-  return nextDay.day == 1;
 }
 
 String? _statusForPostBufferBehavior(String behavior) {
@@ -743,8 +819,6 @@ String? _statusForPostBufferBehavior(String behavior) {
   }
   return null;
 }
-
-const _lastDayOfMonthValue = 32;
 
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 

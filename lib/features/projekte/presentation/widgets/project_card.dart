@@ -10,11 +10,17 @@ class ProjectCard extends StatelessWidget {
     this.onDelete,
     this.avatar,
     this.onArchive,
+    this.categoryName,
+    this.closed = false,
+    this.aborted = false,
     this.archiveLabel = 'Projekt archivieren',
     super.key,
   });
 
   final Project project;
+  final bool closed;
+  final bool aborted;
+  final String? categoryName;
   final VoidCallback onOpen;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -24,6 +30,7 @@ class ProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final type = project.isCategory ? 'Kategorie' : 'Projekt';
     final hasDescription = project.description.trim().isNotEmpty;
     final projectColor = colorFromHex(project.colorHex);
     final luminance = projectColor.computeLuminance();
@@ -34,7 +41,7 @@ class ProjectCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Projekt ${project.name} öffnen',
+      label: '$type ${project.name} öffnen',
       child: Material(
         color: projectColor,
         elevation: 3,
@@ -65,10 +72,20 @@ class ProjectCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (avatar != null) avatar!,
+                    if (project.isPrivate)
+                      Icon(
+                        Icons.lock_outline,
+                        color: foregroundColor,
+                        semanticLabel: 'Privat',
+                      )
+                    else if (avatar != null)
+                      avatar!,
                     if (onEdit != null || onDelete != null || onArchive != null)
                       PopupMenuButton<_ProjectAction>(
-                        tooltip: 'Projektoptionen',
+                        tooltip:
+                            project.isCategory
+                                ? 'Kategorieoptionen'
+                                : 'Projektoptionen',
                         onSelected: (action) {
                           switch (action) {
                             case _ProjectAction.edit:
@@ -93,13 +110,13 @@ class ProjectCard extends StatelessWidget {
                                   ),
                                 ),
                               if (onEdit != null)
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: _ProjectAction.edit,
                                   child: Row(
                                     children: [
                                       Icon(Icons.edit_outlined),
                                       SizedBox(width: 12),
-                                      Text('Projekt bearbeiten'),
+                                      Text('$type bearbeiten'),
                                     ],
                                   ),
                                 ),
@@ -124,6 +141,13 @@ class ProjectCard extends StatelessWidget {
                       ),
                   ],
                 ),
+                if (categoryName != null)
+                  Text(
+                    categoryName!,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium?.copyWith(color: foregroundColor),
+                  ),
                 if (hasDescription) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -137,10 +161,24 @@ class ProjectCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Icon(Icons.folder_open, color: foregroundColor, size: 18),
+                    Icon(
+                      aborted
+                          ? Icons.stop_circle_outlined
+                          : closed
+                          ? Icons.check_circle_outline
+                          : project.isCategory
+                          ? Icons.folder_open
+                          : Icons.flag_outlined,
+                      color: foregroundColor,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Text(
-                      'Projekt öffnen',
+                      aborted
+                          ? 'Abgebrochen'
+                          : closed
+                          ? 'Abgeschlossen'
+                          : '$type öffnen',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         color: foregroundColor,
                         fontWeight: FontWeight.w700,

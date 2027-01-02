@@ -1,13 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:momentum/features/projekte/data/project_goal_repository.dart';
 
 import 'package:momentum/core/firebase/spark_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:momentum/core/database/account_change_journal.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/database/calendar_dates.dart';
 import 'package:momentum/core/database/personal_tables.dart';
 import 'package:momentum/core/firebase/momentum_firebase.dart';
 import 'package:momentum/core/settings/personal_reminders.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
+import 'package:momentum/features/auszeiten/data/time_off.dart';
 
 class AccountSync extends ChangeNotifier {
   AccountSync({
@@ -37,6 +42,8 @@ class AccountSync extends ChangeNotifier {
   String? _message;
   int _pending = 0;
   int? _sharingRevision;
+  final _goalDigests = <String, String>{};
+  (int, DateTime)? _lastGoalSync;
   Future<void>? _signalWork;
   final _sharedDays = <String, Future<Map<String, dynamic>>>{};
   final _monotonicClock = Stopwatch()..start();
@@ -263,7 +270,8 @@ class AccountSync extends ChangeNotifier {
 
   Future<Map<String, dynamic>> _loadSharedDay(String date) async {
     final journal = _journal!;
-    final key = 'shared-day:$date';
+    // Earlier cached rows lack the task definition needed by TaskCard.
+    final key = 'shared-day:v2:$date';
     final revision = _sharingRevision;
     try {
       final clients = await firebase.ready();
@@ -276,8 +284,14 @@ class AccountSync extends ChangeNotifier {
       }
       if (_isCurrentSession(clients)) {
         await journal.cacheProjection(key, data);
+        final breaks = await TimeOffIndex.load(database);
         final completed = (data['results'] as List)
-            .where((row) => row['status'] != null && row['status'] != 'pending')
+            .where((row) => row['isExcused'] == true ||
+                (row['status'] != null && row['status'] != 'pending') ||
+                (!breaks.isEmpty && breaks.excludes(
+                  'shared:${row['owner']}:${row['taskId']}',
+                  DateTime.parse(row['day'] as String),
+                )))
             .map((row) => row['entry'] as String);
         await PersonalReminders.cancel(uid, completed);
       }
@@ -470,14 +484,60 @@ class AccountSync extends ChangeNotifier {
         _requested = true;
         return;
       }
+      await TaskWorkService(database).refreshLinks();
       _initialComplete = true;
     }
+    await _publishGoals(clients, journal, cursor);
     _message =
         declinedSharing
             ? 'Eine gemeinsame Änderung konnte mit dem aktuellen Zugriff nicht übernommen werden.'
             : declined
             ? 'Einige Änderungen konnten wegen eines neueren oder gelöschten Eintrags nicht übernommen werden.'
             : null;
+  }
+
+  Future<void> _publishGoals(
+    FirebaseClients clients,
+    AccountChangeJournal journal,
+    int cursor,
+  ) async {
+    final goals = ProjectGoalRepository(database);
+    final version = (cursor, goals.today);
+    if (_lastGoalSync == version) return;
+    final rows = await database.select(database.projectGoalPlans).get();
+    if (rows.isEmpty) {
+      _goalDigests.clear();
+      _lastGoalSync = version;
+      return;
+    }
+    final projects = await database.select(database.projects).get();
+    final active = {
+      for (final p in projects)
+        if (p.trashedAt == null && p.deletedAt == null) p.id: p.revision,
+    };
+    _goalDigests.removeWhere((key, _) => !active.containsKey(key));
+    for (final row in rows) {
+      if (!_isCurrentSession(clients) || _paused) return;
+      final id = row.projectId;
+      if (!active.containsKey(id)) continue;
+      final values = (await goals.load(id)).sharedProjection();
+      final digest =
+          sha256
+              .convert(utf8.encode(jsonEncode([active[id], values])))
+              .toString();
+      if (_goalDigests[id] == digest) continue;
+      if (await journal.pendingOperations() != 0) {
+        _requested = true;
+        return;
+      }
+      await _call(clients, 'publishProjectGoals', {
+        'project': id,
+        'cursor': cursor,
+        ...values,
+      });
+      _goalDigests[id] = digest;
+    }
+    _lastGoalSync = version;
   }
 
   Future<int?> _download(
@@ -563,6 +623,7 @@ class AccountSync extends ChangeNotifier {
     final keys = table.$primaryKey.map((column) => column.$name).toList();
     final data = row['data'];
     final image = data == null ? null : Map<String, Object?>.from(data as Map);
+    if (image != null) restoreContainerDefaults(name as String, image);
     if (key.length != keys.length ||
         (image != null &&
             (image.length != columns.length ||
@@ -595,19 +656,6 @@ class AccountSync extends ChangeNotifier {
 
 // Drift stores DateTime as seconds since epoch. Transport local calendar days
 // as dates so opening the same account in another zone does not change the day.
-const _calendarColumns = <String, Set<String>>{
-  'aufgaben': {'start_date', 'end_date', 'due_date'},
-  'task_definition_versions': {
-    'valid_from',
-    'start_date',
-    'end_date',
-    'due_date',
-  },
-  'task_entries': {'scheduled_date', 'original_scheduled_date', 'performed_on'},
-  'task_pending_definition_changes': {'effective_date'},
-  'task_project_assignment_changes': {'effective_date'},
-  'task_value_bundle_versions': {'valid_from', 'valid_to'},
-};
 
 Map<String, Object?>? transferAccountRow(
   String table,
@@ -615,7 +663,11 @@ Map<String, Object?>? transferAccountRow(
   required bool upload,
 }) {
   if (row == null) return null;
-  final dateColumns = _calendarColumns[table] ?? const <String>{};
+  if (!upload) {
+    row = Map<String, Object?>.of(row);
+    restoreContainerDefaults(table, row);
+  }
+  final dateColumns = calendarDateColumns[table] ?? const <String>{};
   return row.map((field, value) {
     if (value == null || !dateColumns.contains(field)) {
       return MapEntry(field, value);

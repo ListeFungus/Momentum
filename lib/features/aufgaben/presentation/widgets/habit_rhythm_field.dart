@@ -12,6 +12,7 @@ class HabitRhythmField extends StatefulWidget {
     required this.onDaysChanged,
     this.enabled = true,
     this.includeNone = false,
+    this.flexible = false,
     super.key,
   });
 
@@ -21,6 +22,7 @@ class HabitRhythmField extends StatefulWidget {
   final ValueChanged<Set<int>> onDaysChanged;
   final bool enabled;
   final bool includeNone;
+  final bool flexible;
 
   @override
   State<HabitRhythmField> createState() => _HabitRhythmFieldState();
@@ -57,6 +59,7 @@ class _HabitRhythmFieldState extends State<HabitRhythmField> {
       children: [
         DropdownButtonFormField<String>(
           value: mainRhythm,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: 'Rhythmus',
             helperText:
@@ -70,6 +73,12 @@ class _HabitRhythmFieldState extends State<HabitRhythmField> {
               const DropdownMenuItem(
                 value: HabitRecurrence.none,
                 child: Text('Kein / Einmalig'),
+              ),
+            if (widget.flexible ||
+                widget.recurrence == HabitRecurrence.chooseNext)
+              const DropdownMenuItem(
+                value: HabitRecurrence.chooseNext,
+                child: Text('Beim Abhaken wählen'),
               ),
             const DropdownMenuItem(
               value: HabitRecurrence.daily,
@@ -99,6 +108,13 @@ class _HabitRhythmFieldState extends State<HabitRhythmField> {
                   }
                   : null,
         ),
+        if (widget.recurrence == HabitRecurrence.chooseNext)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Der erste Termin ist der Starttag. Beim Abhaken wählst du den nächsten Termin oder beendest die Serie.',
+            ),
+          ),
         if (widget.recurrence == HabitRecurrence.none) ...[
           const SizedBox(height: 8),
           _HelperText(

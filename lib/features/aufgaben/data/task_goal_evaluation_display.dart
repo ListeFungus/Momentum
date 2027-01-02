@@ -21,13 +21,10 @@ class TaskGoalEvaluationDisplay {
         value: _stateLabel(summary),
         detail:
             summary.requiredSuccessCount > 0
-                ? '${summary.successCount} von ${summary.requiredSuccessCount} Erfolgen'
+                ? '${summary.countedEntries} von ${summary.requiredSuccessCount} ${summary.countMode.unit}'
                 : null,
         infoText:
-            'Zeigt, ob das Ziel im aktuellen Zielzeitraum erreicht ist. '
-            'Gezählt werden nur Erfolge. Kein Eintrag und Misserfolge zählen '
-            'nicht als Erfolg; offene Einträge können das Ziel noch erreichbar '
-            'machen.',
+            '${summary.countMode.hint} Offene und fehlende Einträge zählen nicht.',
         isAvailable: summary.hasGoal && summary.isSupported && summary.hasData,
         unavailableReason: _unavailableReason(summary),
       ),
@@ -36,24 +33,21 @@ class TaskGoalEvaluationDisplay {
         value: _formatRate(summary.successProgress),
         detail:
             summary.requiredSuccessCount > 0
-                ? '${summary.successCount} von ${summary.requiredSuccessCount}'
+                ? '${summary.countedEntries} von ${summary.requiredSuccessCount}'
                 : null,
         infoText:
-            'Vergleicht die erreichten Erfolge mit der benötigten Anzahl für '
-            'dieses Ziel. Der Wert kann 100 % erreichen, auch wenn zusätzlich '
-            'Misserfolge oder Kein-Eintrag-Fälle sichtbar bleiben.',
+            'Vergleicht die gezählten Eingaben mit deinem Ziel. ${summary.countMode.hint}',
         isAvailable: summary.hasGoal && summary.isSupported && summary.hasData,
         unavailableReason: _unavailableReason(summary),
       ),
       period: TaskAnalyticsMetricDisplay(
         label: 'Zielzeitraum',
-        value: '${summary.windowDays} Tage',
+        value: summary.windowDays == 1 ? '1 Tag' : '${summary.windowDays} Tage',
         detail:
             '${_formatDate(summary.periodStart)} bis '
             '${_formatDate(summary.periodEnd)}',
         infoText:
-            'Die erste Zielbewertung schaut rollierend rückwärts auf diesen '
-            'Zeitraum inklusive heute.',
+            'Gezählt werden Eingaben im angezeigten Zeitraum bis einschließlich heute.',
         isAvailable: summary.hasGoal,
         unavailableReason:
             summary.hasGoal ? null : 'Diese Aufgabe hat kein Ziel.',
@@ -62,8 +56,7 @@ class TaskGoalEvaluationDisplay {
         label: 'Noch offen',
         value: summary.pendingCount.toString(),
         infoText:
-            'Offene Einträge sind noch nicht endgültig bewertet. Sie zählen '
-            'nicht als Erfolg, können das Ziel aber noch erreichbar machen.',
+            'Offene Einträge zählen erst, wenn du eine passende Eingabe machst.',
         isAvailable: summary.hasGoal && summary.isSupported,
         unavailableReason: _unavailableReason(summary),
       ),
@@ -71,17 +64,18 @@ class TaskGoalEvaluationDisplay {
         label: 'Datenhinweis',
         value:
             summary.hasDataQualityWarning
-                ? '${summary.failureCount + summary.noEntryCount} auffällig'
+                ? '${summary.warningCount} auffällig'
                 : 'Unauffällig',
         detail:
             summary.hasDataQualityWarning
-                ? '${summary.failureCount} Misserfolge, '
-                    '${summary.noEntryCount} Kein Eintrag'
+                ? summary.countMode == GoalCountMode.success
+                    ? '${summary.failureCount} Misserfolge, ${summary.noEntryCount} Kein Eintrag'
+                    : '${summary.noEntryCount} ohne Eintrag'
                 : null,
         infoText:
-            'Misserfolge und Kein-Eintrag-Fälle werden neben dem Zielstatus '
-            'sichtbar gehalten. So wirkt ein erreichtes Ziel nicht sauberer, '
-            'als die Daten tatsächlich sind.',
+            summary.countMode == GoalCountMode.success
+                ? 'Hier siehst du Misserfolge und Tage ohne Eintrag.'
+                : 'Hier siehst du Tage, die ohne Eingabe abgeschlossen wurden.',
         isAvailable: summary.hasGoal && summary.isSupported && summary.hasData,
         unavailableReason: _unavailableReason(summary),
       ),
@@ -138,8 +132,8 @@ class TaskGoalHistoryDisplay {
                   '${_formatDate(block.periodEnd)}',
               status: _historyStateLabel(block),
               detail:
-                  '${block.successCount} von '
-                  '${block.requiredSuccessCount} Erfolgen',
+                  '${block.countedEntries} von '
+                  '${block.requiredSuccessCount} ${TaskGoalType.mode(block.goalType).unit}',
               message: block.message,
               isEvaluated: block.isEvaluated,
             );

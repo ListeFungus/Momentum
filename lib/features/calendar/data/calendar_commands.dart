@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/task_definition_version_writer.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
 import 'package:uuid/uuid.dart';
 
 import 'calendar_clock.dart';
@@ -19,6 +20,7 @@ class CalendarCommands {
     required TaskEntry? expectedEntry,
     required DateTime? day,
     required CalendarPlanning planning,
+    void Function(Aufgabe, TaskEntry)? onSaved,
   }) async {
     planning.validate();
     final today = calendarDay(clock.now());
@@ -30,7 +32,11 @@ class CalendarCommands {
       final entries =
           await (database.select(database.taskEntries)
             ..where((e) => e.taskId.equals(task.id))).get();
-      final entry = entries.firstOrNull;
+      final series = task.recurrence != 'none';
+      final entry =
+          series
+              ? entries.where((e) => e.id == expectedEntry?.id).firstOrNull
+              : entries.firstOrNull;
       if (task.toJson().toString() != expectedTask.toJson().toString() ||
           entry?.id != expectedEntry?.id ||
           entry?.revision != expectedEntry?.revision ||
@@ -41,8 +47,8 @@ class CalendarCommands {
       }
       if (task.trashedAt != null ||
           !task.isActive ||
-          task.recurrence != 'none' ||
-          entries.length > 1 ||
+          (series && !canPlanSingleOccurrence(task, entry, today)) ||
+          (!series && entries.length > 1) ||
           (entry != null && entry.status != TaskEntryStatus.pending)) {
         throw StateError(
           'Nur offene, unabhängige einmalige Termine können direkt geändert werden. Serien bitte regulär bearbeiten.',
@@ -92,6 +98,33 @@ class CalendarCommands {
         );
       }
       clock.validate(target ?? today, planning);
+      if (series) {
+        if (target != today) {
+          throw StateError(
+            'Bei einer Serie lässt sich nur die Uhrzeit des heutigen Eintrags ändern.',
+          );
+        }
+        if (entry!.plannedStartMinute == planning.startMinute &&
+            entry.plannedDurationMinutes == planning.durationMinutes) {
+          return;
+        }
+        await (database.update(database.taskEntries)
+          ..where((e) => e.id.equals(entry.id))).write(
+          TaskEntriesCompanion(
+            plannedStartMinute: Value(planning.startMinute),
+            plannedDurationMinutes: Value(planning.durationMinutes),
+            revision: Value(entry.revision + 1),
+            updatedAt: Value(clock.now().toUtc()),
+          ),
+        );
+        if (onSaved != null) {
+          final after =
+              await (database.select(database.taskEntries)
+                ..where((e) => e.id.equals(entry.id))).getSingle();
+          onSaved(task, after);
+        }
+        return;
+      }
       if (task.dueDate == target &&
           task.plannedStartMinute == planning.startMinute &&
           task.plannedDurationMinutes == planning.durationMinutes) {
@@ -132,6 +165,9 @@ class CalendarCommands {
             updatedAt: Value(now),
           ),
         );
+        if (target != null && target != entry.scheduledDate) {
+          await TaskWorkService(database, now: clock.now).rescheduled(entry);
+        }
       } else if (target != null) {
         await database
             .into(database.taskEntries)
@@ -147,6 +183,17 @@ class CalendarCommands {
                 updatedAt: now,
               ),
             );
+      }
+      // Snapshot the exact revision inside the write transaction. Undo must
+      // fail if another client has since moved or completed this task.
+      if (onSaved != null && target != null) {
+        final saved =
+            await (database.select(database.aufgaben)
+              ..where((t) => t.id.equals(task.id))).getSingle();
+        final after =
+            await (database.select(database.taskEntries)
+              ..where((t) => t.taskId.equals(task.id))).getSingle();
+        onSaved(saved, after);
       }
     });
   }

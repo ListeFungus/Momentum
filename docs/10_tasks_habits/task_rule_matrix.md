@@ -111,7 +111,7 @@ deshalb nicht als Antwort- oder Abschlusszeitpunkt interpretiert werden.
 |---|---|---|---|
 | Einmalig | keine | – | – |
 | Täglich | keine | – | – |
-| Bestimmte Wochentage | mindestens ein Wochentag | Montag bis Sonntag | alle Wochentage |
+| Bestimmte Wochentage | mindestens ein Wochentag | Montag bis Sonntag | bei Neuanlage keine Vorauswahl, beim Bearbeiten gespeicherte Tage |
 | Alle 7 Tage nach Erledigung | keine | fest 7 Tage | 7 |
 | Bestimmte Monatstage | mindestens ein Monatstag | 1 bis 28 und letzter Monatstag | 1 |
 | X Tage nach Erledigung | Abstand | ganze Zahl ab 1 | 7 |
@@ -295,7 +295,7 @@ sollen nicht als unabhängige, doppelte Speichereinstellung entstehen.
 |---|---:|---:|---|---:|---:|
 | Kein Ziel, nur Tracking | P | O | G | G | G |
 | Anzahl pro Zeitraum | G | O | ganze Zahl ab 1 | P | P |
-| Prozentziel | G | O | 1 bis 100 Prozent | P | P |
+| Prozentziel | G | O | 1 bis 100 Prozent | P | bei Woche und Monat wählbar |
 | Maximale Fehlschläge | G | O | ganze Zahl ab 0 | P | P |
 | X Erfolge in letzten X Tagen | G | O | zwei ganze Zahlen ab 1 | rollierend | G |
 
@@ -304,9 +304,9 @@ Instanzen. Es bedeutet nicht, dass ein Ziel nach dem Erreichen neu erstellt oder
 „wieder ausgeschrieben“ wird. Ziele sind dynamische Regeln, die fortlaufend auf
 der aktuellen Auswertung der relevanten Einträge geprüft werden.
 
-Beispiel: Bei einem rollierenden Prozentziel von 60 Prozent für die letzten zehn
-Tage ist das Ziel aktuell nicht erreicht, wenn die Auswertung momentan 50 Prozent
-ergibt. Mit jedem neuen oder korrigierten Eintrag wird der Status neu berechnet.
+Bei einem Prozentziel von 80 Prozent in zehn Tagen sind acht passende Eingaben
+erforderlich. Mit jedem neuen oder korrigierten Eintrag wird der Status neu
+berechnet.
 
 ### Zielzeiträume
 
@@ -314,6 +314,7 @@ ergibt. Mit jedem neuen oder korrigierten Eintrag wird der Status neu berechnet.
 |---|---|---|
 | Woche | Wochenbeginn, derzeit Montag | ab Startdatum |
 | Monat | Monatsbeginn, der Erste | ab Startdatum |
+| Anzahl Tage (Prozentziel) | feste Abschnitte ab Startdatum | entfällt |
 
 Ein Ziel von 100 Prozent entspricht „jeden fälligen Tag“. Dafür wird kein
 eigener Zieltyp benötigt.

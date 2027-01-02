@@ -56,6 +56,72 @@ Json _voluntary(String task, String day) {
 }
 
 extension SparkSync on Spark {
+  /// Only publish after a complete private round trip. A newer event must
+  /// never be overwritten by the projection of an older device.
+  Future<Json> publishProjectGoals(Json input) async {
+    final id = identifier(input['project']);
+    final projectPath = '$home/projects/$id';
+    final archivePath = '$home/archives/goals_$id';
+    final documents = await db.batch([home, projectPath]);
+    final root = documents[home], project = documents[projectPath];
+    if (root == null ||
+        (root.data['changed'] as DateTime?)?.microsecondsSinceEpoch !=
+            input['cursor']) {
+      reject('aborted');
+    }
+    if (project == null || project.data['active'] != true) return {};
+    final result = input['result'] as String?;
+    final history = input['history'] as String?;
+    final digest = history == null ? null : _hash(history);
+    final large = input['historyTooLarge'] == true;
+    if (project.data['goals'] == result &&
+        project.data['goalHistory'] == digest &&
+        (project.data['goalHistoryTooLarge'] == true) == large) {
+      return {};
+    }
+    final writes = <Json>[
+      db.put(
+        home,
+        {'changed': root.data['changed']},
+        merge: true,
+        previous: root,
+      ),
+      db.put(
+        projectPath,
+        {
+          'goals': result,
+          'goalHistory': digest,
+          'goalHistoryTooLarge': large,
+          'goalClosed':
+              result != null && jsonDecode(result)['closedOn'] != null,
+          'goalAborted':
+              result != null && jsonDecode(result)['aborted'] == true,
+        },
+        merge: true,
+        previous: project,
+      ),
+      if (history != null)
+        db.put(archivePath, {
+          'project': id,
+          'digest': digest,
+          'readings': history,
+        })
+      else if (project.data['goalHistory'] != null)
+        db.remove(archivePath),
+    ];
+    for (final grant in await grants()) {
+      final g = grant.data;
+      if (g['owner'] == uid &&
+          g['kind'] == 'project' &&
+          (g['objectId'] == id || g['objectId'] == project.data['category']) &&
+          g['status'] == 'accepted') {
+        writes.add(touch(grant));
+      }
+    }
+    await db.commit(writes);
+    return {};
+  }
+
   Future<Json> submit(
     Json input, {
     bool importing = false,
@@ -94,7 +160,9 @@ extension SparkSync on Spark {
         data = {...remote};
         if (before != null) {
           for (final key in after.keys) {
-            if (before[key] != after[key]) data[key] = after[key];
+            if (!remote.containsKey(key) || before[key] != after[key]) {
+              data[key] = after[key];
+            }
           }
         } else if (table != 'task_entries') {
           denied++;
@@ -102,6 +170,34 @@ extension SparkSync on Spark {
       }
       final key = c['key'] as List;
       final id = key.first;
+      if (table == 'feature_records' && key.length == 2) {
+        // Share only the booleans/days needed to enforce a permitted
+        // response. No timer, notes, prerequisite identifiers or reason.
+        final field = switch (id) {
+          'taskBlocked' => 'blockedDays',
+          'timeOffShared' => 'excludedDays',
+          'workTemplate' => 'hasSteps',
+          _ => null,
+        };
+        if (field != null) {
+          final taskId = identifier(key[1]);
+          final payload = data == null ? null : jsonDecode(data['payload']);
+          items.add(taskId);
+          writes.add(
+            db.put('$home/items/$taskId', {
+              field:
+                  field == 'hasSteps'
+                      ? (payload?['steps'] as List?)?.isNotEmpty == true
+                      : [
+                        for (final d in payload as List? ?? const [])
+                          if (d is String &&
+                              RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(d))
+                            d,
+                      ],
+            }, merge: true),
+          );
+        }
+      }
       if (table == 'task_entries') {
         entries[id] = {...c, 'data': data};
         continue;
@@ -123,25 +219,68 @@ extension SparkSync on Spark {
       );
       if (table == 'projects') {
         projects.add(id);
+        final parent = data?['category_id'] as String?;
+        final previousParent = remote?['category_id'] as String?;
+        final hidden = data?['is_private'] == 1;
+        final active =
+            data != null &&
+            !hidden &&
+            data['trashed_at'] == null &&
+            data['deleted_at'] == null;
+        if (previousParent != null && previousParent != parent) {
+          projects.add(previousParent);
+          writes.add(db.remove('$home/projects/$previousParent/children/$id'));
+        }
+        final joined =
+            parent != null &&
+            active &&
+            (parent != previousParent ||
+                remote?['trashed_at'] != null ||
+                remote?['is_private'] == 1);
+        if (parent != null) {
+          projects.add(parent);
+          final member = '$home/projects/$parent/children/$id';
+          writes.add(
+            active
+                ? db.put(
+                  member,
+                  {'project': id},
+                  merge: true,
+                  stamps: [if (joined) 'joined'],
+                )
+                : db.remove(member),
+          );
+        }
+        if (!active) writes.add(db.remove('$home/archives/goals_$id'));
         writes.add(
-          db.put('$home/projects/$id', {
-            'active':
-                data != null &&
-                data['trashed_at'] == null &&
-                data['deleted_at'] == null,
-            'name': data?['name'] ?? '',
-            'description': data?['description'],
-            'color': data?['color_hex'],
-            'archived': data?['archived_at'] != null,
-          }),
+          db.put(
+            '$home/projects/$id',
+            {
+              'active': active,
+              'isCategory': data?['is_category'] != 0,
+              'category': active ? parent : null,
+              'private': hidden,
+              'name': data?['name'] ?? '',
+              'description': data?['description'],
+              'color': data?['color_hex'],
+              'archived': data?['archived_at'] != null,
+            },
+            merge: active,
+            stamps: [if (joined) 'categoryJoined'],
+          ),
         );
       }
       if (table == 'aufgaben' || table == 'task_value_bundles') {
         items.add(id);
         final project = data?['project_id'];
         final previous = remote?['project_id'];
+        final joined =
+            project != previous ||
+            remote?['is_private'] == 1 ||
+            remote?['trashed_at'] != null;
         final active =
             data != null &&
+            data['is_private'] != 1 &&
             data['trashed_at'] == null &&
             data['is_active'] == 1;
         if (previous != null && previous != project) {
@@ -157,7 +296,7 @@ extension SparkSync on Spark {
                   path,
                   {'kind': table == 'aufgaben' ? 'task' : 'bundle'},
                   merge: true,
-                  stamps: [if (project != previous) 'joined'],
+                  stamps: [if (joined) 'joined'],
                 )
                 : db.remove(path),
           );
@@ -167,7 +306,7 @@ extension SparkSync on Spark {
             '$home/links/$id',
             {'project': project, 'active': active},
             merge: true,
-            stamps: [if (old == null || project != previous) 'joined'],
+            stamps: [if (old == null || joined) 'joined'],
           ),
         );
         final itemPath = '$home/items/$id';
@@ -248,6 +387,7 @@ extension SparkSync on Spark {
               values.containsKey(id) ||
               before?['status'] != local?['status'] ||
               before?['responded_at'] != local?['responded_at'] ||
+              before?['performed_on'] != local?['performed_on'] ||
               before?['checkbox_value'] != local?['checkbox_value']);
       if (answering && local != null) {
         data = {
@@ -279,7 +419,13 @@ extension SparkSync on Spark {
         );
       }
       final firstClose = closed && previous != null && old!['closed'] == _open;
-      final actor = old?['actor'] ?? (closed ? (source ?? uid) : null);
+      // Automatic expiry never identifies the person who did the work.
+      final actor =
+          data['resolution_origin'] == 'automatic'
+              ? null
+              : previous?['resolution_origin'] == 'automatic' && answering
+              ? (source ?? uid)
+              : old?['actor'] ?? (closed ? (source ?? uid) : null);
       final value =
           answering && values.containsKey(id) ? values[id] : old?['value'];
       writes.add(
@@ -290,6 +436,11 @@ extension SparkSync on Spark {
             'data': _publicEntry(data),
             'value': value,
             'actor': closed ? actor : null,
+            if (closed &&
+                data['resolution_origin'] == 'manual' &&
+                (previous?['resolution_origin'] == 'automatic' ||
+                    _attributable(old)))
+              'actorKnown': true,
             'corrected':
                 !closed
                     ? null
@@ -343,6 +494,12 @@ extension SparkSync on Spark {
       final links = await db.batch(items.map((id) => '$home/links/$id'));
       projects.addAll(
         links.values.map((d) => d.data['project']).whereType<String>(),
+      );
+      final containers = await db.batch(
+        projects.map((id) => '$home/projects/$id'),
+      );
+      projects.addAll(
+        containers.values.map((d) => d.data['category']).whereType<String>(),
       );
       for (final grant in await grants()) {
         final g = grant.data;

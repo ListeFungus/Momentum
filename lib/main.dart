@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:momentum/core/backup/backup_service.dart';
@@ -12,6 +11,7 @@ import 'package:momentum/core/firebase/momentum_firebase.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 import 'package:momentum/core/settings/personal_reminders.dart';
+import 'package:momentum/features/auszeiten/data/time_off.dart';
 import 'package:momentum/core/settings/theme_preference.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
@@ -107,6 +107,7 @@ class _MomentumWorkspaceState extends State<_MomentumWorkspace>
   AccountSync? _sync;
   StreamSubscription<Object?>? _reminderUpdates;
   Future<void>? _reminderSweep;
+  bool _reminderPending = false;
   bool _accountReady = false;
 
   @override
@@ -121,7 +122,12 @@ class _MomentumWorkspaceState extends State<_MomentumWorkspace>
     _projectRepository = ProjectRepository(_database);
     if (PersonalReminders.available) {
       _reminderUpdates = _database
-          .tableUpdates(TableUpdateQuery.onTable(_database.taskEntries))
+          .customSelect(
+            'SELECT 1',
+            readsFrom: {_database.taskEntries, _database.featureRecords},
+          )
+          .watch()
+          .skip(1)
           .listen((_) => _checkReminders());
       unawaited(_activateReminders());
     }
@@ -171,32 +177,56 @@ class _MomentumWorkspaceState extends State<_MomentumWorkspace>
   }
 
   void _checkReminders() {
-    _reminderSweep ??= _removeCompletedReminders().whenComplete(() {
+    if (_reminderSweep != null) {
+      _reminderPending = true;
+      return;
+    }
+    _reminderSweep = _removeCompletedReminders().whenComplete(() {
       _reminderSweep = null;
+      if (_reminderPending && mounted) {
+        _reminderPending = false;
+        _checkReminders();
+      }
     });
   }
 
   Future<void> _removeCompletedReminders() async {
     final ids = await PersonalReminders.scheduled(widget.accountUid);
     if (ids.isEmpty || !mounted) return;
-    final completed =
+    final entries =
         await (_database.select(_database.taskEntries)
-              ..where((entry) => entry.id.isIn(ids))
-              ..where((entry) => entry.status.isNotValue('pending')))
+              ..where((entry) => entry.id.isIn(ids)))
             .get();
+    final timeOff = await TimeOffIndex.load(_database);
     await PersonalReminders.cancel(
       widget.accountUid,
-      completed.map((entry) => entry.id),
+      entries
+          .where((entry) => entry.status != 'pending' ||
+              timeOff.excludes(entry.taskId, entry.scheduledDate))
+          .map((entry) => entry.id),
     );
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _sync?.request();
-      unawaited(_runTaskInstanceScheduler());
+      unawaited(_resume());
       _scheduleNextTaskInstanceSchedulerRun();
     }
+  }
+
+  Future<void> _resume() async {
+    if (_restoring) return;
+    try {
+      await _database.refreshCalendarDays();
+    } catch (error, stackTrace) {
+      // Avoid creating new occurrences against a partially understood day.
+      debugPrint('Calendar refresh failed: $error\n$stackTrace');
+      return;
+    }
+    if (!mounted) return;
+    _sync?.request();
+    await _runTaskInstanceScheduler();
   }
 
   Future<void> _runTaskInstanceScheduler() {

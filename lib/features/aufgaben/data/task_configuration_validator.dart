@@ -133,6 +133,17 @@ abstract final class TaskConfigurationValidator {
       );
     }
 
+    if (input.recurrence == HabitRecurrence.chooseNext &&
+        (input.taskType != TaskTypes.task ||
+            input.captureMode != TaskCaptureMode.checkbox)) {
+      issues.add(
+        const TaskValidationIssue(
+          code: 'choose_next_mode',
+          message:
+              'Wähle für „Beim Abhaken wählen“ eine Aufgabe mit Kontrollkästchen oder ändere den Rhythmus.',
+        ),
+      );
+    }
     if (!_isKnownRecurrence(input.recurrence)) {
       issues.add(
         const TaskValidationIssue(
@@ -215,9 +226,18 @@ abstract final class TaskConfigurationValidator {
     final goalType =
         isRecurring &&
                 TaskGoalType.values.contains(input.goalType) &&
+                TaskGoalType.allowsMode(
+                  input.goalType,
+                  input.taskType,
+                  captureMode,
+                ) &&
                 (!_isValueGoal(input.goalType) || valueGoalAllowed)
             ? input.goalType
             : TaskGoalType.none;
+    final goalPeriod =
+        GoalPeriod.forGoal(goalType).contains(input.goalPeriod)
+            ? input.goalPeriod
+            : GoalPeriod.week;
 
     return TaskConfiguration(
       taskType:
@@ -244,17 +264,16 @@ abstract final class TaskConfigurationValidator {
       goalType: goalType,
       goalValue: _normalizedGoalValue(goalType, input.goalValue),
       goalWindowDays:
-          goalType == TaskGoalType.rollingSuccessCount || _isValueGoal(goalType)
+          TaskGoalType.usesWindowDays(goalType, goalPeriod)
               ? (input.goalWindowDays == null || input.goalWindowDays! < 1
                   ? null
                   : input.goalWindowDays)
               : null,
-      goalPeriod:
-          GoalPeriod.values.contains(input.goalPeriod)
-              ? input.goalPeriod
-              : GoalPeriod.week,
+      goalPeriod: goalPeriod,
       goalPeriodAlignment:
-          GoalPeriodAlignment.values.contains(input.goalPeriodAlignment)
+          goalPeriod == GoalPeriod.days
+              ? GoalPeriodAlignment.fromStartDate
+              : GoalPeriodAlignment.values.contains(input.goalPeriodAlignment)
               ? input.goalPeriodAlignment
               : GoalPeriodAlignment.calendar,
       valueType: valueType,
@@ -300,20 +319,31 @@ abstract final class TaskConfigurationValidator {
         config.missedPolicy == MissedPolicy.direct ||
         config.missedPolicy == MissedPolicy.carryover;
     final periodGoal =
-        config.goalType == TaskGoalType.countPerPeriod ||
-        config.goalType == TaskGoalType.percentage ||
+        TaskGoalType.base(config.goalType) == TaskGoalType.countPerPeriod ||
+        TaskGoalType.base(config.goalType) == TaskGoalType.percentage ||
         config.goalType == TaskGoalType.maxFailures;
+    final needsDays = TaskGoalType.usesWindowDays(
+      config.goalType,
+      config.goalPeriod,
+    );
+    final needsAlignment = periodGoal && config.goalPeriod != GoalPeriod.days;
     final valueGoalAllowed =
         config.captureMode == TaskCaptureMode.value &&
         (config.valueType == TaskValueType.number ||
             config.valueType == TaskValueType.duration);
     final allowedGoalTypes =
         recurring
-            ? valueGoalAllowed
-                ? TaskGoalType.values
-                : TaskGoalType.values
-                    .where((goalType) => !_isValueGoal(goalType))
-                    .toSet()
+            ? TaskGoalType.values
+                .where(
+                  (type) =>
+                      (valueGoalAllowed || !_isValueGoal(type)) &&
+                      TaskGoalType.allowsMode(
+                        type,
+                        config.taskType,
+                        config.captureMode,
+                      ),
+                )
+                .toSet()
             : const {TaskGoalType.none};
 
     return {
@@ -421,22 +451,18 @@ abstract final class TaskConfigurationValidator {
       ),
       TaskConfigurationField.goalWindowDays: TaskFieldRule(
         availability:
-            config.goalType == TaskGoalType.rollingSuccessCount ||
-                    _isValueGoal(config.goalType)
+            needsDays
                 ? TaskFieldAvailability.required
                 : TaskFieldAvailability.disabled,
         reason:
-            config.goalType == TaskGoalType.rollingSuccessCount ||
-                    _isValueGoal(config.goalType)
-                ? null
-                : 'Ein rollierendes Fenster gilt nur für rollierende Status- und Wertziele.',
+            needsDays ? null : 'Für dieses Ziel ist keine Tagesanzahl nötig.',
       ),
       TaskConfigurationField.goalPeriod: TaskFieldRule(
         availability:
             periodGoal
                 ? TaskFieldAvailability.required
                 : TaskFieldAvailability.disabled,
-        allowedValues: GoalPeriod.values,
+        allowedValues: GoalPeriod.forGoal(config.goalType),
         reason:
             periodGoal
                 ? null
@@ -444,12 +470,12 @@ abstract final class TaskConfigurationValidator {
       ),
       TaskConfigurationField.goalPeriodAlignment: TaskFieldRule(
         availability:
-            periodGoal
+            needsAlignment
                 ? TaskFieldAvailability.required
                 : TaskFieldAvailability.disabled,
         allowedValues: GoalPeriodAlignment.values,
         reason:
-            periodGoal
+            needsAlignment
                 ? null
                 : 'Der gewählte Zieltyp benötigt keine Zeitraum-Ausrichtung.',
       ),
@@ -571,6 +597,11 @@ abstract final class TaskConfigurationValidator {
         (input.valueType == TaskValueType.number ||
             input.valueType == TaskValueType.duration);
     if (!TaskGoalType.values.contains(input.goalType) ||
+        !TaskGoalType.allowsMode(
+          input.goalType,
+          input.taskType,
+          input.captureMode,
+        ) ||
         (_isValueGoal(input.goalType) && !valueGoalAllowed) ||
         (!input.isRecurring && input.goalType != TaskGoalType.none)) {
       issues.add(
@@ -596,7 +627,7 @@ abstract final class TaskConfigurationValidator {
       );
     }
 
-    if (input.goalType == TaskGoalType.percentage &&
+    if (TaskGoalType.base(input.goalType) == TaskGoalType.percentage &&
         (input.goalValue < 1 || input.goalValue > 100)) {
       issues.add(
         const TaskValidationIssue(
@@ -605,8 +636,10 @@ abstract final class TaskConfigurationValidator {
           field: TaskConfigurationField.goalValue,
         ),
       );
-    } else if ((input.goalType == TaskGoalType.countPerPeriod ||
-            input.goalType == TaskGoalType.rollingSuccessCount) &&
+    } else if ((TaskGoalType.base(input.goalType) ==
+                TaskGoalType.countPerPeriod ||
+            TaskGoalType.base(input.goalType) ==
+                TaskGoalType.rollingSuccessCount) &&
         input.goalValue < 1) {
       issues.add(
         const TaskValidationIssue(
@@ -634,8 +667,7 @@ abstract final class TaskConfigurationValidator {
       );
     }
 
-    if ((input.goalType == TaskGoalType.rollingSuccessCount ||
-            _isValueGoal(input.goalType)) &&
+    if (TaskGoalType.usesWindowDays(input.goalType, input.goalPeriod) &&
         (input.goalWindowDays == null || input.goalWindowDays! < 1)) {
       issues.add(
         const TaskValidationIssue(
@@ -644,13 +676,24 @@ abstract final class TaskConfigurationValidator {
           field: TaskConfigurationField.goalWindowDays,
         ),
       );
+    } else if (input.goalPeriod == GoalPeriod.days &&
+        (input.goalWindowDays ?? 0) > GoalPeriod.maxDaysFrom(input.startDate)) {
+      issues.add(
+        const TaskValidationIssue(
+          code: 'invalid_goal_window',
+          message:
+              'Dieser Zeitraum reicht über das Jahr 9999 hinaus. Bitte wähle weniger Tage.',
+          field: TaskConfigurationField.goalWindowDays,
+        ),
+      );
     }
 
     final usesPeriod =
-        input.goalType == TaskGoalType.countPerPeriod ||
-        input.goalType == TaskGoalType.percentage ||
+        TaskGoalType.base(input.goalType) == TaskGoalType.countPerPeriod ||
+        TaskGoalType.base(input.goalType) == TaskGoalType.percentage ||
         input.goalType == TaskGoalType.maxFailures;
-    if (usesPeriod && !GoalPeriod.values.contains(input.goalPeriod)) {
+    if (usesPeriod &&
+        !GoalPeriod.forGoal(input.goalType).contains(input.goalPeriod)) {
       issues.add(
         const TaskValidationIssue(
           code: 'invalid_goal_period',
@@ -730,7 +773,7 @@ abstract final class TaskConfigurationValidator {
     required DateTime? dueDate,
     required bool isPureTracking,
   }) {
-    if (isPureTracking) {
+    if (isPureTracking || recurrence == HabitRecurrence.chooseNext) {
       return const {MissedPolicy.none};
     }
 
@@ -786,6 +829,7 @@ abstract final class TaskConfigurationValidator {
   static bool _isKnownRecurrence(String recurrence) {
     if (recurrence == HabitRecurrence.none ||
         recurrence == HabitRecurrence.daily ||
+        recurrence == HabitRecurrence.chooseNext ||
         recurrence == HabitRecurrence.weeklyFixedDays ||
         recurrence == HabitRecurrence.weeklyAfterCompletion ||
         recurrence == HabitRecurrence.monthlyFixedDays) {
@@ -805,8 +849,7 @@ abstract final class TaskConfigurationValidator {
 
   static Set<int> _normalizedActiveDays(TaskConfiguration input) {
     if (input.recurrence == HabitRecurrence.weeklyFixedDays) {
-      final validDays = input.activeDays.where(_allDays.contains).toSet();
-      return validDays.isEmpty ? {1} : validDays;
+      return input.activeDays.where(_allDays.contains).toSet();
     }
     if (input.recurrence == HabitRecurrence.monthlyFixedDays) {
       final validDays = input.activeDays.where(_monthDays.contains).toSet();
@@ -819,7 +862,7 @@ abstract final class TaskConfigurationValidator {
     if (goalType == TaskGoalType.none) {
       return 1;
     }
-    if (goalType == TaskGoalType.percentage) {
+    if (TaskGoalType.base(goalType) == TaskGoalType.percentage) {
       return value.clamp(1, 100).toInt();
     }
     if (goalType == TaskGoalType.maxFailures) {

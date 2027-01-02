@@ -4,8 +4,11 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:drift/native.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/database/calendar_dates.dart';
 import 'package:momentum/core/database/personal_tables.dart';
 import 'package:momentum/features/calendar/data/calendar_planning.dart';
+import 'package:momentum/features/projekte/data/project_goals.dart';
+import 'analysis_export.dart';
 
 class BackupException implements Exception {
   const BackupException(this.message);
@@ -21,11 +24,18 @@ class PreparedBackup {
   final Map<String, List<Map<String, Object?>>> _tables;
   int get taskCount => _tables['aufgaben']!.length;
   int get entryCount => _tables['task_entries']!.length;
+  bool get hasAmbiguousDays => _tables['task_entries']!.any((row) {
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      (row['scheduled_date'] as int) * 1000,
+    );
+    return date != DateTime(date.year, date.month, date.day);
+  });
 }
 
 class BackupService {
   BackupService(this._database);
   final AppDatabase _database;
+  Future<Uint8List> exportAnalysis() => exportAnalysisJson(_database);
   static const maxFileBytes = 50 * 1024 * 1024;
 
   // Validate a foreign contribution in an isolated database, including every
@@ -73,6 +83,7 @@ class BackupService {
     final payload = jsonEncode({
       'schemaVersion': personalSchemaVersion,
       'createdAt': backup.createdAt.toUtc().toIso8601String(),
+      'calendarDates': backupCalendarDates(backup._tables),
       'tables': backup._tables,
     });
     final bytes = Uint8List.fromList(
@@ -122,6 +133,8 @@ class BackupService {
       }
       final createdAt = DateTime.parse(content['createdAt'] as String);
       final rawTables = content['tables'] as Map<String, dynamic>;
+      final dates =
+          content['calendarDates'] as Map<String, dynamic>? ?? const {};
       final sourceTables = {
         for (final entry in personalTables.entries)
           if (entry.value <= schema) entry.key,
@@ -133,6 +146,10 @@ class BackupService {
         );
       }
       final tables = <String, List<Map<String, Object?>>>{};
+      final goalProjects = <Object?>{
+        for (final plan in rawTables['project_goal_plans'] as List? ?? const [])
+          plan['project_id'],
+      };
       for (final name in personalTables.keys) {
         tables[name] = [];
         if (!sourceTables.contains(name)) continue;
@@ -158,6 +175,16 @@ class BackupService {
         final rows = rawTables[name] as List<dynamic>;
         for (final rawRow in rows) {
           final row = Map<String, Object?>.from(rawRow as Map);
+          if (schema < 29 && name == 'aufgaben') {
+            row['allow_early_completion'] = 0;
+          }
+          if (schema < 28) {
+            restoreContainerDefaults(
+              name,
+              row,
+              hasGoal: goalProjects.contains(row['id']),
+            );
+          }
           if (row.length != columns.length) {
             throw const BackupException(
               'Die Sicherung enthält unvollständige Datensätze.',
@@ -203,10 +230,45 @@ class BackupService {
             }
             CalendarPlanning.decode(row['payload_json'] as String);
           }
+          restoreCalendarDates(name, row, dates);
           tables[name]!.add(row);
         }
       }
       _validateTypeChanges(tables);
+      final categories = {
+        for (final p in tables['projects']!)
+          if (p['is_category'] == 1) p['id'],
+      };
+      for (final p in tables['projects']!) {
+        final parent = p['category_id'];
+        if ((p['is_category'] == 1 &&
+                (parent != null ||
+                    goalProjects.contains(p['id']) ||
+                    p['is_private'] == 1)) ||
+            (parent != null && !categories.contains(parent))) {
+          throw const BackupException(
+            'Die Sicherung enthält eine ungültige Kategoriezuordnung.',
+          );
+        }
+      }
+      final manualGoals = <(String, String)>{};
+      for (final row in tables['project_goal_plans']!) {
+        final plan = ProjectGoalPlan.decode(row['configuration'] as String);
+        if (row['completion'] case final String text) {
+          ProjectGoalResult.completion(text, plan);
+        }
+        for (final goal in plan.goals.where((g) => g.direct)) {
+          manualGoals.add((row['project_id'] as String, goal.id));
+        }
+      }
+      for (final row in tables['project_goal_readings']!) {
+        parseGoalDay(row['day'] as String);
+        if (!manualGoals.contains((row['project_id'], row['goal_id']))) {
+          throw const BackupException(
+            'Ein Messwert gehört zu keinem Projektziel.',
+          );
+        }
+      }
       final members =
           tables['task_display_group_members']!
               .map((m) => m['task_id'])

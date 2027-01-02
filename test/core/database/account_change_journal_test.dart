@@ -101,7 +101,7 @@ void main() {
       final envelope = jsonDecode(utf8.decode(backup)) as Map<String, dynamic>;
       final payload =
           jsonDecode(envelope['payload'] as String) as Map<String, dynamic>;
-      expect(payload['schemaVersion'], 26);
+      expect(payload['schemaVersion'], 30);
       expect((payload['tables'] as Map).keys, isNot(contains('sync_outbox')));
       final local = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(local.close);

@@ -436,6 +436,9 @@ void main() {
       c['schemaVersion'] = 24;
       c['tables'].remove('task_type_changes');
       c['tables'].remove('task_display_groups');
+      c['tables'].remove('feature_records');
+      c['tables'].remove('project_goal_readings');
+      c['tables'].remove('project_goal_plans');
       c['tables'].remove('task_display_group_members');
     });
     await backup.restore(await backup.prepare(legacy));
@@ -463,6 +466,9 @@ void main() {
       await disk.close();
       final raw = sqlite3.open(file.path);
       raw.execute('DROP TABLE task_type_changes');
+      raw.execute('DROP TABLE feature_records');
+      raw.execute('DROP TABLE project_goal_readings');
+      raw.execute('DROP TABLE project_goal_plans');
       raw.execute('DROP TABLE task_display_group_members');
       raw.execute('DROP TABLE task_display_groups');
       raw.execute('PRAGMA user_version = 24');
@@ -474,7 +480,7 @@ void main() {
           old.toJson(),
         );
         expect(await disk.select(disk.taskTypeChanges).get(), isEmpty);
-        expect(disk.schemaVersion, 26);
+        expect(disk.schemaVersion, 30);
       } finally {
         await disk.close();
         await dir.delete(recursive: true);

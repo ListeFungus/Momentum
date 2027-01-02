@@ -1,3 +1,4 @@
+import 'package:momentum/features/projekte/presentation/widgets/content_visibility_button.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
@@ -68,6 +69,7 @@ class _TaskValueBundleCreateScreenState
   int _firstTaskDayOffset = 0;
   bool _isSaving = false;
   String _selectedProjectId = '';
+  bool _private = false;
 
   @override
   void initState() {
@@ -448,6 +450,12 @@ class _TaskValueBundleCreateScreenState
                   );
                 },
               ),
+              if (_selectedProjectId.isNotEmpty)
+                PrivateContentSwitch(
+                  value: _private,
+                  onChanged:
+                      _isSaving ? null : (v) => setState(() => _private = v),
+                ),
               const SizedBox(height: 24),
               FilledButton.icon(
                 key: const ValueKey('create-bundle'),
@@ -507,6 +515,7 @@ class _TaskValueBundleCreateScreenState
         firstTaskDayOffset: _firstTaskDayOffset,
         secondTaskDayOffset: 0,
         validFrom: _validFrom,
+        isPrivate: _selectedProjectId.isNotEmpty && _private,
         projectId: _selectedProjectId.isEmpty ? null : _selectedProjectId,
       );
 

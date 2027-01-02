@@ -1,9 +1,19 @@
+import '../../aufgaben/presentation/widgets/next_occurrence_sheet.dart';
+import '../../aufgaben/data/flexible_series.dart';
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:momentum/core/settings/day_budget.dart';
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:momentum/features/account/presentation/shared_access_screen.dart';
 import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_description_text.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
+import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
+import 'package:momentum/features/aufgaben/data/task_for_date.dart';
+import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
 import 'package:momentum/features/aufgaben/presentation/task_edit_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_entry_dialogs.dart';
@@ -12,9 +22,66 @@ import '../data/calendar_clock.dart';
 import '../data/calendar_planning.dart';
 import '../data/calendar_projection.dart';
 import '../data/calendar_repository.dart';
+import '../data/device_calendar.dart';
+import 'device_calendar_picker.dart';
+import 'package:momentum/features/auszeiten/presentation/auszeiten.dart';
 import 'calendar_planning_field.dart';
 import 'calendar_status_label.dart';
 import 'calendar_timeline.dart';
+
+import 'package:path_provider/path_provider.dart';
+import 'package:momentum/core/database/app_database.dart' show Project;
+import 'package:momentum/features/aufgaben/presentation/widgets/minimal_checklist_theme.dart';
+import 'calendar_time_controls.dart';
+part 'calendar_views.dart';
+part 'calendar_plan_sheet.dart';
+
+String _message(Object e) => e
+    .toString()
+    .replaceFirst('Bad state: ', '')
+    .replaceFirst('Invalid argument(s): ', '');
+const _months = [
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+];
+const _weekdays = [
+  'Montag',
+  'Dienstag',
+  'Mittwoch',
+  'Donnerstag',
+  'Freitag',
+  'Samstag',
+  'Sonntag',
+];
+const _views = {
+  'day': 'Tag',
+  'three': '3 Tage',
+  'week': 'Woche',
+  'month': 'Monat',
+  'agenda': 'Liste',
+};
+
+// A device-local zoom for the existing week setting keeps the backup and
+// synchronization format compatible with older clients.
+Future<File> _zoomFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/calendar_zoom.txt');
+Future<bool> _threeDays() async {
+  try {
+    return await (await _zoomFile()).readAsString() == 'three';
+  } catch (_) {
+    return false;
+  }
+}
 
 String calendarDate(DateTime date) => '${date.day}.${date.month}.${date.year}';
 
@@ -32,7 +99,74 @@ class CalendarScreen extends StatefulWidget {
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
 
-class _CalendarScreenState extends State<CalendarScreen> {
+class _CalendarScreenState extends State<CalendarScreen>
+    with WidgetsBindingObserver {
+  late final _device = DeviceCalendar(widget.tasks.preferences);
+  List<DeviceCalendarEvent> _external = [];
+  int _loadVersion = 0, _sourceCount = 0;
+  DeviceCalendarProblem? _deviceProblem;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && stream != null) _loadDevice();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  DateTime get _from =>
+      view == 'day' ? calendarAddDays(selected, 1 - selected.weekday) : start;
+  DateTime get _to =>
+      view == 'day'
+          ? calendarAddDays(selected, 7 - selected.weekday)
+          : calendarAddDays(start, days - 1);
+
+  Future<void> _loadDevice() async {
+    final request = ++_loadVersion;
+    final from = _from, to = _to;
+    var events = <DeviceCalendarEvent>[];
+    var count = 0;
+    DeviceCalendarProblem? problem;
+    try {
+      count = (await _device.selected).length;
+      if (count > 0) events = await _device.load(from, to);
+    } on DeviceCalendarProblem catch (error) {
+      problem = error;
+    } catch (_) {
+      problem = const DeviceCalendarProblem('Gerätekalender nicht verfügbar.');
+    }
+    if (mounted && request == _loadVersion) {
+      setState(() {
+        _external = events;
+        _sourceCount = count;
+        _deviceProblem = problem;
+      });
+    }
+  }
+
+  Future<void> _devices() async {
+    await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => DeviceCalendarPicker(_device),
+    );
+    if (mounted) await _loadDevice();
+  }
+
+  Future<void> _openDevice(DeviceCalendarEvent event) async {
+    try {
+      await _device.open(event);
+    } on DeviceCalendarProblem catch (error) {
+      _notify(error.message);
+      if (mounted) await _loadDevice();
+    }
+  }
+
   late final CalendarRepository repository = widget.tasks.calendarRepository;
   late DateTime selected = calendarDay(repository.clock.now());
   CalendarFilter filter = const CalendarFilter();
@@ -50,6 +184,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   };
   int get days => switch (view) {
     'week' => 7,
+    'three' => 3,
     'month' => 42,
     'agenda' => 30,
     _ => 1,
@@ -57,6 +192,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initialize();
   }
 
@@ -69,23 +205,32 @@ class _CalendarScreenState extends State<CalendarScreen> {
         habits: saved.showHabits,
         trackers: saved.showTrackers,
       );
-      view = saved.view;
+      view = saved.view == 'week' && await _threeDays() ? 'three' : saved.view;
+      if (!mounted) return;
     }
     _reload();
   }
 
-  void _reload() => setState(
-    () =>
-        stream = repository.watchRange(
-          start,
-          calendarAddDays(start, days - 1),
-          filter,
-        ),
-  );
+  void _reload() {
+    setState(() {
+      _external = [];
+      stream = repository.watchRange(_from, _to, filter);
+    });
+    _loadDevice();
+  }
+
   Future<void> _settings() async {
     _reload();
     try {
-      await repository.saveSettings(filter, view);
+      final mode = view;
+      await repository.saveSettings(filter, mode == 'three' ? 'week' : mode);
+      if (mode == 'three' || mode == 'week') {
+        try {
+          await (await _zoomFile()).writeAsString(mode);
+        } on MissingPluginException {
+          /* No device storage in widget tests. */
+        }
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -100,6 +245,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _step(int direction) {
+    _focusId = null;
     selected =
         view == 'month'
             ? DateTime(selected.year, selected.month + direction, 1)
@@ -107,99 +253,258 @@ class _CalendarScreenState extends State<CalendarScreen> {
     _reload();
   }
 
+  String? _focusId;
+  bool _saving = false;
+  DateTime get today => calendarDay(repository.clock.now());
+  void _go(DateTime d, {String? mode}) {
+    selected = calendarDay(d);
+    _focusId = null;
+    if (mode != null && view != mode) {
+      view = mode;
+      _settings();
+    } else {
+      _reload();
+    }
+  }
+
+  void _pick(CalendarOccurrence item) {
+    if (item.visibleStart == null ||
+        !item.canMove ||
+        item.day!.isBefore(today) ||
+        item.task.id == _focusId) {
+      _details(item);
+    } else {
+      setState(() => _focusId = item.task.id);
+    }
+  }
+
+  void _notify(String message, [Future<void> Function()? undo]) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.fromLTRB(
+            12,
+            0,
+            12,
+            MediaQuery.sizeOf(context).height > 600 ? 150 : 12,
+          ),
+          content: Text(message),
+          action:
+              undo == null
+                  ? null
+                  : SnackBarAction(
+                    label: 'Rückgängig',
+                    onPressed: () async {
+                      if (!mounted) return;
+                      try {
+                        await undo();
+                      } catch (e) {
+                        _notify(_message(e));
+                      }
+                    },
+                  ),
+        ),
+      );
+  }
+
   Future<void> _change(
     CalendarOccurrence item,
     DateTime day,
     CalendarPlanning planning,
   ) async {
+    if (_saving) return;
+    _saving = true;
     try {
+      Future<void> Function()? undo;
+      final original = item.day;
       await widget.tasks.calendarCommands.change(
         expectedTask: item.currentTask,
         expectedEntry: item.entry,
         day: day,
         planning: planning,
+        onSaved: (task, entry) {
+          if (original == null ||
+              original.isBefore(today) ||
+              item.entry == null) {
+            return;
+          }
+          undo = () async {
+            await widget.tasks.calendarCommands.change(
+              expectedTask: task,
+              expectedEntry: entry,
+              day: original,
+              planning: item.planning,
+            );
+            if (mounted && !_inView(original)) _go(original);
+          };
+        },
+      );
+      if (!mounted) return;
+      final conflict = hasConflict(
+        _lastRange?.occurrences ?? [],
+        day,
+        planning,
+        item.task.id,
+      );
+      _focusId = planning.startMinute == null ? null : item.task.id;
+      if (!_inView(day)) {
+        selected = day;
+        _reload();
+      } else {
+        setState(() {});
+      }
+      _notify(
+        [
+          if (original != day) 'Fällig am ${calendarDate(day)}',
+          timeSpan(planning),
+          if (conflict) 'Überschneidung',
+        ].join(' · '),
+        undo,
       );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      _notify(_message(e));
+    } finally {
+      _saving = false;
     }
-    if (mounted) _reload();
   }
 
-  Future<void> _editDate(CalendarOccurrence item) async {
-    var day = item.day ?? calendarDay(repository.clock.now());
-    var planning = item.planning;
-    final accepted = await showDialog<bool>(
+  bool _inView(DateTime d) =>
+      view == 'month'
+          ? d == selected
+          : !d.isBefore(start) && d.isBefore(calendarAddDays(start, days));
+  CalendarRange? _lastRange;
+  Future<void> _editDate(CalendarOccurrence item) =>
+      _plan(item.day ?? selected, item.planning, item: item);
+  Future<void> _plan(
+    DateTime date,
+    CalendarPlanning planning, {
+    CalendarOccurrence? item,
+  }) async {
+    if (item != null && !item.canMove) return;
+    final result = await showModalBottomSheet<_PlanResult>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder:
-          (context) => StatefulBuilder(
-            builder:
-                (context, state) => AlertDialog(
-                  title: const Text('Termin ändern'),
-                  content: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        TextButton.icon(
-                          icon: const Icon(Icons.calendar_today),
-                          label: Text(calendarDate(day)),
-                          onPressed: () async {
-                            final today = calendarDay(repository.clock.now());
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: day.isBefore(today) ? today : day,
-                              firstDate: today,
-                              lastDate: DateTime(today.year + 20),
-                            );
-                            if (picked != null) state(() => day = picked);
-                          },
-                        ),
-                        CalendarPlanningField(
-                          value: planning,
-                          onChanged: (value) => state(() => planning = value),
-                        ),
-                      ],
-                    ),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Abbrechen'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Speichern'),
-                    ),
-                  ],
-                ),
+          (_) => _PlanSheet(
+            day: date.isBefore(today) ? today : date,
+            initial: planning,
+            item: item,
+            repository: repository,
+            projects: widget.projects,
           ),
     );
-    if (accepted == true) await _change(item, day, planning);
+    if (!mounted || result == null) return;
+    if (item != null) {
+      await _change(item, result.day, result.plan);
+      return;
+    }
+    try {
+      late Future<void> Function() undo;
+      late String id;
+      final tasks = widget.tasks;
+      await tasks.createTask(
+        name: result.name,
+        beschreibung: '',
+        erfassungsmodus: 'checkbox',
+        projectId: result.projectId,
+        taskType: 'task',
+        recurrence: 'none',
+        dueDate: result.day,
+        plannedStartMinute: result.plan.startMinute,
+        plannedDurationMinutes: result.plan.durationMinutes,
+        onInitialEntry: (task, entry) {
+          id = task.id;
+          undo = () async {
+            final preview = await tasks.previewTaskDeletion(task.id);
+            if (preview.affectedBundleNames.isNotEmpty) {
+              throw StateError('Die Aufgabe ist jetzt Teil eines Bündels.');
+            }
+            await tasks.moveCalendarSingleToTrash(
+              expectedTask: task,
+              expectedEntry: entry,
+              preview: preview,
+            );
+          };
+        },
+      );
+      if (!mounted) return;
+      if (!_inView(result.day)) {
+        selected = result.day;
+        _reload();
+      }
+      setState(() => _focusId = id);
+      _notify(
+        filter.tasks
+            ? 'Aufgabe erstellt'
+            : 'Aufgabe erstellt · Aufgaben sind ausgeblendet',
+        undo,
+      );
+    } catch (e) {
+      _notify(_message(e));
+    }
+  }
+
+  void _create(DateTime date, [int? minute, int? duration]) {
+    final t = minute ?? 600;
+    _plan(
+      date,
+      CalendarPlanning(
+        startMinute: t,
+        durationMinutes: math.min(duration ?? 60, 1440 - t),
+      ),
+    );
   }
 
   Future<void> _submitOccurrence(
     CalendarOccurrence item,
-    BuildContext sheetContext, {
+    BuildContext sheetContext,
+    TaskForDate input, {
     bool? answer,
     TaskValueInput? value,
     VoidCallback? beforeClose,
   }) async {
-    final day = item.day!;
-    final isPositive =
-        item.task.erfassungsmodus == TaskCaptureMode.checkbox ||
-        value != null ||
-        answer == item.task.successValue;
-    final performedOn =
-        isPositive
-            ? await selectPerformedOnForPastEntry(sheetContext, day)
-            : null;
-    if (isPositive && performedOn == null) return;
+    var day = item.day!;
+    var entry = item.entry;
+    DateTime? performedOn;
+    if (day.isBefore(widget.tasks.today)) {
+      final choice = await confirmTaskAnswer(
+        sheetContext,
+        widget.tasks,
+        input,
+        day,
+        answer: value == null ? answer ?? true : null,
+        value: value,
+      );
+      if (choice == null || !sheetContext.mounted) {
+        if (value != null) {
+          throw StateError(
+            'Speichern abgebrochen. Die Eingabe bleibt erhalten.',
+          );
+        }
+        return;
+      }
+      if (day != choice.day) {
+        day = choice.day;
+        entry = choice.target.entry;
+      }
+      performedOn = choice.performedOn;
+    }
+    NextOccurrence? next;
+    if (input.task.recurrence == 'choose_next' &&
+        answer != false &&
+        entry?.status != 'success') {
+      next = await chooseNextOccurrence(sheetContext, performedOn ?? day);
+      if (next == null || !sheetContext.mounted) return;
+    }
     await widget.tasks.writeCalendarOccurrence(
+      next: next,
       expectedTask: item.currentTask,
-      expectedEntry: item.entry,
+      expectedEntry: entry,
       date: day,
       answer: answer,
       numberValue: value?.numberValue,
@@ -208,6 +513,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       dayOffset: value?.dayOffset ?? 0,
       performedOn: performedOn,
     );
+    if (day != item.day) value?.savedOnAnotherDay();
     if (!mounted || !sheetContext.mounted) return;
     beforeClose?.call();
     Navigator.pop(sheetContext);
@@ -217,11 +523,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Future<void> _submitWithMessage(
     CalendarOccurrence item,
-    BuildContext sheetContext, {
+    BuildContext sheetContext,
+    TaskForDate input, {
     bool? answer,
   }) async {
     try {
-      await _submitOccurrence(item, sheetContext, answer: answer);
+      await _submitOccurrence(item, sheetContext, input, answer: answer);
     } catch (error) {
       if (sheetContext.mounted) {
         ScaffoldMessenger.of(sheetContext).showSnackBar(
@@ -288,7 +595,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _details(CalendarOccurrence item) {
+    if (item.deviceEvent case final event?) {
+      _openDevice(event);
+      return;
+    }
     final dirty = ValueNotifier<bool>(false);
+    final today = calendarDay(repository.clock.now());
+    final past = item.day?.isBefore(today) == true;
+    final canAnswer =
+        item.day != null &&
+        !item.day!.isAfter(today) &&
+        (past
+            ? item.entry != null ||
+                item.task.valueCommitment == TaskValueCommitment.pureTracking
+            : item.entry == null ||
+                item.entry!.status == TaskEntryStatus.pending);
     final inputFuture =
         item.day == null
             ? null
@@ -394,11 +715,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         'Überfällig · Missed Policy: ${item.task.missedPolicy}',
                       ),
                     if (item.lockReason != null) Text(item.lockReason!),
-                    if (item.day != null &&
-                        !item.day!.isAfter(
-                          calendarDay(repository.clock.now()),
-                        ) &&
-                        (item.entry == null || item.entry!.status == 'pending'))
+                    if (canAnswer)
                       FutureBuilder(
                         future: inputFuture,
                         builder: (context, snapshot) {
@@ -427,13 +744,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   (value) => _submitOccurrence(
                                     item,
                                     context,
+                                    snapshot.data!,
                                     value: value,
                                     beforeClose: () => dirty.value = false,
                                   ),
                             );
                           }
                           if (item.task.erfassungsmodus ==
-                              TaskCaptureMode.threeState) {
+                                  TaskCaptureMode.threeState ||
+                              past &&
+                                  TaskCaptureMode.usesYesNo(
+                                    item.task.erfassungsmodus,
+                                    item.task.taskType,
+                                  )) {
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -446,6 +769,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                           () => _submitWithMessage(
                                             item,
                                             context,
+                                            snapshot.data!,
                                             answer: true,
                                           ),
                                       child: const Text('Ja'),
@@ -455,6 +779,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                           () => _submitWithMessage(
                                             item,
                                             context,
+                                            snapshot.data!,
                                             answer: false,
                                           ),
                                       child: const Text('Nein'),
@@ -464,8 +789,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ],
                             );
                           }
+                          if (past &&
+                              item.entry?.status == TaskEntryStatus.success) {
+                            return OutlinedButton.icon(
+                              onPressed:
+                                  () => _submitWithMessage(
+                                    item,
+                                    context,
+                                    snapshot.data!,
+                                    answer: false,
+                                  ),
+                              icon: const Icon(Icons.undo),
+                              label: const Text('Als nicht erledigt markieren'),
+                            );
+                          }
                           return FilledButton.icon(
-                            onPressed: () => _submitWithMessage(item, context),
+                            onPressed:
+                                () => _submitWithMessage(
+                                  item,
+                                  context,
+                                  snapshot.data!,
+                                ),
                             icon: const Icon(Icons.check),
                             label: const Text('Erledigen'),
                           );
@@ -512,6 +856,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             builder:
                                 (_) => TaskEditScreen(
                                   task: item.currentTask,
+                                  entryId: item.entry?.id,
                                   repository: widget.tasks,
                                   projectRepository: widget.projects,
                                 ),
@@ -594,17 +939,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Widget _tile(CalendarOccurrence item) => ListTile(
-    leading: Icon(item.canMove ? Icons.lock_open : Icons.lock_outline),
-    title: Text(item.task.name),
+    leading:
+        item.deviceEvent != null
+            ? Icon(Icons.calendar_today_outlined, color: eventColor(item))
+            : Icon(item.canMove ? Icons.lock_open : Icons.lock_outline),
+    title: Text(item.title),
     subtitle: Text(
       [
         if (item.day != null) calendarDate(item.day!),
-        item.visibleStart == null
+        item.deviceEvent?.allDay == true
+            ? 'Ganztägig'
+            : item.visibleStart == null
             ? 'Ohne Uhrzeit'
             : calendarTime(item.visibleStart!),
         if (item.planning.durationMinutes != null)
           '${item.planning.durationMinutes} Min.',
-        calendarStatusLabel(item.entry?.status),
+        item.deviceEvent?.calendar ?? calendarStatusLabel(item.entry?.status),
       ].join(' · '),
     ),
     onTap: () => _details(item),
@@ -625,350 +975,119 @@ class _CalendarScreenState extends State<CalendarScreen> {
     ).whenComplete(() => _listOpen = false);
   }
 
-  Widget _month(CalendarRange range) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(
-          children: [
-            for (final weekday in const [
-              'Mo',
-              'Di',
-              'Mi',
-              'Do',
-              'Fr',
-              'Sa',
-              'So',
-            ])
-              Expanded(
-                child: Text(
-                  weekday,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-          ],
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.event_note, size: 12),
-            Text(' Termine · ', style: Theme.of(context).textTheme.labelSmall),
-            const Icon(Icons.check, size: 12),
-            Text(': erledigt', style: Theme.of(context).textTheme.labelSmall),
-          ],
-        ),
-      ),
-      Expanded(
-        child: GridView.builder(
-          padding: const EdgeInsets.all(4),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 7,
-            childAspectRatio: .72,
-          ),
-          itemCount: 42,
-          itemBuilder: (context, index) {
-            final day = calendarAddDays(start, index);
-            final items = range.onDay(day);
-            final plus = range.unknown.where((u) => u.earliest == day).length;
-            final closed =
-                items
-                    .where(
-                      (e) => e.entry != null && e.entry!.status != 'pending',
-                    )
-                    .length;
-            void openDay() {
-              selected = day;
-              view = 'day';
-              _settings();
-            }
-
-            return Semantics(
-              excludeSemantics: true,
-              label:
-                  '${calendarDate(day)}, ${items.length} Termine, '
-                  '$closed erledigt${plus > 0 ? ', $plus frühestens' : ''}',
-              button: true,
-              selected: day == selected,
-              onTap: openDay,
-              child: InkWell(
-                onTap: openDay,
-                child: Card(
-                  color:
-                      day == selected
-                          ? Theme.of(context).colorScheme.secondaryContainer
-                          : null,
-                  child: Padding(
-                    padding: const EdgeInsets.all(3),
-                    child: Column(
-                      children: [
-                        Text('${day.day}'),
-                        if (items.isNotEmpty)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.event_note, size: 11),
-                              Text(
-                                '${items.length}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        if (closed > 0)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.check, size: 11),
-                              Text(
-                                '$closed',
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ],
-                          ),
-                        if (plus > 0)
-                          Text('+$plus?', style: const TextStyle(fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
-    final content = Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children:
-                ['day', 'week', 'month', 'agenda']
-                    .map(
-                      (key) => ChoiceChip(
-                        label: Text(
-                          const {
-                            'day': 'Tag',
-                            'week': 'Woche',
-                            'month': 'Monat',
-                            'agenda': 'Liste',
-                          }[key]!,
-                        ),
-                        selected: view == key,
-                        onSelected: (_) {
-                          view = key;
-                          _settings();
-                        },
-                      ),
-                    )
-                    .toList(),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
+    final palette = MinimalChecklistColors.of(context);
+    final content = Material(
+      color: palette.open,
+      child: StreamBuilder<CalendarRange>(
+        stream: stream,
+        builder: (context, snapshot) {
+          final range =
+              snapshot.connectionState == ConnectionState.waiting
+                  ? null
+                  : snapshot.data?.withDeviceEvents(_external, _from, _to);
+          _lastRange = range;
+          final focused =
+              range?.occurrences
+                  .where(
+                    (e) =>
+                        e.taskId == _focusId &&
+                        _inView(e.day!) &&
+                        e.visibleStart != null &&
+                        e.canMove &&
+                        !e.day!.isBefore(today),
+                  )
+                  .firstOrNull;
+          return Column(
             children: [
-              FilterChip(
-                label: const Text('Aufgaben'),
-                selected: filter.tasks,
-                onSelected: (v) {
-                  filter = CalendarFilter(
-                    tasks: v,
-                    habits: filter.habits,
-                    trackers: filter.trackers,
-                  );
-                  _settings();
-                },
-              ),
-              FilterChip(
-                label: const Text('Habits'),
-                selected: filter.habits,
-                onSelected: (v) {
-                  filter = CalendarFilter(
-                    tasks: filter.tasks,
-                    habits: v,
-                    trackers: filter.trackers,
-                  );
-                  _settings();
-                },
-              ),
-              FilterChip(
-                label: const Text('Tracker'),
-                selected: filter.trackers,
-                onSelected: (v) {
-                  filter = CalendarFilter(
-                    tasks: filter.tasks,
-                    habits: filter.habits,
-                    trackers: v,
-                  );
-                  _settings();
-                },
-              ),
-            ],
-          ),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            IconButton(
-              tooltip: 'Vorheriger Zeitraum',
-              onPressed: () => _step(-1),
-              icon: const Icon(Icons.chevron_left),
-            ),
-            Expanded(
-              child: Text(
-                calendarDate(selected),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                selected = calendarDay(repository.clock.now());
-                _reload();
-              },
-              child: const Text('Heute'),
-            ),
-            if (SharingScope.maybeOf(context) != null)
-              IconButton(
-                tooltip: 'Gemeinsame Inhalte am gewählten Tag',
-                icon: const Icon(Icons.group_outlined),
-                onPressed:
-                    () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      builder:
-                          (_) => SafeArea(
-                            child: FractionallySizedBox(
-                              heightFactor: 0.75,
-                              child: ListView(
-                                padding: const EdgeInsets.all(16),
-                                children: [
-                                  Text(calendarDate(selected)),
-                                  _SharedCalendarDay(
-                                    date: selected,
-                                    filter: filter,
-                                  ),
-                                ],
-                              ),
+              _header(range),
+              if (range?.timeOff.label(selected) case final label?)
+                TextButton.icon(
+                  onPressed:
+                      () => showTimeOff(
+                        context,
+                        repository.database,
+                        day: selected,
+                      ),
+                  icon: const Icon(Icons.pause_circle_outline),
+                  label: Text(
+                    '$label · ${calendarDate(selected)}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              if (_deviceProblem != null)
+                TextButton.icon(
+                  onPressed: _devices,
+                  icon: const Icon(Icons.event_busy),
+                  label: const Text('Gerätekalender prüfen'),
+                ),
+              if (range != null && filter.tasks && !selected.isBefore(today))
+                DayBudgetNotice(
+                  preferences: widget.tasks.preferences,
+                  durations: range
+                      .onDay(selected)
+                      .where(
+                        (e) =>
+                            e.deviceEvent == null &&
+                            e.task.taskType == 'task' &&
+                            e.task.valueCommitment != 'pure_tracking',
+                      )
+                      .map((e) => e.planning.durationMinutes),
+                ),
+              Expanded(
+                child:
+                    snapshot.hasError
+                        ? Center(
+                          child: Text(
+                            'Kalender konnte nicht geladen werden: ${snapshot.error}',
+                          ),
+                        )
+                        : range == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : !filter.tasks &&
+                            !filter.habits &&
+                            !filter.trackers &&
+                            _sourceCount == 0
+                        ? Center(
+                          child: TextButton(
+                            onPressed: () => _filterSheet(range),
+                            child: const Text(
+                              'Alle Filter sind ausgeschaltet.',
                             ),
                           ),
-                    ),
+                        )
+                        : switch (view) {
+                          'month' || 'agenda' => _agenda(range, focused),
+                          _ => CalendarTimeline(
+                            key: ValueKey((view, start)),
+                            start: start,
+                            days: days,
+                            range: range,
+                            onDetails: _pick,
+                            onChange: _change,
+                            now: repository.clock.now,
+                            focused: focused,
+                            onCreate: _create,
+                            onDay: (d) => _go(d, mode: 'day'),
+                            onUntimed: (d, items) => _untimedList(d, items),
+                          ),
+                        },
               ),
-            IconButton(
-              tooltip: 'Nächster Zeitraum',
-              onPressed: () => _step(1),
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
-        ),
-        Expanded(
-          child: StreamBuilder<CalendarRange>(
-            key: ObjectKey(stream),
-            stream: stream,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text(
-                    'Kalender konnte nicht geladen werden: ${snapshot.error}',
-                  ),
-                );
-              }
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final range = snapshot.data!;
-              if (!filter.tasks && !filter.habits && !filter.trackers) {
-                return const Center(
-                  child: Text('Alle Filter sind ausgeschaltet.'),
-                );
-              }
-              return Column(
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      TextButton(
-                        onPressed: () => _list('Überfällig', range.overdue),
-                        child: Text('Überfällig: ${range.overdue.length}'),
-                      ),
-                      TextButton(
-                        onPressed: () => _list('Ohne Datum', range.undated),
-                        child: Text('Ohne Datum: ${range.undated.length}'),
-                      ),
-                      TextButton(
-                        onPressed:
-                            () => showModalBottomSheet<void>(
-                              context: context,
-                              builder:
-                                  (_) => SafeArea(
-                                    child: ListView(
-                                      children: [
-                                        const ListTile(
-                                          title: Text(
-                                            'Nächster Folgetermin unbestimmt',
-                                          ),
-                                        ),
-                                        ...range.unknown.map(
-                                          (u) => ListTile(
-                                            title: Text(u.task.name),
-                                            subtitle: Text(
-                                              u.earliest == null
-                                                  ? 'Abhängig vom Abschluss; noch kein Datum bestimmbar.'
-                                                  : 'Frühestens ${calendarDate(u.earliest!)} (+1, kein fester Termin)',
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                            ),
-                        child: Text('Unbestimmt: ${range.unknown.length}'),
-                      ),
-                    ],
-                  ),
-                  Expanded(
-                    child: switch (view) {
-                      'month' => _month(range),
-                      'agenda' =>
-                        range.occurrences.isEmpty
-                            ? const Center(
-                              child: Text('Keine Termine in diesen 30 Tagen.'),
-                            )
-                            : ListView(
-                              children: range.occurrences.map(_tile).toList(),
-                            ),
-                      _ => CalendarTimeline(
-                        start: start,
-                        days: days,
-                        range: range,
-                        onDetails: _details,
-                        onChange: _change,
-                      ),
-                    },
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ],
+              if (focused != null)
+                CalendarTimeControls(
+                  key: ValueKey(focused.task.id),
+                  item: focused,
+                  onEdit: () => _editDate(focused),
+                  onClose: () => setState(() => _focusId = null),
+                  onDetails: () => _details(focused),
+                  onSave: (plan) => _change(focused, focused.day!, plan),
+                  events: range!.occurrences,
+                ),
+            ],
+          );
+        },
+      ),
     );
     return widget.embedded
         ? content

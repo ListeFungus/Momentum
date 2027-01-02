@@ -1,4 +1,8 @@
+import 'package:momentum/features/projekte/presentation/widgets/content_visibility_button.dart';
+import '../../auszeiten/presentation/time_off_field.dart';
 import 'package:flutter/material.dart';
+import 'package:momentum/features/account/presentation/shared_project_target.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/calendar/data/calendar_planning.dart';
 import 'package:momentum/features/calendar/presentation/calendar_planning_field.dart';
@@ -11,12 +15,17 @@ import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
 import 'package:momentum/features/aufgaben/data/task_configuration.dart';
 import 'package:momentum/features/aufgaben/data/task_configuration_validator.dart';
 import 'package:momentum/features/aufgaben/data/task_goal.dart';
+import '../data/parallel_goals.dart';
+import 'widgets/parallel_goal_field.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_work_widgets.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
 import 'package:momentum/features/aufgaben/data/task_value_unit.dart';
 import 'package:momentum/features/aufgaben/presentation/task_creation_mode.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/due_date_field.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/early_completion_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/habit_rhythm_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/missed_policy_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/project_dropdown_field.dart';
@@ -29,8 +38,10 @@ class AufgabeHinzufuegenScreen extends StatefulWidget {
     required this.aufgabenRepository,
     required this.projectRepository,
     this.creationMode = TaskCreationMode.task,
+    this.initialHabit = false,
     this.template,
     this.initialProjectId,
+    this.sharedProject,
     this.onSaved,
     this.lockProject = false,
     super.key,
@@ -41,8 +52,10 @@ class AufgabeHinzufuegenScreen extends StatefulWidget {
   final bool lockProject;
   final ProjectRepository projectRepository;
   final TaskCreationMode creationMode;
+  final bool initialHabit;
   final Aufgabe? template;
   final String? initialProjectId;
+  final SharedProjectTarget? sharedProject;
 
   @override
   State<AufgabeHinzufuegenScreen> createState() =>
@@ -70,8 +83,13 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
   String _selectedCaptureMode = _captureModes.keys.first;
   late String _selectedTaskType;
   String _selectedProjectId = '';
+  final _timeOffChoices = <String, bool>{};
+  bool _private = false;
+  late SharedProjectTarget? _sharedProject = widget.sharedProject;
   String _selectedRecurrence = HabitRecurrence.daily;
+  bool _allowEarlyCompletion = false;
   Set<int> _selectedDays = {..._dailyWeekdays};
+  Set<int> _weeklyDraft = {};
   final bool _successValue = true;
   DateTime? _dueDate;
   int? _plannedStartMinute;
@@ -94,6 +112,8 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
   bool _isSaving = false;
   bool _allowPop = false;
   bool _hasUnsavedChanges = false;
+  TaskWorkDraft? _workDraft;
+  GoalSet _goals = const GoalSet();
   bool _captureModeTouched = false;
   bool _rhythmTouched = false;
   late final int _initialDraftHash;
@@ -121,10 +141,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
   bool get _usesValueCapture => _selectedCaptureMode == TaskCaptureMode.value;
 
   bool get _selectedGoalUsesWindow =>
-      _selectedGoalType == TaskGoalType.rollingSuccessCount ||
-      _selectedGoalType == TaskGoalType.valueSumMin ||
-      _selectedGoalType == TaskGoalType.valueAverageMin ||
-      _selectedGoalType == TaskGoalType.valueAverageMax;
+      TaskGoalType.usesWindowDays(_selectedGoalType, _selectedGoalPeriod);
 
   String get _scheduleSummary {
     final rhythm = switch (_selectedRecurrence) {
@@ -190,6 +207,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       _selectedTaskType = template.taskType;
       _selectedProjectId = template.projectId ?? '';
       _selectedRecurrence = template.recurrence;
+      _allowEarlyCompletion = template.allowEarlyCompletion;
       _selectedDays =
           template.activeWeekdays
               .split(',')
@@ -227,7 +245,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       return;
     }
     _selectedTaskType =
-        widget.creationMode == TaskCreationMode.habit
+        widget.creationMode == TaskCreationMode.habit || widget.initialHabit
             ? TaskTypes.habit
             : TaskTypes.task;
     _selectedProjectId = widget.initialProjectId ?? '';
@@ -258,6 +276,10 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
     _selectedTaskType,
     _selectedCaptureMode,
     _selectedProjectId,
+    _private,
+    _sharedProject?.grant,
+    _workDraft,
+    _goals,
     _selectedRecurrence,
     Object.hashAll(_selectedDays.toList()..sort()),
     _dueDate,
@@ -336,6 +358,26 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
     }
 
     final configurationValidation = _configurationValidation;
+    if (_sharedProject != null && _goals.additional.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Weitere Ziele kann nur der Eigentümer des gemeinsamen Projekts einrichten. Entferne die Zuordnung oder lege die Aufgabe in deinem Projekt an.',
+          ),
+        ),
+      );
+      return;
+    }
+    for (final goal in _goals.additional.where((g) => g.active)) {
+      final problem = goal.problem(_currentConfiguration);
+      if (problem != null) {
+        _detailsTileController.expand();
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Weiteres Ziel · $problem')));
+        return;
+      }
+    }
     if (!configurationValidation.canSave) {
       final field = configurationValidation.issues.first.field;
       if (field == TaskConfigurationField.dueDate ||
@@ -361,11 +403,21 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
     });
 
     try {
-      await widget.aufgabenRepository.createTask(
+      Future<void> save(
+        AufgabenRepository repository,
+        String? projectId,
+      ) => repository.createTask(
+        goals: _goals.additional.isEmpty ? null : _goals,
+        timeOffChoices: _sharedProject == null ? _timeOffChoices : const {},
+        workDraft:
+            _isHabit || _sharedProject != null
+                ? null
+                : _workDraft?.forCapture(_selectedCaptureMode),
         name: _nameController.text,
         beschreibung: _descriptionController.text,
         erfassungsmodus: _selectedCaptureMode,
-        projectId: _selectedProjectId.isEmpty ? null : _selectedProjectId,
+        projectId: projectId,
+        isPrivate: _sharedProject == null && projectId != null && _private,
         taskType: _selectedTaskType,
         startDate: _startDate,
         dueDate: configurationValidation.configuration.dueDate,
@@ -375,6 +427,9 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
         successValue: _successValue,
         activeWeekdays: _usesSelectedDays ? _selectedDays : _dailyWeekdays,
         recurrence: _selectedRecurrence,
+        allowEarlyCompletion:
+            _currentConfiguration.supportsEarlyCompletion &&
+            _allowEarlyCompletion,
         missedPolicy: _selectedMissedPolicy,
         missedConsequence: _selectedMissedConsequence,
         missedBufferDays: _missedBufferDays,
@@ -382,9 +437,10 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
         maxCarryoverCount: _maxCarryoverCount,
         goalType: _selectedGoalType,
         goalValue: _goalValue,
-        goalWindowDays: _selectedGoalUsesWindow ? _goalWindowDays : null,
-        goalPeriod: _selectedGoalPeriod,
-        goalPeriodAlignment: _selectedGoalPeriodAlignment,
+        goalWindowDays: configurationValidation.configuration.goalWindowDays,
+        goalPeriod: configurationValidation.configuration.goalPeriod,
+        goalPeriodAlignment:
+            configurationValidation.configuration.goalPeriodAlignment,
         valueType: _usesValueCapture ? _selectedValueType : TaskValueType.none,
         valueCommitment:
             _usesValueCapture
@@ -395,17 +451,38 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
         valueUnitLabel: _usesValueCapture ? _selectedValueUnitLabel : '',
       );
 
+      if (_sharedProject case final target?) {
+        await target.create(save);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Für das gemeinsame Projekt vorgemerkt. Sichtbar nach dem Abgleich mit dem Eigentümer.',
+              ),
+            ),
+          );
+        }
+      } else {
+        await save(
+          widget.aufgabenRepository,
+          _selectedProjectId.isEmpty ? null : _selectedProjectId,
+        );
+      }
       await widget.onSaved?.call();
       if (mounted) {
         setState(() => _allowPop = true);
         await WidgetsBinding.instance.endOfFrame;
         if (mounted) Navigator.of(context).pop();
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Die Aufgabe konnte nicht gespeichert werden.'),
+          SnackBar(
+            content: Text(
+              error is StateError
+                  ? error.message
+                  : 'Die Aufgabe konnte nicht gespeichert werden.',
+            ),
           ),
         );
       }
@@ -511,10 +588,10 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
           helperText: switch (_selectedCaptureMode) {
             TaskCaptureMode.checkbox => 'Zum Erledigen einmal abhaken.',
             TaskCaptureMode.threeState =>
-              'Ja zählt als Erfolg, Nein als Misserfolg. Ohne Antwort bleibt er offen.',
+              'Für die Statistik zählt „Ja“ als Erfolg. Was für dein Ziel zählt, wählst du unter „Weitere Angaben“.',
             _ => 'Zahl, Dauer oder Uhrzeit selbst eintragen.',
           },
-          helperMaxLines: 2,
+          helperMaxLines: 3,
           border: const OutlineInputBorder(),
         ),
         items:
@@ -538,6 +615,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
       if (_usesValueCapture) ...[
         const SizedBox(height: 20),
         TaskValueConfigurationField(
+          repository: widget.aufgabenRepository,
           valueType: _selectedValueType,
           valueCommitment: _selectedValueCommitment,
           unitKey: _selectedValueUnitKey,
@@ -696,7 +774,10 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                       Card(
                         margin: EdgeInsets.zero,
                         child: ExpansionTile(
-                          key: const PageStorageKey('create-schedule'),
+                          // A PageStorageKey here would also be used by new
+                          // text fields to restore a numeric scroll offset
+                          // from the tile's boolean expansion state.
+                          key: const ValueKey('create-schedule'),
                           controller: _scheduleTileController,
                           maintainState: true,
                           title: const Text('Zeit & Wiederholung'),
@@ -741,16 +822,24 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                                     selectedDays: _selectedDays,
                                     enabled: !_isSaving,
                                     includeNone: !_isHabit,
+                                    flexible:
+                                        !_isHabit &&
+                                        _selectedCaptureMode ==
+                                            TaskCaptureMode.checkbox,
                                     onRecurrenceChanged: (recurrence) {
                                       setState(() {
                                         _rhythmTouched = true;
+                                        if (_selectedRecurrence ==
+                                            HabitRecurrence.weeklyFixedDays) {
+                                          _weeklyDraft = _selectedDays;
+                                        }
                                         _selectedRecurrence = recurrence;
                                         if (recurrence ==
                                             HabitRecurrence.monthlyFixedDays) {
                                           _selectedDays = {1};
                                         } else if (recurrence ==
                                             HabitRecurrence.weeklyFixedDays) {
-                                          _selectedDays = {..._dailyWeekdays};
+                                          _selectedDays = _weeklyDraft;
                                         }
                                         _sanitizeSelections();
                                       });
@@ -766,6 +855,18 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                                   const SizedBox(height: 20),
                                   const _DailyHabitInfo(),
                                 ],
+                                if (_currentConfiguration
+                                    .supportsEarlyCompletion)
+                                  EarlyCompletionField(
+                                    value: _allowEarlyCompletion,
+                                    onChanged:
+                                        _isSaving
+                                            ? null
+                                            : (value) => setState(
+                                              () =>
+                                                  _allowEarlyCompletion = value,
+                                            ),
+                                  ),
                                 const SizedBox(height: 20),
                                 CalendarPlanningField(
                                   value: CalendarPlanning(
@@ -789,13 +890,24 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                       Card(
                         margin: EdgeInsets.zero,
                         child: ExpansionTile(
-                          key: const PageStorageKey('create-details'),
+                          key: const ValueKey('create-details'),
                           controller: _detailsTileController,
                           maintainState: true,
                           title: const Text('Weitere Angaben'),
                           subtitle: Text(
-                            _selectedProjectId.isEmpty
-                                ? 'Beschreibung, Ziel & Projekt'
+                            _sharedProject != null
+                                ? 'Gemeinsam · ${_sharedProject!.name}'
+                                : _selectedProjectId.isEmpty
+                                ? 'Beschreibung, Ziel & Zuordnung'
+                                : _private
+                                ? 'Privat · Nur für dich'
+                                : snapshot.data?.any(
+                                      (p) =>
+                                          p.id == _selectedProjectId &&
+                                          p.isCategory,
+                                    ) ==
+                                    true
+                                ? 'Kategorie vorausgewählt · Beschreibung & Ziel'
                                 : 'Projekt vorausgewählt · Beschreibung & Ziel',
                           ),
                           childrenPadding: const EdgeInsets.all(16),
@@ -818,7 +930,27 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                                   maxLines: 6,
                                 ),
                                 const SizedBox(height: 20),
+                                if (!_isHabit && _sharedProject == null) ...[
+                                  WorkField(
+                                    service: widget.aufgabenRepository.work,
+                                    allowSteps:
+                                        _selectedCaptureMode ==
+                                        TaskCaptureMode.checkbox,
+                                    enabled: !_isSaving,
+                                    draft: _workDraft,
+                                    onChanged: (value) {
+                                      setState(() => _workDraft = value);
+                                      _refreshDraftGuard();
+                                    },
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
                                 TaskGoalField(
+                                  startDate: _startDate,
+                                  canAnswerNo: TaskGoalType.canAnswerNo(
+                                    _selectedTaskType,
+                                    _selectedCaptureMode,
+                                  ),
                                   selectedGoalType: _selectedGoalType,
                                   goalValue: _goalValue,
                                   goalWindowDays: _goalWindowDays,
@@ -833,9 +965,18 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                                           ? _selectedValueType
                                           : TaskValueType.none,
                                   enabled: !_isSaving,
-                                  onGoalTypeChanged: (goalType) {
+                                  onGoalTypeChanged: (type) {
                                     setState(() {
-                                      _selectedGoalType = goalType;
+                                      final previous = TaskGoalType.base(
+                                        _selectedGoalType,
+                                      );
+                                      _selectedGoalType = type;
+                                      final goalType = TaskGoalType.base(type);
+                                      if (previous == goalType) return;
+                                      if (_selectedGoalPeriod ==
+                                          GoalPeriod.days) {
+                                        _selectedGoalPeriod = GoalPeriod.week;
+                                      }
 
                                       if (goalType == TaskGoalType.percentage) {
                                         _goalValue = 80;
@@ -881,10 +1022,51 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                                     });
                                   },
                                 ),
+                                if (_sharedProject == null)
+                                  ParallelGoalField(
+                                    config: _currentConfiguration,
+                                    goals: _goals,
+                                    enabled: !_isSaving,
+                                    onChanged: (
+                                      next, {
+                                      bool clearOriginal = false,
+                                    }) {
+                                      setState(() {
+                                        _goals = next;
+                                        if (clearOriginal) {
+                                          _selectedGoalType = TaskGoalType.none;
+                                        }
+                                      });
+                                      _refreshDraftGuard();
+                                    },
+                                  ),
                                 const SizedBox(height: 20),
-                                if (snapshot.hasError)
+                                if (_sharedProject case final target?)
+                                  ListTile(
+                                    leading: const Icon(Icons.group_outlined),
+                                    title: Text(target.name),
+                                    subtitle: const Text(
+                                      'Neuer Inhalt gehört dem Projekteigentümer.',
+                                    ),
+                                    trailing:
+                                        widget.lockProject
+                                            ? null
+                                            : IconButton(
+                                              tooltip: 'Zuordnung entfernen',
+                                              icon: const Icon(Icons.close),
+                                              onPressed:
+                                                  _isSaving
+                                                      ? null
+                                                      : () => setState(
+                                                        () =>
+                                                            _sharedProject =
+                                                                null,
+                                                      ),
+                                            ),
+                                  )
+                                else if (snapshot.hasError)
                                   const Text(
-                                    'Projekte konnten nicht geladen werden.',
+                                    'Zuordnungen konnten nicht geladen werden.',
                                   )
                                 else if (!snapshot.hasData)
                                   const LinearProgressIndicator()
@@ -899,6 +1081,49 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                                       });
                                     },
                                   ),
+                                if (_sharedProject == null &&
+                                    _selectedRecurrence !=
+                                        HabitRecurrence.none &&
+                                    _selectedRecurrence !=
+                                        HabitRecurrence.chooseNext)
+                                  TimeOffField(
+                                    db: widget.aufgabenRepository.database,
+                                    projectId: _selectedProjectId,
+                                    changes: _timeOffChoices,
+                                  ),
+                                if (_selectedProjectId.isNotEmpty)
+                                  PrivateContentSwitch(
+                                    value: _private,
+                                    onChanged:
+                                        _isSaving
+                                            ? null
+                                            : (v) =>
+                                                setState(() => _private = v),
+                                  ),
+                                if (!widget.lockProject &&
+                                    SharingScope.maybeOf(context) != null)
+                                  TextButton.icon(
+                                    icon: const Icon(Icons.group_add_outlined),
+                                    label: const Text(
+                                      'Geteilte Kategorie oder Projekt wählen',
+                                    ),
+                                    onPressed:
+                                        _isSaving
+                                            ? null
+                                            : () async {
+                                              final target =
+                                                  await chooseSharedProject(
+                                                    context,
+                                                  );
+                                              if (target != null && mounted) {
+                                                setState(() {
+                                                  _selectedProjectId = '';
+                                                  _private = false;
+                                                  _sharedProject = target;
+                                                });
+                                              }
+                                            },
+                                  ),
                               ],
                             ),
                           ],
@@ -908,7 +1133,7 @@ class _AufgabeHinzufuegenScreenState extends State<AufgabeHinzufuegenScreen> {
                       Card(
                         margin: EdgeInsets.zero,
                         child: ExpansionTile(
-                          key: const PageStorageKey('create-rules'),
+                          key: const ValueKey('create-rules'),
                           controller: _rulesTileController,
                           maintainState: true,
                           title: const Text('Regeln bei ausbleibender Antwort'),

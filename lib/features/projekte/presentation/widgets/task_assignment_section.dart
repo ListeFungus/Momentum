@@ -27,7 +27,7 @@ class TaskAssignmentSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Wähle bestehende Aufgaben und Habits. Eine vorhandene Zuordnung '
-          'wird beim Speichern in dieses Projekt verschoben.',
+          'wird beim Speichern ersetzt. Inhalte mit Schloss bleiben privat.',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -52,6 +52,13 @@ class TaskAssignmentSection extends StatelessWidget {
                       onTaskChanged(tasks[index].id, selected ?? false);
                     },
                     title: Text(tasks[index].name),
+                    secondary:
+                        tasks[index].isPrivate
+                            ? const Icon(
+                              Icons.lock_outline,
+                              semanticLabel: 'Privat',
+                            )
+                            : null,
                     subtitle:
                         tasks[index].beschreibung.trim().isEmpty
                             ? null

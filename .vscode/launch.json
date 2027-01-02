@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Momentum (Emulator, echtes Firebase-Konto)",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main.dart",
+            "flutterMode": "debug",
+            "deviceId": "emulator-5554",
+            "toolArgs": [
+                "--dart-define=MOMENTUM_DEBUG_SPARK=true"
+            ]
+        }
+    ]
+}

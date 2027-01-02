@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' show Value;
+import '../data/project_goals.dart';
+import 'widgets/category_picker.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 import 'package:momentum/features/projekte/presentation/widgets/project_color_picker.dart';
+import 'project_goals_panel.dart';
 
 class ProjectEditScreen extends StatefulWidget {
   const ProjectEditScreen({
@@ -26,6 +30,9 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
   late final TextEditingController _descriptionController;
 
   late String _selectedColorHex;
+  bool get _category => widget.project.isCategory;
+  late String? _categoryId = widget.project.categoryId;
+  late bool _private = widget.project.isPrivate;
   bool _isSaving = false;
 
   @override
@@ -71,16 +78,22 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
           name: _nameController.text,
           description: _descriptionController.text,
           colorHex: _selectedColorHex,
+          categoryId: Value(_categoryId),
+          isPrivate: _private,
         );
       }
       if (mounted) {
         Navigator.of(context).pop();
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Das Projekt konnte nicht aktualisiert werden.'),
+          SnackBar(
+            content: Text(
+              error is GoalProblem
+                  ? error.message
+                  : 'Änderungen konnten nicht gespeichert werden.',
+            ),
           ),
         );
       }
@@ -96,7 +109,9 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Projekt bearbeiten')),
+      appBar: AppBar(
+        title: Text(_category ? 'Kategorie bearbeiten' : 'Projekt bearbeiten'),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: MomentumSpacing.formInsets(context),
@@ -109,14 +124,16 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
                   controller: _nameController,
                   maxLength: widget.onSave == null ? null : 200,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Projektname',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: _category ? 'Kategoriename' : 'Projektname',
+                    border: const OutlineInputBorder(),
                   ),
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Bitte gib einen Projektnamen ein.';
+                      return _category
+                          ? 'Bitte gib einen Kategorienamen ein.'
+                          : 'Bitte gib einen Projektnamen ein.';
                     }
 
                     return null;
@@ -157,6 +174,44 @@ class _ProjectEditScreenState extends State<ProjectEditScreen> {
                     );
                   },
                 ),
+                if (widget.onSave == null && !_category) ...[
+                  const SizedBox(height: 20),
+                  CategoryPicker(
+                    repository: widget.repository,
+                    value: _categoryId,
+                    isPrivate: _private,
+                    enabled: !_isSaving,
+                    onChanged: (v) => setState(() => _categoryId = v),
+                    onPrivate: (v) => setState(() => _private = v),
+                  ),
+                  const SizedBox(height: 20),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.flag_outlined),
+                    title: const Text('Projektziele'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap:
+                        _isSaving
+                            ? null
+                            : () => Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) => Scaffold(
+                                      appBar: AppBar(
+                                        title: const Text('Projektziele'),
+                                      ),
+                                      body: SafeArea(
+                                        child: ProjectGoalsPanel(
+                                          project: widget.project,
+                                          repository: widget.repository,
+                                        ),
+                                      ),
+                                    ),
+                              ),
+                            ),
+                  ),
+                ],
                 const SizedBox(height: 32),
                 FilledButton.icon(
                   onPressed: _isSaving ? null : _updateProject,

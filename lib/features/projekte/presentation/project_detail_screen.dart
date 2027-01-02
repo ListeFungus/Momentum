@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:momentum/features/aufgaben/presentation/tracking_dashboard_screen.dart';
 import 'package:momentum/core/theme/hex_color.dart';
 import 'package:momentum/features/account/presentation/content_transfer_dialog.dart';
 import 'package:momentum/features/account/presentation/sharing_scope.dart';
@@ -7,6 +8,7 @@ import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/core/date/calendar_days.dart';
 import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'project_task_entry_input.dart';
+import 'project_activity_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/value_draft_scope.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgabe_hinzufuegen_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_creation_mode.dart';
@@ -15,6 +17,10 @@ import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 import 'package:momentum/features/projekte/presentation/project_content_assignment_screen.dart';
 import 'package:momentum/features/projekte/presentation/project_bundle_detail_screen.dart';
+import 'project_goals_panel.dart';
+import 'project_create_screen.dart';
+import 'widgets/content_visibility_button.dart';
+import 'package:momentum/core/database/app_database.dart' show Project;
 
 class ProjectDetailScreen extends StatefulWidget {
   const ProjectDetailScreen({
@@ -61,18 +67,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           stream: _detail,
           builder: (context, snapshot) {
             final detail = snapshot.data;
-
+            final category = detail?.project.isCategory == true;
             return DefaultTabController(
-              length: 2,
+              key: ValueKey(category),
+              length: category ? 2 : 3,
               child: Scaffold(
                 appBar: AppBar(
                   title: Text(detail?.project.name ?? 'Projekt'),
                   actions: [
                     if (detail != null &&
                         detail.project.trashedAt == null &&
+                        !detail.project.isPrivate &&
                         SharingScope.maybeOf(context) != null)
                       IconButton(
-                        tooltip: 'Projekt teilen',
+                        tooltip:
+                            category ? 'Kategorie teilen' : 'Projekt teilen',
                         icon: const Icon(Icons.person_add_alt_1_outlined),
                         onPressed: () async {
                           if (!await _drafts.confirm(context) ||
@@ -82,17 +91,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           await SharingScope.share(
                             context,
                             kind: 'project',
+                            isCategory: category,
                             id: projectId,
                             title: detail.project.name,
-                            summary:
-                                '${detail.singleTaskCount} Aufgaben · '
-                                '${detail.habitCount} Habits · ${detail.bundles.length} Bündel',
                           );
                         },
                       ),
                   ],
-                  bottom: const TabBar(
-                    tabs: [Tab(text: 'Übersicht'), Tab(text: 'Analyse')],
+                  bottom: TabBar(
+                    tabAlignment: TabAlignment.start,
+                    isScrollable: true,
+                    tabs: [
+                      Tab(text: 'Übersicht'),
+                      if (!category) const Tab(text: 'Ziele'),
+                      Tab(text: 'Analyse'),
+                    ],
                   ),
                 ),
                 body: _ProjectDetailBody(
@@ -106,12 +119,28 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             detail.project.archivedAt != null ||
                             detail.project.trashedAt != null
                         ? null
-                        : FloatingActionButton.extended(
-                          onPressed:
-                              () =>
-                                  _showAddContent(context, detail.project.name),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Inhalt hinzufügen'),
+                        : Builder(
+                          builder: (context) {
+                            final tabs = DefaultTabController.of(context);
+                            return ListenableBuilder(
+                              listenable: tabs,
+                              builder:
+                                  (context, _) =>
+                                      !category && tabs.index == 1
+                                          ? const SizedBox.shrink()
+                                          : FloatingActionButton.extended(
+                                            onPressed:
+                                                () => _showAddContent(
+                                                  context,
+                                                  detail.project.name,
+                                                ),
+                                            icon: const Icon(Icons.add),
+                                            label: const Text(
+                                              'Inhalt hinzufügen',
+                                            ),
+                                          ),
+                            );
+                          },
                         ),
               ),
             );
@@ -229,7 +258,14 @@ class _ProjectDetailBody extends StatelessWidget {
           repository: repository,
           aufgabenRepository: aufgabenRepository,
         ),
-        _ProjectAnalysisTab(repository: repository, projectId: projectId),
+        if (!detail.project.isCategory)
+          ProjectGoalsPanel(repository: repository, project: detail.project),
+        _ProjectAnalysisTab(
+          repository: repository,
+          projectId: projectId,
+          title: detail.project.name,
+          tasks: aufgabenRepository,
+        ),
       ],
     );
   }
@@ -324,7 +360,10 @@ class _ProjectOverviewTabState extends State<_ProjectOverviewTab>
             .where((item) => item.task.taskType == TaskTypes.task)
             .toList();
     final projectColor = colorFromHex(detail.project.colorHex);
-    if (tasks.isEmpty && habits.isEmpty && detail.bundles.isEmpty) {
+    if (!detail.project.isCategory &&
+        tasks.isEmpty &&
+        habits.isEmpty &&
+        detail.bundles.isEmpty) {
       return ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -338,6 +377,68 @@ class _ProjectOverviewTabState extends State<_ProjectOverviewTab>
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 96),
       children: [
         _ProjectHeader(detail: detail, projectColor: projectColor),
+        if (detail.project.isCategory)
+          StreamBuilder<List<Project>>(
+            stream: repository.watchChildren(detail.project.id),
+            builder:
+                (context, children) => _ContentGroup(
+                  title: 'Projekte',
+                  children: [
+                    for (final child in children.data ?? const <Project>[])
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.flag_outlined,
+                          color: colorFromHex(child.colorHex),
+                        ),
+                        title: Text(child.name),
+                        subtitle: child.isPrivate ? const Text('Privat') : null,
+                        trailing: Icon(
+                          child.isPrivate
+                              ? Icons.lock_outline
+                              : Icons.chevron_right,
+                        ),
+                        onTap: () async {
+                          if (await ValueDraftScope.confirm(context) &&
+                              context.mounted) {
+                            Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) => ProjectDetailScreen(
+                                      projectId: child.id,
+                                      repository: repository,
+                                      aufgabenRepository: aufgabenRepository,
+                                    ),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    if (detail.project.archivedAt == null &&
+                        detail.project.trashedAt == null)
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.add),
+                        label: const Text('Projekt hinzufügen'),
+                        onPressed: () async {
+                          if (await ValueDraftScope.confirm(context) &&
+                              context.mounted) {
+                            Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) => ProjectCreateScreen(
+                                      repository: repository,
+                                      initialCategoryId: detail.project.id,
+                                    ),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                  ],
+                ),
+          ),
         if (snapshot.hasError)
           const Padding(
             padding: EdgeInsets.only(top: 12),
@@ -349,6 +450,11 @@ class _ProjectOverviewTabState extends State<_ProjectOverviewTab>
             for (final task in tasks)
               _ProjectTaskTile(
                 summary: task,
+                privacy: _privacy(
+                  task.task.id,
+                  task.task.name,
+                  task.task.isPrivate,
+                ),
                 accentColor: projectColor,
                 inputs: _inputsFor(task, snapshot, projectColor),
                 onTap:
@@ -371,6 +477,11 @@ class _ProjectOverviewTabState extends State<_ProjectOverviewTab>
             for (final habit in habits)
               _ProjectTaskTile(
                 summary: habit,
+                privacy: _privacy(
+                  habit.task.id,
+                  habit.task.name,
+                  habit.task.isPrivate,
+                ),
                 accentColor: projectColor,
                 inputs: _inputsFor(habit, snapshot, projectColor),
                 onTap:
@@ -405,11 +516,39 @@ class _ProjectOverviewTabState extends State<_ProjectOverviewTab>
                     ),
                 leading: const Icon(Icons.link_outlined),
                 title: Text(bundle.name),
+                trailing: _privacy(
+                  bundle.bundle.id,
+                  bundle.name,
+                  bundle.bundle.isPrivate,
+                  bundle: true,
+                ),
                 subtitle: Text(bundle.isResolved ? 'Aufgelöst' : 'Aktiv'),
               ),
           ],
         ),
       ],
+    );
+  }
+
+  Widget? _privacy(String id, String name, bool hidden, {bool bundle = false}) {
+    final project = detail.project;
+    if (project.isPrivate ||
+        project.archivedAt != null ||
+        project.trashedAt != null) {
+      return hidden
+          ? const Icon(Icons.lock_outline, semanticLabel: 'Privat')
+          : null;
+    }
+    return ContentVisibilityButton(
+      name: name,
+      hidden: hidden,
+      onChanged:
+          (value) => repository.visibility.setPrivate(
+            projectId: project.id,
+            id: id,
+            bundle: bundle,
+            value: value,
+          ),
     );
   }
 
@@ -514,6 +653,11 @@ class _ProjectHeader extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (detail.project.isPrivate)
+                      const _InfoPill(
+                        icon: Icons.lock_outline,
+                        label: 'Privates Projekt',
+                      ),
                     if (description.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
@@ -545,12 +689,15 @@ class _ProjectHeader extends StatelessWidget {
 
 class _ProjectAnalysisTab extends StatefulWidget {
   const _ProjectAnalysisTab({
+    required this.tasks,
     required this.repository,
+    required this.title,
     required this.projectId,
   });
 
   final ProjectRepository repository;
-  final String projectId;
+  final String projectId, title;
+  final AufgabenRepository tasks;
 
   @override
   State<_ProjectAnalysisTab> createState() => _ProjectAnalysisTabState();
@@ -574,6 +721,41 @@ class _ProjectAnalysisTabState extends State<_ProjectAnalysisTab> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
           children: [
+            OutlinedButton.icon(
+              icon: const Icon(Icons.bar_chart_outlined),
+              label: const Text('Erledigungen und Beiträge'),
+              onPressed: () {
+                final scope = SharingScope.maybeOf(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder:
+                        (_) => ProjectActivityScreen(
+                          repo: widget.repository,
+                          title: widget.title,
+                          projectId: widget.projectId,
+                          scope: scope,
+                        ),
+                  ),
+                );
+              },
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.insights),
+              label: const Text('Projekt-Dashboard'),
+              onPressed:
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder:
+                          (_) => TrackingDashboardScreen(
+                            repository: widget.tasks,
+                            projectId: widget.projectId,
+                          ),
+                    ),
+                  ),
+            ),
+            const SizedBox(height: 12),
             SegmentedButton<int?>(
               segments: const [
                 ButtonSegment(value: 7, label: Text('7 Tage')),
@@ -675,12 +857,14 @@ class _ProjectTaskTile extends StatelessWidget {
     required this.accentColor,
     required this.onTap,
     required this.inputs,
+    this.privacy,
   });
 
   final ProjectTaskSummary summary;
   final Color accentColor;
   final VoidCallback onTap;
   final List<Widget> inputs;
+  final Widget? privacy;
 
   @override
   Widget build(BuildContext context) {
@@ -735,7 +919,9 @@ class _ProjectTaskTile extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  if (privacy != null) privacy!,
                   _InfoPill(
                     icon: isHabit ? Icons.repeat : Icons.checklist,
                     label: isHabit ? 'Habit' : 'Aufgabe',

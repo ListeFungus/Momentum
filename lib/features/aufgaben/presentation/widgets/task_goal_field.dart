@@ -17,15 +17,24 @@ class TaskGoalField extends StatelessWidget {
     required this.onGoalWindowDaysChanged,
     required this.onPeriodChanged,
     required this.onPeriodAlignmentChanged,
+    this.startDate,
     this.enabled = true,
+    this.canAnswerNo = true,
     this.allowValueSumGoal = true,
     this.valueGoalsOnly = false,
+    this.rollingPercentage = false,
     super.key,
   });
 
   final String selectedGoalType;
+  final bool canAnswerNo;
+
+  GoalCountMode get _mode => TaskGoalType.mode(selectedGoalType);
+  bool get _hasCountMode => TaskGoalType.isCountGoal(_effectiveGoalType);
+  bool get _isValueCapture => valueType != TaskValueType.none;
   final int goalValue;
   final int goalWindowDays;
+  final DateTime? startDate;
   final String selectedPeriod;
   final String selectedPeriodAlignment;
   final bool supportsPeriodGoals;
@@ -38,6 +47,7 @@ class TaskGoalField extends StatelessWidget {
   final bool enabled;
   final bool allowValueSumGoal;
   final bool valueGoalsOnly;
+  final bool rollingPercentage;
 
   bool get _needsValue => _effectiveGoalType != TaskGoalType.none;
 
@@ -83,7 +93,7 @@ class TaskGoalField extends StatelessWidget {
         ),
         DropdownMenuItem(
           value: TaskGoalType.rollingSuccessCount,
-          child: Text('X Erfolge in den letzten X Tagen'),
+          child: Text('Anzahl in den letzten X Tagen'),
         ),
       ]);
     }
@@ -113,21 +123,10 @@ class TaskGoalField extends StatelessWidget {
   }
 
   String get _effectiveGoalType {
-    if (!_goalOptions.any((option) => option.value == selectedGoalType)) {
-      return TaskGoalType.none;
-    }
-
-    if (valueGoalsOnly &&
-        selectedGoalType != TaskGoalType.none &&
-        !_isValueGoal(selectedGoalType)) {
-      return TaskGoalType.none;
-    }
-
-    if (supportsPeriodGoals || selectedGoalType == TaskGoalType.none) {
-      return selectedGoalType;
-    }
-
-    return TaskGoalType.none;
+    final base = TaskGoalType.base(selectedGoalType);
+    return _goalOptions.any((option) => option.value == base)
+        ? base
+        : TaskGoalType.none;
   }
 
   String get _valueLabel {
@@ -140,7 +139,11 @@ class TaskGoalField extends StatelessWidget {
     }
 
     if (_effectiveGoalType == TaskGoalType.rollingSuccessCount) {
-      return 'Erfolge';
+      return switch (_mode) {
+        GoalCountMode.success => 'Erfolge',
+        GoalCountMode.negative => 'Nein-Antworten',
+        GoalCountMode.active => 'Eingaben',
+      };
     }
 
     if (_isValueGoal(_effectiveGoalType)) {
@@ -154,7 +157,7 @@ class TaskGoalField extends StatelessWidget {
 
   String get _valueHelper {
     if (_effectiveGoalType == TaskGoalType.percentage) {
-      return '100% bedeutet: alle fälligen Einträge erfolgreich schaffen.';
+      return 'Der Anteil der Tage wird auf ganze Eingaben aufgerundet.';
     }
 
     if (_effectiveGoalType == TaskGoalType.maxFailures) {
@@ -162,7 +165,7 @@ class TaskGoalField extends StatelessWidget {
     }
 
     if (_effectiveGoalType == TaskGoalType.rollingSuccessCount) {
-      return 'Wie viele Erfolge innerhalb des rollierenden Fensters erreicht werden sollen.';
+      return 'So viele passende Eingaben brauchst du im gewählten Fenster.';
     }
 
     if (_effectiveGoalType == TaskGoalType.valueSumMin) {
@@ -200,7 +203,12 @@ class TaskGoalField extends StatelessWidget {
               enabled && canSelectGoals
                   ? (value) {
                     if (value != null) {
-                      onGoalTypeChanged(value);
+                      onGoalTypeChanged(
+                        TaskGoalType.withMode(
+                          value,
+                          _isValueCapture ? GoalCountMode.active : _mode,
+                        ),
+                      );
                     }
                   }
                   : null,
@@ -212,7 +220,42 @@ class TaskGoalField extends StatelessWidget {
           supportsValueGoals: _supportsValueGoals,
           allowValueSumGoal: allowValueSumGoal,
         ),
-        if (!supportsPeriodGoals) ...[
+        if (_hasCountMode && !_isValueCapture) ...[
+          const SizedBox(height: 20),
+          DropdownButtonFormField<GoalCountMode>(
+            isExpanded: true,
+            value: _mode,
+            decoration: InputDecoration(
+              labelText: 'Was soll für dein Ziel zählen?',
+              helperText:
+                  !canAnswerNo
+                      ? 'Beim Abhaken zählt jeder Abschluss einmal. Für „Nein“ brauchst du eine Ja/Nein-Frage.'
+                      : _mode.hint,
+              helperMaxLines: 4,
+              border: const OutlineInputBorder(),
+            ),
+            items: [
+              for (final mode in GoalCountMode.values)
+                if (canAnswerNo || mode != GoalCountMode.negative)
+                  DropdownMenuItem(value: mode, child: Text(mode.label)),
+            ],
+            onChanged:
+                enabled
+                    ? (mode) {
+                      if (mode != null) {
+                        onGoalTypeChanged(
+                          TaskGoalType.withMode(_effectiveGoalType, mode),
+                        );
+                      }
+                    }
+                    : null,
+          ),
+        ] else if (_hasCountMode) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Jeder aktiv erfasste Wert zählt einmal, unabhängig von seiner Höhe.',
+          ),
+        ] else if (!supportsPeriodGoals) ...[
           const SizedBox(height: 8),
           const _GoalHint(goalType: TaskGoalType.none),
         ] else ...[
@@ -251,20 +294,26 @@ class TaskGoalField extends StatelessWidget {
         if (_needsPeriod) ...[
           const SizedBox(height: 20),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             value: selectedPeriod,
             decoration: const InputDecoration(
               labelText: 'Zeitraum',
               border: OutlineInputBorder(),
             ),
-            items: const [
-              DropdownMenuItem(
+            items: [
+              const DropdownMenuItem(
                 value: GoalPeriod.week,
                 child: Text('Pro Woche'),
               ),
-              DropdownMenuItem(
+              const DropdownMenuItem(
                 value: GoalPeriod.month,
                 child: Text('Pro Monat'),
               ),
+              if (_effectiveGoalType == TaskGoalType.percentage)
+                const DropdownMenuItem(
+                  value: GoalPeriod.days,
+                  child: Text('Anzahl Tage'),
+                ),
             ],
             onChanged:
                 enabled
@@ -276,14 +325,39 @@ class TaskGoalField extends StatelessWidget {
                     : null,
           ),
         ],
-        if (_needsPeriod) ...[
+        if (_needsPeriod && selectedPeriod == GoalPeriod.days) ...[
+          const SizedBox(height: 20),
+          _NumberField(
+            key: const ValueKey('percentage-days'),
+            labelText: 'Tage pro Zeitraum',
+            helperText:
+                rollingPercentage
+                    ? 'Es zählen die letzten $goalWindowDays Tage einschließlich heute.'
+                    : goalWindowDays == 1
+                    ? 'Ab Startdatum zählt jeder Tag einzeln.'
+                    : 'Ab Startdatum brauchst du pro Zeitraum ${GoalPeriod.requiredDays(goalValue, goalWindowDays)} von $goalWindowDays Tagen.',
+            value: goalWindowDays,
+            minValue: 1,
+            validateWholeInput: true,
+            maxValue: GoalPeriod.maxDaysFrom(startDate ?? DateTime.now()),
+            enabled: enabled,
+            onChanged: onGoalWindowDaysChanged,
+          ),
+        ] else if (_needsPeriod) ...[
           const SizedBox(height: 20),
           DropdownButtonFormField<String>(
             value: selectedPeriodAlignment,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Zeitraum-Ausrichtung',
+              helperMaxLines: 3,
               helperText:
-                  'Kalenderwoche startet aktuell montags. Später in den allgemeinen Einstellungen änderbar.',
+                  selectedPeriodAlignment == GoalPeriodAlignment.calendar
+                      ? selectedPeriod == GoalPeriod.week
+                          ? 'Montag bis Sonntag'
+                          : 'Vom ersten bis zum letzten Tag des Monats'
+                      : selectedPeriod == GoalPeriod.week
+                      ? 'Je sieben Tage ab dem Startdatum'
+                      : 'Monatlich ab dem Starttag, in kürzeren Monaten ab dem letzten Tag.',
               border: OutlineInputBorder(),
             ),
             items: [
@@ -333,20 +407,8 @@ class _GoalHint extends StatelessWidget {
   }
 
   String _hintText() {
-    if (goalType == TaskGoalType.countPerPeriod) {
-      return 'Beispiel: 3x pro Woche Sport machen.';
-    }
-
-    if (goalType == TaskGoalType.percentage) {
-      return 'Beispiel: 80% der fälligen Einträge erfolgreich schaffen.';
-    }
-
     if (goalType == TaskGoalType.maxFailures) {
       return 'Beispiel: höchstens 2 Fehlschläge pro Monat.';
-    }
-
-    if (goalType == TaskGoalType.rollingSuccessCount) {
-      return 'Beispiel: 3 Erfolge innerhalb der letzten 10 Tage.';
     }
 
     if (goalType == TaskGoalType.valueSumMin) {
@@ -427,6 +489,7 @@ class _NumberField extends StatefulWidget {
     required this.enabled,
     required this.onChanged,
     this.maxValue,
+    this.validateWholeInput = false,
     super.key,
   });
 
@@ -435,6 +498,7 @@ class _NumberField extends StatefulWidget {
   final int value;
   final int minValue;
   final int? maxValue;
+  final bool validateWholeInput;
   final bool enabled;
   final ValueChanged<int> onChanged;
 
@@ -462,15 +526,25 @@ class _NumberFieldState extends State<_NumberField> {
     return TextFormField(
       controller: _controller,
       enabled: widget.enabled,
+      autovalidateMode:
+          widget.validateWholeInput
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
       keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      // Stripping pasted signs or decimals would silently turn -5 or 2.5
+      // into a different, valid number of days.
+      inputFormatters:
+          widget.validateWholeInput
+              ? null
+              : [FilteringTextInputFormatter.digitsOnly],
       decoration: InputDecoration(
         labelText: widget.labelText,
         helperText: widget.helperText,
+        helperMaxLines: 3,
         border: const OutlineInputBorder(),
       ),
       validator: (value) {
-        final parsedValue = int.tryParse(value ?? '');
+        final parsedValue = int.tryParse(value ?? '', radix: 10);
         if (parsedValue == null || parsedValue < widget.minValue) {
           return 'Bitte gib eine Zahl ab ${widget.minValue} ein.';
         }
@@ -481,7 +555,7 @@ class _NumberFieldState extends State<_NumberField> {
         return null;
       },
       onChanged: (value) {
-        final parsedValue = int.tryParse(value);
+        final parsedValue = int.tryParse(value, radix: 10);
 
         if (parsedValue == null || parsedValue < widget.minValue) {
           return;

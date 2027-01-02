@@ -1,0 +1,10 @@
+{
+  "name": "momentum-internal-play",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "dependencies": {
+    "google-auth-library": "^10.0.0"
+  }
+}

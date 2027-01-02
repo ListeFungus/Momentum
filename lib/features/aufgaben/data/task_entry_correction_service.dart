@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'flexible_series.dart';
 
 import 'package:drift/drift.dart';
 import 'package:momentum/core/database/app_database.dart';
@@ -9,6 +10,8 @@ import 'package:momentum/features/aufgaben/data/task_corrections_tables.dart';
 import 'package:momentum/features/aufgaben/data/task_definition_resolver.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_performed_on.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
+import 'package:momentum/features/aufgaben/data/task_occurrence_identity.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
 import 'package:uuid/uuid.dart';
 
@@ -124,6 +127,7 @@ class TaskEntryCorrectionService {
   Future<String?> applyStatusCorrections({
     required String taskId,
     required Iterable<TaskStatusCorrectionTarget> targets,
+    NextOccurrence? next,
     String reason = '',
     String operationType = TaskCorrectionOperationType.answer,
   }) async {
@@ -181,6 +185,18 @@ class TaskEntryCorrectionService {
             'Einträge mit Messwert werden nur einzeln korrigiert.',
           );
         }
+        if (historicalTask.recurrence == HabitRecurrence.chooseNext) {
+          await FlexibleSeries(_database, _now).change(
+            entry,
+            completed: target.status == TaskEntryStatus.success,
+            performedOn: target.performedOn,
+            next: next,
+          );
+        } else if (next != null) {
+          throw const TaskCorrectionException(
+            'Der Rhythmus hat sich geändert. Bitte öffne die Aufgabe erneut.',
+          );
+        }
         final after = _statusAfter(entry, target, reason: reason, now: _now());
         if (_sameEntryState(entry, after)) {
           continue;
@@ -229,7 +245,8 @@ class TaskEntryCorrectionService {
         return null;
       }
       final historicalTask = await _taskForEntry(task, entry);
-      final canReopen = await _canReopen(historicalTask, entry);
+      final canReopen =
+          await _reopenBlockedReason(historicalTask, entry) == null;
       final nextStatus =
           historicalTask.valueCommitment == TaskValueCommitment.pureTracking ||
                   !canReopen
@@ -294,9 +311,16 @@ class TaskEntryCorrectionService {
           await (_database.select(_database.taskEntryValues)..where(
             (candidate) => candidate.entryId.equals(entryId),
           )).getSingleOrNull();
+      if (_dateOnly(entry.scheduledDate).isAfter(_dateOnly(_now()))) {
+        throw const TaskCorrectionException(
+          'Bitte nutze für vorzeitige Eingaben die Prioritätenliste.',
+        );
+      }
       final now = _now();
       final afterValue = TaskEntryValue(
-        id: beforeValue?.id ?? _uuid.v4(),
+        id:
+            beforeValue?.id ??
+            newTaskValueId(entryId, synchronized: _database.isAccountDatabase),
         entryId: entryId,
         valueType: valueType,
         numberValue: numberValue,
@@ -386,7 +410,7 @@ class TaskEntryCorrectionService {
     });
   }
 
-  Future<bool> undoLatest(String taskId) async {
+  Future<bool> undoLatest(String taskId, {String? expectedOperationId}) async {
     await _ensureTaskWritable(taskId);
     return _database.transaction(() async {
       final operation =
@@ -403,6 +427,11 @@ class TaskEntryCorrectionService {
                 ])
                 ..limit(1))
               .getSingleOrNull();
+      if (expectedOperationId != null && operation?.id != expectedOperationId) {
+        throw const TaskCorrectionException(
+          'Diese Korrektur wurde inzwischen geändert. Rückgängig ist nicht mehr möglich.',
+        );
+      }
       if (operation == null) {
         return false;
       }
@@ -427,11 +456,8 @@ class TaskEntryCorrectionService {
                 _database.aufgaben,
               )..where((candidate) => candidate.id.equals(taskId))).getSingle();
           final historicalTask = await _taskForEntry(task, entry);
-          if (!await _canReopen(historicalTask, entry)) {
-            throw const TaskCorrectionException(
-              'Die Frist oder Folgeplanung lässt ein erneutes Öffnen nicht mehr zu.',
-            );
-          }
+          final reason = await _reopenBlockedReason(historicalTask, entry);
+          if (reason != null) throw TaskCorrectionException(reason);
         }
       }
 
@@ -442,6 +468,21 @@ class TaskEntryCorrectionService {
               (candidate) => candidate.id.equals(item.entryId),
             )).getSingle();
         final before = _EntryState.decode(item.beforeJson);
+        final version =
+            await (_database.select(_database.taskDefinitionVersions)..where(
+              (v) => v.id.equalsNullable(current.taskDefinitionVersionId),
+            )).getSingleOrNull();
+        if (version?.recurrence == HabitRecurrence.chooseNext) {
+          await FlexibleSeries(_database, _now).change(
+            current,
+            completed: before.status == TaskEntryStatus.success,
+            performedOn: before.performedOn,
+          );
+        }
+        await TaskWorkService(
+          _database,
+          now: _now,
+        ).beforeAnswer(current, before.status);
         await (_database.update(_database.taskEntries)
           ..where((candidate) => candidate.id.equals(item.entryId))).write(
           before.toCompanion(
@@ -507,6 +548,10 @@ class TaskEntryCorrectionService {
           ),
         );
     for (final change in changes) {
+      await TaskWorkService(
+        _database,
+        now: _now,
+      ).beforeAnswer(change.beforeEntry, change.afterEntry.status);
       await (_database.update(_database.taskEntries)..where(
         (candidate) => candidate.id.equals(change.beforeEntry.id),
       )).write(_entryCompanion(change.afterEntry));
@@ -562,6 +607,12 @@ class TaskEntryCorrectionService {
     if (!TaskEntryStatus.values.contains(status)) {
       throw TaskCorrectionException('Unbekannter Zielstatus: $status');
     }
+    if (status != TaskEntryStatus.pending &&
+        _dateOnly(entry.scheduledDate).isAfter(_dateOnly(_now()))) {
+      throw const TaskCorrectionException(
+        'Bitte nutze für vorzeitige Eingaben die Prioritätenliste.',
+      );
+    }
     final pureTracking =
         task.erfassungsmodus == TaskCaptureMode.value &&
         task.valueCommitment == TaskValueCommitment.pureTracking;
@@ -577,11 +628,9 @@ class TaskEntryCorrectionService {
         'Erfasst entsteht nur durch einen echten Messwert.',
       );
     }
-    if (status == TaskEntryStatus.pending && !await _canReopen(task, entry)) {
-      throw const TaskCorrectionException(
-        'Die Frist, Folgeplanung oder Carryover-Grenze lässt ein erneutes '
-        'Öffnen nicht zu.',
-      );
+    if (status == TaskEntryStatus.pending) {
+      final reason = await _reopenBlockedReason(task, entry);
+      if (reason != null) throw TaskCorrectionException(reason);
     }
     if (performedOn != null) {
       final date = _dateOnly(performedOn);
@@ -594,7 +643,10 @@ class TaskEntryCorrectionService {
     }
   }
 
-  Future<bool> _canReopen(Aufgabe task, TaskEntry entry) async {
+  Future<String?> _reopenBlockedReason(Aufgabe task, TaskEntry entry) async {
+    const expired =
+        'Die Frist dieses Eintrags ist bereits abgelaufen. '
+        'Du kannst die Antwort korrigieren, den Eintrag aber nicht erneut öffnen.';
     final today = _dateOnly(_now());
     if (task.recurrence == HabitRecurrence.weeklyAfterCompletion ||
         HabitRecurrence.isCustomAfterCompletion(task.recurrence)) {
@@ -610,12 +662,16 @@ class TaskEntryCorrectionService {
                 ..limit(1))
               .getSingleOrNull();
       if (laterEntry != null) {
-        return false;
+        return 'Ein Folgetermin ist schon geplant. Du kannst die Antwort ändern, '
+            'den Eintrag aber nicht wieder öffnen.';
       }
+    }
+    if (await TaskWorkService(_database, now: _now).carryTo(entry.id, today)) {
+      return null;
     }
     if (task.missedPolicy == MissedPolicy.direct &&
         !today.isBefore(_nextLocalDay(entry.scheduledDate))) {
-      return false;
+      return expired;
     }
     if (task.missedPolicy == MissedPolicy.buffer) {
       final deadline = DateTime(
@@ -624,7 +680,7 @@ class TaskEntryCorrectionService {
         entry.scheduledDate.day + task.missedBufferDays + 1,
       );
       if (!today.isBefore(deadline)) {
-        return false;
+        return expired;
       }
     }
     if (task.missedPolicy == MissedPolicy.carryover) {
@@ -640,10 +696,11 @@ class TaskEntryCorrectionService {
               .map((row) => row.read(_database.taskEntries.id.count()) ?? 0)
               .getSingle();
       if (pendingCount >= task.maxCarryoverCount) {
-        return false;
+        return 'Die maximale Anzahl offener Einträge ist erreicht. '
+            'Du kannst die Antwort weiterhin ändern.';
       }
     }
-    return true;
+    return null;
   }
 
   TaskEntry _statusAfter(

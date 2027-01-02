@@ -443,10 +443,28 @@ class ProjectLifecycleService {
       }
       await (_database.delete(_database.projectDeletionBatches)
         ..where((row) => row.projectId.equals(projectId))).go();
+      await (_database.delete(_database.featureRecords)..where(
+        (r) => r.kind.equals('projectTimeline') & r.entityId.equals(projectId),
+      )).go();
+      await (_database.delete(_database.projectGoalReadings)
+        ..where((row) => row.projectId.equals(projectId))).go();
+      await (_database.delete(_database.projectGoalPlans)
+        ..where((row) => row.projectId.equals(projectId))).go();
+      // Child projects retain their identities, contents, goals and own grants.
+      if (project.isCategory) {
+        await (_database.update(_database.projects)
+          ..where((p) => p.categoryId.equals(projectId))).write(
+          ProjectsCompanion(
+            categoryId: const Value(null),
+            updatedAt: Value(_now().toUtc()),
+          ),
+        );
+      }
       await (_database.update(_database.projects)
         ..where((row) => row.id.equals(projectId))).write(
         ProjectsCompanion(
           name: const Value(''),
+          categoryId: const Value(null),
           description: const Value(''),
           colorHex: const Value(''),
           sortOrder: const Value(0),

@@ -108,28 +108,75 @@ service cloud.firestore {
   function project(o,p){return /databases/$(database)/documents/spark/$(o)/projects/$(p);}
   function source(o,t){return /databases/$(database)/documents/spark/$(o)/sources/$(me()+'~'+t);}
   function event(o,id){return /databases/$(database)/documents/spark/$(o)/sparkEvents/$(id);}
+  // Only one level of inheritance. Both the project and its parent must
+  // still be reachable. Private children are also closed to direct grants.
+  function containsProject(g,o,p){
+    return p!=null && g.kind=='project' && get(project(o,p)).data.active &&
+      (g.objectId==p || (get(project(o,p)).data.get('category',null)==g.objectId &&
+        get(project(o,g.objectId)).data.active));
+  }
+  function shareable(o,l){
+    return l.active && (l.project==null || !get(project(o,l.project)).data.get('private',false));
+  }
+  function includesSource(g,o,t){
+    return g.kind=='bundle' && t in g.sources && shareable(o,link(o,g.objectId)) &&
+      !exists(/databases/$(database)/documents/spark/$(o)/retired/$(g.objectId));
+  }
   function fits(g,o,t,l){
-    return g.owner==o && l.active && !exists(/databases/$(database)/documents/spark/$(o)/retired/$(t)) && (
+    return g.owner==o && shareable(o,l) &&
+      !exists(/databases/$(database)/documents/spark/$(o)/retired/$(t)) && (
      (g.kind in ['task','bundle'] && g.objectId==t) ||
-     (g.kind=='bundle' && t in g.sources) ||
-     (g.kind=='project' && g.objectId==l.project && get(project(o,l.project)).data.active));
+     includesSource(g,o,t) ||
+     containsProject(g,o,l.project));
   }
   function visible(g,l,closed){
-    return g.history || (closed>g.accepted && (g.kind!='project'||closed>l.joined));
+    return g.history || (closed>g.accepted && (g.kind!='project'||(closed>l.joined &&
+      (g.objectId==l.project || closed>get(project(g.owner,l.project)).data.categoryJoined))));
   }
-  function pathAllows(id,o,t,l,closed){
-   let p=grant(id);
-   return exists(p) && active(get(p).data) && fits(get(p).data,o,t,l) && visible(get(p).data,l,closed);
+  // A grant's document ID fixes its owner, recipient, kind and object.
+  // Check visibility once per item, then only the time gates for each path.
+  function permitted(path,closed,joined,parent){
+    let doc=get(path);
+    return doc!=null && active(doc.data) &&
+      (doc.data.history || (closed>doc.data.accepted && closed>joined && closed>parent));
+  }
+  function projectRead(o,p,joined,closed){
+    let d=get(project(o,p)).data;
+    let c=d.get('category',null);
+    return d.active && (permitted(grant(gid(o,'project',p)),closed,joined,joined) ||
+      (c!=null && get(project(o,c)).data.active &&
+        permitted(grant(gid(o,'project',c)),closed,joined,d.categoryJoined)));
+  }
+  function sourceRead(o,t,closed,ref){
+    let doc=get(grant(ref.data.grant));
+    return doc!=null && doc.data.owner==o && includesSource(doc.data,o,t) && active(doc.data) &&
+       (doc.data.history || closed>doc.data.accepted);
+  }
+  function bundleSource(o,t,closed){
+    let ref=get(source(o,t));
+    return ref!=null && sourceRead(o,t,closed,ref);
   }
   function readable(o,t,closed){
    let l=link(o,t);
-   return pathAllows(gid(o,'task',t),o,t,l,closed) ||
-    (l.project!=null && pathAllows(gid(o,'project',l.project),o,t,l,closed)) ||
-    pathAllows(gid(o,'bundle',t),o,t,l,closed) ||
-    (exists(source(o,t)) && pathAllows(get(source(o,t)).data.grant,o,t,l,closed));
+   let epoch=timestamp.date(1970,1,1);
+   return shareable(o,l) &&
+    !exists(/databases/$(database)/documents/spark/$(o)/retired/$(t)) && (
+      (l.project!=null && projectRead(o,l.project,l.joined,closed)) ||
+      permitted(grant(gid(o,'task',t)),closed,epoch,epoch) ||
+      bundleSource(o,t,closed) ||
+      permitted(grant(gid(o,'bundle',t)),closed,epoch,epoch));
+  }
+  function containerGrant(o,p,history){
+    let path=grant(gid(o,'project',p));
+    return exists(path) && active(get(path).data) && (!history || get(path).data.history);
+  }
+  function containerAccess(o,p,history){
+    let d=get(project(o,p)).data;
+    return d.active && (containerGrant(o,p,history) ||
+      (d.get('category',null)!=null && get(project(o,d.category)).data.active && containerGrant(o,d.category,history)));
   }
   function projectAccess(o,p){
-    return active(get(grant(gid(o,'project',p))).data) && get(project(o,p)).data.active;
+    return containerAccess(o,p,false);
   }
   function proof(o,id){return getAfter(/databases/$(database)/documents/spark/$(o)/proofs/$(id)).data;}
   function proven(o,id,t,g){
@@ -153,14 +200,21 @@ service cloud.firestore {
       (t.erfassungsmodus=='checkbox' && t.task_type!='habit' ? d.status=='success' && d.checkbox_value==1 :
        d.status==(d.checkbox_value==t.success_value?'success':'failure'))));
   }
+  function canCompleteOccurrence(item,day){
+   return !(day in item.get('blockedDays',[])) && !item.get('hasSteps',false)
+     && item.task.get('recurrence','none')!='choose_next';
+  }
   function validEvent(o,id,e,g){
    let old=resource.data;
    let d=e.data;
-   let t=get(/databases/$(database)/documents/spark/$(o)/items/$(e.task)).data.task;
-   return proven(o,id,e.task,g) && g.rights.record && visible(g,link(o,e.task),old.closed)
+   let item=get(/databases/$(database)/documents/spark/$(o)/items/$(e.task)).data;
+   let t=item.task;
+   return canCompleteOccurrence(item,d.scheduled_date) && proven(o,id,e.task,g) && g.rights.record && visible(g,link(o,e.task),old.closed)
      && (old.data.status=='pending'||g.rights.correct) && e.task==old.task && e.editor==me() && e.changed==request.time
-     && only(['data','value','actor','editor','changed','corrected','closed','operation','base','alternatives','second']) && e.second==null
-     && e.actor==(d.status=='pending'?null:old.actor==null?me():old.actor) && e.corrected==(d.status=='pending'?null:old.data.status=='pending'?old.corrected:me())
+     && only(['data','value','actor','actorKnown','editor','changed','corrected','closed','operation','base','alternatives','second']) && e.second==null
+     && (!('actorKnown' in e) || (e.actorKnown==true && d.status!='pending' &&
+          (old.data.resolution_origin=='automatic' || old.get('actorKnown',false) || old.corrected==null || old.corrected==old.actor)))
+     && e.actor==(d.status=='pending'?null:(old.actor==null||old.data.resolution_origin=='automatic')?me():old.actor) && e.corrected==(d.status=='pending'?null:old.data.status=='pending'?old.corrected:me())
      && e.closed==(d.status=='pending'?timestamp.date(9999,1,1):old.closed==timestamp.date(9999,1,1)?request.time:old.closed)
      && d.diff(old.data).affectedKeys().hasOnly(['revision','status','updated_at','responded_at','finalized_at','effective_at','performed_on','performed_on_source','resolution_origin','applied_missed_policy','applied_missed_consequence','checkbox_value','number_value'])
      && d.revision==old.data.revision+1 && e.operation.matches('[a-zA-Z0-9_-]{1,160}') && e.base is int
@@ -185,7 +239,8 @@ service cloud.firestore {
    let day=d.scheduled_date;
    let parts=day.split('-');
    let date=timestamp.date(int(parts[0]),int(parts[1]),int(parts[2]));
-   return proven(o,id,e.task,g) && g.rights.record && t.value_commitment=='pure_tracking'
+   return canCompleteOccurrence(get(/databases/$(database)/documents/spark/$(o)/items/$(e.task)).data,day)
+     && proven(o,id,e.task,g) && g.rights.record && t.value_commitment=='pure_tracking'
      && t.erfassungsmodus=='value' && day>=t.start_date && (g.history||
        visible(g,link(o,e.task),date+duration.value(1,'d')))
      && e.actor==me() && e.editor==me() && e.corrected==null && e.changed==request.time && e.closed==request.time
@@ -220,11 +275,22 @@ service cloud.firestore {
    match /{collection}/{id}{
     allow read,write: if mine() && collection in ['rows','receipts','chunks','imports','links','sources','archives','retired'];
    }
+   match /archives/{id}{
+    function goalHistory(p){
+     return id=='goals_'+p && containerAccess(o,p,true) &&
+      get(project(o,p)).data.goalHistory==resource.data.digest;
+    }
+    allow get: if signed() && goalHistory(resource.data.project);
+   }
    match /projects/{p}{
     allow write: if mine();
     allow get: if mine() || (signed() && projectAccess(o,p));
     allow list: if mine();
     match /members/{id}{
+      allow write: if mine();
+      allow read: if mine() || (signed() && projectAccess(o,p));
+    }
+    match /children/{id}{
       allow write: if mine();
       allow read: if mine() || (signed() && projectAccess(o,p));
     }
@@ -235,8 +301,8 @@ service cloud.firestore {
    }
    match /bundles/{id}/versions/{v}{
     allow write: if mine();
-    allow read: if mine() || (signed() && readable(o,id,timestamp.date(9999,1,1)) &&
-     (resource.data.valid_to==null && resource.data.cancelled_at==null || readable(o,id,timestamp.date(1970,1,1))));
+    allow read: if mine() || (signed() && readable(o,id,
+     resource.data.valid_to==null && resource.data.cancelled_at==null ? timestamp.date(9999,1,1) : timestamp.date(1970,1,1)));
    }
    match /notes/{id}{
     allow write,list: if mine();
@@ -251,7 +317,8 @@ service cloud.firestore {
    match /sparkEvents/{id}{
     function secondConfirmation(e,g){
       let old=resource.data;
-      return only(['second','changed','editor']) && old.actor==o && old.get('second',null)==null &&
+      return canCompleteOccurrence(get(/databases/$(database)/documents/spark/$(o)/items/$(old.task)).data,old.data.scheduled_date) &&
+       only(['second','changed','editor']) && old.actor==o && old.get('second',null)==null &&
        old.data.status=='success' && old.data.checkbox_value==1 && old.base is int &&
        e.second.matches('[a-zA-Z0-9_-]{1,160}') && e.editor==me() && e.changed==request.time &&
        proven(o,id,old.task,g) && g.rights.record && visible(g,link(o,old.task),old.closed);
@@ -274,7 +341,7 @@ service cloud.firestore {
       return via(g) && d.version==g.version && d.creator==me() && d.changed==request.time &&
        d.keys().hasOnly(['grant','version','creator','changed','action','payload','project','task']) &&
        d.payload is string && d.payload.size()<600000 &&
-       (d.action in ['create','editProject'] ? g.kind=='project' && (d.action=='create' ? g.rights.create : g.rights.edit) && d.project==g.objectId && get(project(o,d.project)).data.active :
+       (d.action in ['create','editProject'] ? containsProject(g,o,d.project) && (d.action=='create' ? g.rights.create : g.rights.edit) :
         fits(g,o,d.task,link(o,d.task)) && ((d.action=='edit' && g.rights.edit) || (d.action=='remove' && g.kind=='project' && g.rights.removeOwn && get(/databases/$(database)/documents/spark/$(o)/items/$(d.task)).data.creator==me())));
     }
     allow read,delete: if mine();
@@ -295,7 +362,7 @@ service cloud.firestore {
      return t.targetOwner==me() && get(project(me(),t.project)).data.active &&
        get(/databases/$(database)/documents/spark/$(src)).data.changed==t.sourceStamp &&
        (src==me() || (get(grant(t.destinationGrant)).data.status=='accepted' && get(grant(t.destinationGrant)).data.version==t.destinationVersion &&
-         get(grant(t.destinationGrant)).data.rights.create && clear(src,me(),get(grant(t.destinationGrant)).data.sent))) &&
+         get(grant(t.destinationGrant)).data.rights.create && containsProject(get(grant(t.destinationGrant)).data,me(),t.project) && clear(src,me(),get(grant(t.destinationGrant)).data.sent))) &&
        materialized(t,0) && (t.affected.size()<2||materialized(t,1)) && (t.affected.size()<3||materialized(t,2));
     }
     allow read: if signed() && member(resource.data);
@@ -303,7 +370,7 @@ service cloud.firestore {
       && incoming().destinationIds.size()==incoming().affected.size()
       && incoming().state=='pending' && incoming().mode in ['copy','transfer'] && incoming().history is bool
       && (incoming().targetOwner==me() || (get(grant(incoming().destinationGrant)).data.owner==incoming().targetOwner &&
-       get(grant(incoming().destinationGrant)).data.objectId==incoming().project && active(get(grant(incoming().destinationGrant)).data)
+       containsProject(get(grant(incoming().destinationGrant)).data,incoming().targetOwner,incoming().project) && active(get(grant(incoming().destinationGrant)).data)
        && get(grant(incoming().destinationGrant)).data.version==incoming().destinationVersion
        && get(grant(incoming().destinationGrant)).data.kind=='project' && get(grant(incoming().destinationGrant)).data.rights.create));
     allow update: if signed() && member(resource.data) && resource.data.state=='pending' &&

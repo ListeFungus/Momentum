@@ -22,10 +22,12 @@ class TaskValueBundleCard extends StatefulWidget {
     required this.onDissolve,
     required this.onDelete,
     this.avatar,
+    this.onPrivacy,
     super.key,
   });
 
   final Widget? avatar;
+  final VoidCallback? onPrivacy;
   final TaskValueBundleForDate bundle;
   final DateTime scheduledDate;
   final FutureOr<void> Function(TaskForDate task, TaskValueInput value)
@@ -131,7 +133,14 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                       ),
                     ),
                   ),
-                  if (widget.avatar != null) widget.avatar!,
+                  if (bundle.isPrivate)
+                    const Icon(
+                      Icons.lock_outline,
+                      size: 17,
+                      semanticLabel: 'Privat',
+                    )
+                  else if (widget.avatar != null)
+                    widget.avatar!,
                   toggle,
                   PopupMenuButton<_BundleAction>(
                     tooltip: 'Bündeloptionen',
@@ -149,6 +158,8 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                           widget.onDissolve();
                         case _BundleAction.delete:
                           widget.onDelete();
+                        case _BundleAction.privacy:
+                          widget.onPrivacy?.call();
                         case _BundleAction.share:
                           await SharingScope.share(
                             context,
@@ -184,7 +195,17 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                               ],
                             ),
                           ),
-                          if (SharingScope.maybeOf(context) != null)
+                          if (widget.onPrivacy != null)
+                            PopupMenuItem(
+                              value: _BundleAction.privacy,
+                              child: Text(
+                                bundle.isPrivate
+                                    ? 'Privat aufheben'
+                                    : 'Privat machen',
+                              ),
+                            ),
+                          if (!widget.bundle.isPrivate &&
+                              SharingScope.maybeOf(context) != null)
                             const PopupMenuItem(
                               value: _BundleAction.share,
                               child: Text('Teilen'),
@@ -234,7 +255,7 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                       editorKey: _firstEditorKey,
                       label: bundle.version.firstRoleLabel,
                       task: bundle.firstTask,
-                      scheduledDate: widget.scheduledDate,
+                      scheduledDate: bundle.sourceDateFor(bundle.firstTask),
                       editing: _editingPart == 0,
                       onToggle: () => _editPart(0),
                       onValueSaved: (task, value) => _savePart(0, task, value),
@@ -247,7 +268,7 @@ class _TaskValueBundleCardState extends State<TaskValueBundleCard> {
                       editorKey: _secondEditorKey,
                       label: bundle.version.secondRoleLabel,
                       task: bundle.secondTask,
-                      scheduledDate: widget.scheduledDate,
+                      scheduledDate: bundle.sourceDateFor(bundle.secondTask),
                       editing: _editingPart == 1,
                       onToggle: () => _editPart(1),
                       onValueSaved: (task, value) => _savePart(1, task, value),
@@ -526,4 +547,4 @@ String _formatCalculation(TaskValueBundleForDate bundle) {
   return unit.isEmpty ? formatted : '$formatted $unit';
 }
 
-enum _BundleAction { details, cardMetric, dissolve, delete, share }
+enum _BundleAction { privacy, details, cardMetric, dissolve, delete, share }

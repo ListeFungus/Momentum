@@ -15,7 +15,13 @@ import 'package:flutter/foundation.dart';
 enum FirebaseReadiness { disabled, idle, starting, ready, failed }
 
 class MomentumFirebase extends ChangeNotifier {
-  static const _live = bool.fromEnvironment('MOMENTUM_SPARK');
+  static const _preview = bool.fromEnvironment('MOMENTUM_SPARK');
+  static const _play = bool.fromEnvironment('MOMENTUM_PLAY');
+  // Only the explicit Android development launch opts into real accounts.
+  static const _debugLive = bool.fromEnvironment('MOMENTUM_DEBUG_SPARK');
+  static const _live =
+      (kReleaseMode && (_preview != _play) && !_debugLive) ||
+      (kDebugMode && _debugLive && !_preview && !_play);
   static const projectId = _live ? 'momentum-dev-79fbc' : 'demo-momentum';
   static const _emulatorEnabled = bool.fromEnvironment(
     'MOMENTUM_FIREBASE_EMULATORS',
@@ -30,8 +36,12 @@ class MomentumFirebase extends ChangeNotifier {
   MomentumFirebase._();
 
   final bool enabled =
-      ((_live && !_emulatorEnabled && kReleaseMode) ||
-          (!_live && kDebugMode && _emulatorEnabled)) &&
+      ((_live && !_emulatorEnabled) ||
+          (!_play &&
+              !_preview &&
+              !_debugLive &&
+              kDebugMode &&
+              _emulatorEnabled)) &&
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android;
   FirebaseReadiness _readiness = FirebaseReadiness.idle;

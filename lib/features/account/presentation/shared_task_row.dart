@@ -1,27 +1,32 @@
 part of 'shared_access_screen.dart';
 
-class _SharedTaskRow extends StatefulWidget {
-  const _SharedTaskRow({required this.item, required this.day, super.key});
+class _SharedTaskBinding extends StatefulWidget {
+  const _SharedTaskBinding({
+    required this.item,
+    required this.day,
+    required this.task,
+    this.metaLabel,
+    super.key,
+  });
+  final TaskForDate? task;
+  final String? metaLabel;
   final SharedRow item;
   final SharedDay day;
   @override
-  State<_SharedTaskRow> createState() => _SharedTaskRowState();
+  State<_SharedTaskBinding> createState() => _SharedTaskBindingState();
 }
 
-class _SharedTaskRowState extends State<_SharedTaskRow> {
-  bool _expanded = false;
+class _SharedTaskBindingState extends State<_SharedTaskBinding> {
   bool _saving = false;
   SharedRow get item => widget.item;
   SharingScope get scope => widget.day.scope!;
   bool get _boolean =>
       item['mode'] == 'three_state' ||
       item['mode'] == 'checkbox' && item['taskType'] == 'habit';
-  String get _access =>
-      item['status'] == 'pending' ? 'recording' : 'correction';
-  bool get _waiting => item['pendingSync'] == true;
+  String get _access => _answerAccess(item);
+  bool get _waiting => item['pendingSync'] == true || item['waiting'] == true;
   DateTime get _date => DateTime.parse(item['day']);
-  bool get _allowed =>
-      item['${_access}Path'] != null && item['${_access}Version'] != null;
+  bool get _allowed => SharedDay.canAnswer(item);
 
   Future<void> _open() async {
     if (!await ValueDraftScope.confirm(context) || !mounted) return;
@@ -45,7 +50,7 @@ class _SharedTaskRowState extends State<_SharedTaskRow> {
   }
 
   Future<void> _save({bool? answer, TaskValueInput? measured}) async {
-    if (!mounted || _saving || _waiting || !_allowed) {
+    if (!mounted || _saving || !_allowed) {
       if (measured != null) {
         throw StateError(
           'Bitte prüfe den aktuellen Zugriff auf diesen Eintrag.',
@@ -54,16 +59,22 @@ class _SharedTaskRowState extends State<_SharedTaskRow> {
       return;
     }
     final current = item;
-    final date = _date;
     final sync = scope.sync;
     final path = _access;
     setState(() => _saving = true);
     try {
-      final performed =
-          answer != null || measured != null
-              ? await selectPerformedOnForPastEntry(context, date)
-              : date;
-      if (performed == null) {
+      final choice = await _sharedAnswerDay(
+        context,
+        sync: sync,
+        owner: current['owner'],
+        grantId: current['grantId'],
+        task: _map(current['task']),
+        initial: current,
+        boolean: _boolean,
+        answer: answer,
+        measured: measured,
+      );
+      if (choice == null) {
         if (measured != null) {
           throw StateError('Der Wert wurde nicht gespeichert.');
         }
@@ -71,28 +82,26 @@ class _SharedTaskRowState extends State<_SharedTaskRow> {
       }
       if (!mounted ||
           sync != scope.sync ||
+          current['owner'] != item['owner'] ||
+          current['entry'] != item['entry'] ||
           current['revision'] != item['revision'] ||
           current['${path}Path'] != item['${_access}Path'] ||
           current['${path}Version'] != item['${_access}Version'] ||
-          _waiting) {
+          !_allowed) {
         throw StateError('Der Eintrag hat sich geändert. Bitte erneut prüfen.');
       }
       final op = const Uuid().v4();
       await sync.queueSharingRequest(op, {
         'operation': op,
         'owner': item['owner'],
-        'taskId': item['taskId'],
-        'entryId': item['entry'],
+        ...choice.target.fields,
+        'performedOn': dayKey(choice.performedOn),
         'action':
             measured != null
                 ? 'recordValue'
                 : _boolean
                 ? 'recordBoolean'
                 : 'recordCheckbox',
-        'grantId': item['${path}Path'],
-        'grantVersion': item['${path}Version'],
-        'baseRevision': item['revision'],
-        'performedOn': dayKey(performed),
         if (measured != null) ...{
           'value': {
             'numberValue': measured.numberValue,
@@ -102,15 +111,14 @@ class _SharedTaskRowState extends State<_SharedTaskRow> {
           },
           if (sync.calibratedCaptureTime() case final capture?)
             'captureAt': capture,
-          if (item['virtual'] == true) ...{
-            'virtual': true,
-            'scheduledDay': dayKey(date),
-          },
         } else if (_boolean)
           'answer': answer
         else
           'completed': answer == true,
       });
+      if (dayKey(choice.day) != current['day']) {
+        measured?.savedOnAnotherDay();
+      }
     } catch (_) {
       if (measured != null) {
         throw StateError(
@@ -131,216 +139,116 @@ class _SharedTaskRowState extends State<_SharedTaskRow> {
     }
   }
 
-  Widget _control(MinimalChecklistColors colors) {
-    if (item['kind'] == 'bundle') {
-      return IconButton(
-        tooltip: 'Bündel öffnen',
-        onPressed: _open,
-        icon: const Icon(Icons.chevron_right),
+  @override
+  Widget build(BuildContext context) {
+    final task = widget.task;
+    final avatar = widget.day.avatar([item]);
+    if (task == null) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: ChecklistDensity.instance,
+        builder:
+            (context, compact, _) => TaskChecklistRow(
+              projectColor:
+                  item['projectColor'] == null
+                      ? MinimalChecklistColors.of(context).outline
+                      : colorFromHex(item['projectColor']),
+              veryCompact: compact,
+              title: InkWell(onTap: _open, child: Text(item['title'])),
+              avatar: avatar,
+              control: IconButton(
+                tooltip: 'Bündel öffnen',
+                onPressed: _open,
+                icon: const Icon(Icons.chevron_right),
+              ),
+              minInlineWidth: 0,
+              details: const [],
+            ),
       );
     }
+    final completed = task.isAnswered;
+    final meta = [
+      if (item['ownerOnly'] case final String reason) reason,
+      if (widget.metaLabel != null)
+        widget.metaLabel!
+      else if (!DateUtils.isSameDay(_date, widget.day.date))
+        MaterialLocalizations.of(context).formatMediumDate(_date),
+      if (_waiting) 'Abgleich ausstehend',
+      if (completed && !_allowed && !_waiting)
+        if (task.entryValue case final value?)
+          _measurementLabel(context, value)
+        else if (_boolean && task.booleanValue != null)
+          task.booleanValue! ? 'Ja' : 'Nein'
+        else if (task.isCompleted)
+          'Erledigt'
+        else
+          'Kein Eintrag',
+    ];
+    Widget? override;
     if (_waiting || _saving && item['mode'] != 'value') {
-      return const SizedBox.square(
+      override = const SizedBox.square(
         dimension: 48,
         child: Tooltip(
           message: 'Abgleich ausstehend',
           child: Icon(Icons.schedule),
         ),
       );
-    }
-    if (!_allowed) {
-      return IconButton(
-        tooltip:
-            item['status'] == 'pending' ? 'Nur ansehen' : 'Eintrag ansehen',
+    } else if (!_allowed) {
+      override = IconButton(
+        tooltip: completed ? 'Eintrag ansehen' : 'Nur ansehen',
         onPressed: _open,
         icon: const Icon(Icons.visibility_outlined, size: 20),
       );
     }
-    if (_boolean) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final yes in [false, true]) ...[
-            if (yes) const SizedBox(width: 8),
-            TaskAnswerButton(
-              yes: yes,
-              selected: item['answer'] == (yes ? 1 : 0),
-              successful: yes == (item['successValue'] == 1),
-              palette: colors,
-              onPressed:
-                  () => _save(
-                    answer: item['answer'] == (yes ? 1 : 0) ? null : yes,
-                  ),
-            ),
-          ],
-        ],
-      );
-    }
-    if (item['mode'] == 'checkbox') {
-      return SizedBox.square(
-        dimension: 48,
-        child: Checkbox(
-          value: item['status'] == 'success',
-          semanticLabel: '${item['title']} erledigt',
-          onChanged: (v) => _save(answer: v == true ? true : null),
-        ),
-      );
-    }
-    if (item['mode'] == 'value' &&
-        item['task'] != null &&
-        item['record'] != null) {
-      final db = scope.sync.database;
-      final task = TaskForDate(
-        task: db.aufgaben.map(
-          transferAccountRow('aufgaben', _map(item['task']), upload: false)!,
-        ),
-        entry: db.taskEntries.map(
-          transferAccountRow(
-            'task_entries',
-            _map(item['record']),
-            upload: false,
-          )!,
-        ),
-        entryValue:
-            item['value'] == null
-                ? null
-                : db.taskEntryValues.map(_map(item['value'])),
-        project: null,
-      );
-      return ValueTaskInput(
-        task: task,
-        scheduledDate: _date,
-        compact: true,
-        showDayOffset: _expanded,
-        draftNamespace: 'shared:${item['owner']}:',
-        onSave: (input) => _save(measured: input),
-      );
-    }
-    return IconButton(
-      tooltip: 'Details öffnen',
-      onPressed: _open,
-      icon: const Icon(Icons.chevron_right),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = MinimalChecklistColors.of(context);
-    final completed = item['status'] != null && item['status'] != 'pending';
-    final readOnly = !_allowed && item['kind'] != 'bundle';
-    final meta = [
-      if (!DateUtils.isSameDay(_date, widget.day.date))
-        MaterialLocalizations.of(context).formatMediumDate(_date),
-      if (_waiting) 'Abgleich ausstehend',
-      if (completed && readOnly && !_waiting)
-        if (item['mode'] == 'value' && item['value'] != null)
-          _measurementLabel(
-            context,
-            scope.sync.database.taskEntryValues.map(_map(item['value'])),
-          )
-        else if (_boolean && item['answer'] != null)
-          item['answer'] == 1 ? 'Ja' : 'Nein'
-        else if (item['status'] == 'success')
-          'Erledigt'
-        else
-          'Kein Eintrag',
-    ];
-    return ValueListenableBuilder<bool>(
-      valueListenable: ChecklistDensity.instance,
-      builder:
-          (context, compact, _) => TaskChecklistRow(
-            projectColor:
-                item['projectColor'] == null
-                    ? colors.outline
-                    : colorFromHex(item['projectColor']),
-            veryCompact: compact,
-            avatar: widget.day.avatar([item]),
-            control: _control(colors),
-            minInlineWidth:
-                !_allowed
-                    ? 0
-                    : _boolean
-                    ? 345
-                    : item['mode'] == 'value'
-                    ? 395
-                    : 0,
-            title: InkWell(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          item['title'],
-                          style: TextStyle(
-                            color: colors.text,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                          ),
-                        ),
-                        Icon(
-                          _expanded
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down,
-                          size: 17,
-                          color: colors.muted,
-                        ),
-                      ],
-                    ),
-                    if (meta.isNotEmpty)
-                      Text(
-                        meta.join(' · '),
-                        style: TextStyle(fontSize: 11, color: colors.muted),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            details:
-                _expanded
-                    ? [
-                      Divider(color: colors.line, height: 16),
-                      if (item['projectName'] case final String name)
-                        Text(name),
-                      if (readOnly)
-                        Text(
-                          completed
-                              ? 'Du kannst diesen Eintrag nicht korrigieren.'
-                              : 'Du kannst diesen Eintrag nur ansehen.',
-                        ),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          TextButton(
-                            onPressed: _open,
-                            child: const Text('Details öffnen'),
-                          ),
-                          if (item['editPath'] != null)
-                            TextButton.icon(
-                              icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: const Text('Bearbeiten'),
-                              onPressed:
-                                  () => _modifyShared(
-                                    context,
-                                    scope,
-                                    item['taskId'],
-                                    item['title'],
-                                    item,
-                                    'edit',
-                                  ),
-                            ),
-                        ],
-                      ),
-                    ]
-                    : const [],
+    return TaskCard(
+      task: task,
+      scheduledDate: _date,
+      historyDate: widget.day.date,
+      recentEntries: [task.entry!],
+      sharedHistory:
+          (item['historyStatuses'] as Map? ?? const {}).cast<String, String>(),
+      sharedInputs: {
+        for (final e in (item['historyInputs'] as Map? ?? const {}).entries)
+          if (e.value case {
+            'origin': final String origin,
+            'negative': final bool negative,
+          })
+            e.key as String: (origin: origin, negative: negative),
+        if (_waiting && completed)
+          item['day'] as String: (
+            origin: 'manual',
+            negative: task.booleanValue == false,
           ),
+      },
+      sharedOwner: item['owner'],
+      metaLabel: meta.isEmpty ? null : meta.join(' · '),
+      avatar: avatar,
+      controlOverride: override,
+      accessHint:
+          item['ownerOnly'] is String
+              ? item['ownerOnly']
+              : _allowed
+              ? null
+              : completed
+              ? 'Du kannst diesen Eintrag nicht korrigieren.'
+              : 'Du kannst diesen Eintrag nur ansehen.',
+      onCompletedChanged: (checked) => _save(answer: checked ? true : null),
+      onBooleanValueChanged: (answer) => _save(answer: answer),
+      onValueSaved: (value) => _save(measured: value),
+      onOpenDetails: _open,
+      onEdit:
+          item['editPath'] != null && item['editVersion'] != null
+              ? () => _modifyShared(
+                context,
+                scope,
+                item['taskId'],
+                item['title'],
+                item,
+                'edit',
+              )
+              : null,
+      onEditNote: null,
+      onDelete: null,
+      onConfigureCardMetric: null,
     );
   }
 }

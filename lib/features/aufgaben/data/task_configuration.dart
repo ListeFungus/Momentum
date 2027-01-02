@@ -67,6 +67,12 @@ class TaskConfiguration {
 
   bool get isRecurring => recurrence != HabitRecurrence.none;
 
+  bool get supportsEarlyCompletion =>
+      taskType == TaskTypes.task &&
+      isRecurring &&
+      !(usesValueCapture &&
+          valueCommitment == TaskValueCommitment.pureTracking);
+
   bool get isCalendarBased =>
       recurrence == HabitRecurrence.daily ||
       recurrence == HabitRecurrence.weeklyFixedDays ||

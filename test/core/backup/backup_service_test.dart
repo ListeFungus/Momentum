@@ -9,6 +9,8 @@ import 'package:momentum/core/backup/backup_service.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
+import 'package:momentum/features/projekte/data/project_goal_repository.dart';
+import 'package:momentum/features/projekte/data/project_goals.dart';
 
 Future<void> seed(AppDatabase db) async {
   await db.customStatement('INSERT INTO calendar_settings (id) VALUES (1)');
@@ -25,6 +27,29 @@ Future<void> seed(AppDatabase db) async {
       startDate: DateTime(2026, 10, 16),
     );
   }
+  final goals = ProjectGoalRepository(db, now: () => DateTime(2026, 10, 16));
+  await goals.save(
+    'p',
+    const ProjectGoalPlan(
+      goals: [
+        ProjectGoal(
+          id: 'g',
+          title: 'Kilometer',
+          kind: ProjectGoalKind.measure,
+          target: 100,
+          unit: 'km',
+        ),
+      ],
+    ),
+    revision: 0,
+  );
+  await goals.record(
+    'p',
+    'g',
+    revision: 1,
+    date: DateTime(2026, 10, 16),
+    amount: 1.75,
+  );
   final tasks = await db.select(db.aufgaben).get();
   final task = tasks.first.id;
   final other = tasks.last.id;
@@ -131,7 +156,111 @@ Uint8List changePayload(
 }
 
 void main() {
-  test('all 22 populated tables survive replacement and reopening', () async {
+  for (final berlin in [true, false]) {
+    test(
+      'Kalendertage über beide Zeitumstellungen bleiben beim Restore stabil (${berlin ? "Berlin" : "GMT"})',
+      () async {
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+        final service = BackupService(db);
+        final repo = AufgabenRepository(db);
+        final dates = {
+          '2026-03-29': 1,
+          '2026-03-30': 2,
+          '2026-10-25': 2,
+          '2026-10-26': 1,
+        };
+        for (final day in dates.keys) {
+          await repo.createTask(
+            name: day,
+            beschreibung: '',
+            erfassungsmodus: 'checkbox',
+            projectId: null,
+            taskType: 'task',
+            recurrence: 'none',
+            startDate: DateTime.parse(day),
+            dueDate: DateTime.parse(day),
+          );
+        }
+        final before = await snapshot(db);
+        final bytes = await service.export();
+        final foreignBackup = changePayload(bytes, (p) {
+          final lookup = p['calendarDates'] as Map;
+          final epochs = <String, String>{};
+          for (final name in [
+            'aufgaben',
+            'task_definition_versions',
+            'task_entries',
+          ]) {
+            for (final row in p['tables'][name]) {
+              for (final key in [
+                'start_date',
+                'due_date',
+                'valid_from',
+                'scheduled_date',
+              ]) {
+                if (row[key] == null) continue;
+                final day = lookup['${row[key]}'] as String;
+                final seconds =
+                    DateTime.parse('${day}T00:00:00Z').millisecondsSinceEpoch ~/
+                        1000 -
+                    (berlin ? dates[day]! * 3600 : 0);
+                row[key] = seconds;
+                epochs['$seconds'] = day;
+              }
+            }
+          }
+          p['calendarDates'] = epochs;
+        });
+        final prepared = await service.prepare(foreignBackup);
+        expect(prepared.hasAmbiguousDays, isFalse);
+        await service.restore(prepared);
+        expect(await snapshot(db), before);
+        expect(
+          await repo.ensureTaskInstancesUpToDate(date: DateTime(2026, 10, 26)),
+          0,
+        );
+        expect(await db.select(db.taskEntries).get(), hasLength(4));
+      },
+    );
+  }
+
+  test('Ältere Sicherungen ohne Tagesangaben bleiben lesbar', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final service = BackupService(db);
+    await seed(db);
+    final before = await snapshot(db);
+    final old = changePayload(
+      await service.export(),
+      (p) => p.remove('calendarDates'),
+    );
+    await service.restore(await service.prepare(old));
+    expect(await snapshot(db), before);
+  });
+
+  test(
+    'Einmalige Aufgabe mit verschobenem Zeitstempel wird nicht doppelt erzeugt',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final day = DateTime(2026, 10, 26);
+      final repo = AufgabenRepository(db, now: () => day);
+      await repo.createQuickTask('Uhrumstellung');
+      await db.customStatement(
+        'UPDATE task_entries SET scheduled_date = scheduled_date - 3600',
+      );
+      final original = await db.select(db.taskEntries).getSingle();
+      final service = BackupService(db);
+      expect(
+        (await service.prepare(await service.export())).hasAmbiguousDays,
+        isTrue,
+      );
+      expect(await repo.ensureTaskInstancesUpToDate(), 0);
+      expect(await db.select(db.taskEntries).getSingle(), original);
+    },
+  );
+  test('all 25 populated tables survive replacement and reopening', () async {
     final source = AppDatabase.forTesting(NativeDatabase.memory());
     final directory = await Directory.systemTemp.createTemp(
       'momentum-backup-test-',
@@ -144,8 +273,11 @@ void main() {
       await directory.delete(recursive: true);
     });
     await seed(source);
+    await source.customStatement(
+      "INSERT INTO feature_records(kind,entity_id,payload) VALUES ('example','abc','{}')",
+    );
     final before = await snapshot(source);
-    expect(before.length, 22);
+    expect(before.length, 25);
     expect(before.values.every((rows) => (rows as List).isNotEmpty), isTrue);
     await seed(target);
     await target.customStatement(
@@ -220,6 +352,39 @@ void main() {
     expect(await snapshot(db), before);
   });
 
+  test(
+    'Vorarbeiten bleibt erhalten und ist in Sicherungen bis Schema 28 aus',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final service = BackupService(db);
+      await AufgabenRepository(db).createTask(
+        name: 'Bericht',
+        beschreibung: '',
+        taskType: 'task',
+        erfassungsmodus: 'checkbox',
+        projectId: null,
+        allowEarlyCompletion: true,
+      );
+      final latest = await service.export();
+      final legacy = changePayload(latest, (payload) {
+        payload['schemaVersion'] = 28;
+        payload['tables'].remove('feature_records');
+        payload['tables']['aufgaben'].single.remove('allow_early_completion');
+      });
+      await service.restore(await service.prepare(legacy));
+      expect(
+        (await db.select(db.aufgaben).getSingle()).allowEarlyCompletion,
+        isFalse,
+      );
+      await service.restore(await service.prepare(latest));
+      expect(
+        (await db.select(db.aufgaben).getSingle()).allowEarlyCompletion,
+        isTrue,
+      );
+    },
+  );
+
   test('empty backup is valid and replaces existing data', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
@@ -243,8 +408,20 @@ void main() {
       final service = BackupService(db);
       final oldBackup = changePayload(await service.export(), (payload) {
         payload['schemaVersion'] = 22;
+        payload['tables'].remove('feature_records');
+        for (final project in payload['tables']['projects']) {
+          project.remove('is_category');
+          project.remove('category_id');
+        }
+        for (final table in ['projects', 'aufgaben', 'task_value_bundles']) {
+          for (final row in payload['tables'][table]) {
+            row.remove('is_private');
+          }
+        }
         payload['tables'].remove('task_type_changes');
         payload['tables'].remove('task_display_groups');
+        payload['tables'].remove('project_goal_readings');
+        payload['tables'].remove('project_goal_plans');
         payload['tables'].remove('task_display_group_members');
         payload['tables'].remove('calendar_settings');
         for (final table in [
@@ -262,13 +439,15 @@ void main() {
       });
       await service.restore(await service.prepare(oldBackup));
       final after = await snapshot(db);
+      (before['projects'] as List).single['is_category'] = 1;
       for (final table in before.keys.where(
         (name) =>
             !name.startsWith('card_') &&
             name != 'calendar_settings' &&
             name != 'task_type_changes' &&
             name != 'task_display_groups' &&
-            name != 'task_display_group_members',
+            name != 'task_display_group_members' &&
+            !name.startsWith('project_goal_'),
       )) {
         expect(after[table], before[table], reason: table);
       }

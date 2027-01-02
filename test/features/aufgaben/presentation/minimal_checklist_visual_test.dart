@@ -205,7 +205,12 @@ void main() {
                 as RenderRepaintBoundary)
             .toImage(pixelRatio: 2);
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        final directory = Directory('docs/uiux/minimal-checklist-verification');
+        final directory = Directory(
+          const String.fromEnvironment(
+            'CARD_CAPTURE',
+            defaultValue: 'docs/uiux/minimal-checklist-verification',
+          ),
+        );
         await directory.create(recursive: true);
         await File(
           '${directory.path}/$name.png',
@@ -291,7 +296,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('3/8 erfasst'), findsOneWidget);
 
-    await tester.tap(find.text('Alle Projekte'));
+    await tester.tap(find.text('Alle Bereiche'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gesundheit').last);
     await tester.pumpAndSettle();

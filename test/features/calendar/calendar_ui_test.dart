@@ -9,6 +9,13 @@ import 'package:momentum/features/calendar/presentation/calendar_screen.dart';
 import 'package:momentum/features/calendar/presentation/calendar_timeline.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 
+Future<void> switchView(WidgetTester tester, String label) async {
+  await tester.tap(find.byTooltip('Ansicht wählen'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('calendar value draft asks before leaving', (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -34,9 +41,13 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kalenderfilter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tracker'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Liste'));
+    await tester.tap(find.text('Auswahl übernehmen'));
+    await tester.pumpAndSettle();
+    await switchView(tester, 'Liste');
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
@@ -94,34 +105,30 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tag'));
-    await tester.pump();
-    await tester.tap(find.text('Monat'));
-    await tester.pump();
-
-    expect(
-      tester
-          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Monat'))
-          .selected,
-      isTrue,
-    );
-    expect(find.text('21.10.2026'), findsOneWidget);
+    await switchView(tester, 'Tag');
+    await switchView(tester, 'Monat');
+    expect(find.text('Monat'), findsOneWidget);
+    expect(find.text('Oktober 2026'), findsOneWidget);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
     await tester.pumpAndSettle();
-    final dayCard = find.ancestor(
-      of: find.text('22'),
-      matching: find.byType(Card),
-    );
     expect(
-      find.descendant(of: dayCard, matching: find.text('1')),
+      find.bySemanticsLabel(RegExp('22.10.2026, 1 Termine')),
       findsOneWidget,
     );
+    await tester.tap(find.text('22').first);
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Monatstermin'), findsOneWidget);
+    expect(find.text('1 Eintrag'), findsOneWidget);
   });
 
   testWidgets(
-    'Kalender zeigt vier Ansichten, persistente Filter und schreibfreie Details',
+    'Kalender zeigt fünf Ansichten, persistente Filter und schreibfreie Details',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -150,11 +157,15 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ansicht wählen'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 Tage'), findsOneWidget);
       expect(find.text('Tag'), findsOneWidget);
-      expect(find.text('Woche'), findsOneWidget);
+      expect(find.text('Woche'), findsWidgets);
       expect(find.text('Monat'), findsOneWidget);
       expect(find.text('Liste'), findsOneWidget);
       await tester.tap(find.text('Liste'));
+      await tester.pumpAndSettle();
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
@@ -173,8 +184,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Erledigen'));
       await tester.pumpAndSettle();
-      if (find.text('Am vorgesehenen Tag').evaluate().isNotEmpty) {
-        await tester.tap(find.text('Am vorgesehenen Tag'));
+      if (find
+          .text('Für welchen Tag soll die Antwort gespeichert werden?')
+          .evaluate()
+          .isNotEmpty) {
+        await tester.tap(find.text('Speichern'));
       }
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -255,7 +269,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(changes.single.durationMinutes! % 15, 0);
       await tester.pumpWidget(screen(occurrence(locked: true), days: 7));
-      expect(find.byType(LongPressDraggable<CalendarOccurrence>), findsNothing);
+      expect(find.byType(Draggable<CalendarOccurrence>), findsNothing);
       expect(find.byIcon(Icons.drag_handle), findsNothing);
       expect(tester.takeException(), isNull);
     },

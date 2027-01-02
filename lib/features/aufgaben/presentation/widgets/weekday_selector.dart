@@ -35,7 +35,9 @@ class WeekdaySelector extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Die Aufgabe wird nur an diesen Wochentagen angezeigt.',
+          selectedWeekdays.isEmpty
+              ? 'Wähle mindestens einen Wochentag aus.'
+              : 'Die Aufgabe wird nur an diesen Wochentagen angezeigt.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),

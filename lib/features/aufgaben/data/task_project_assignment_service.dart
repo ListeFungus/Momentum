@@ -2,6 +2,9 @@ import 'package:drift/drift.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/task_project_assignment_changes_table.dart';
 import 'package:uuid/uuid.dart';
+import 'package:momentum/features/projekte/data/project_visibility.dart';
+import 'package:momentum/features/projekte/data/project_goals.dart'
+    show GoalProblem;
 
 enum ProjectAssignableType { task, bundle }
 
@@ -94,6 +97,9 @@ class TaskProjectAssignmentService {
     await _database.transaction(() async {
       final current = await _currentProject(ref, requireWritable: true);
       await _ensureTargetActive(targetProjectId);
+      if (current != targetProjectId) {
+        await _checkPrivateTarget(ref, targetProjectId);
+      }
       final pending = await pendingChangeFor(ref);
       if (pending != null &&
           pending.targetProjectId == targetProjectId &&
@@ -145,6 +151,9 @@ class TaskProjectAssignmentService {
     await _database.transaction(() async {
       final current = await _currentProject(ref, requireWritable: true);
       await _ensureTargetActive(targetProjectId);
+      if (current != targetProjectId) {
+        await _checkPrivateTarget(ref, targetProjectId);
+      }
       await _cancelPending(ref);
       final latest = await _latestApplied(ref);
       if (current == targetProjectId &&
@@ -198,6 +207,16 @@ class TaskProjectAssignmentService {
         }
         if (change.targetProjectId != null &&
             !await _isActiveProject(change.targetProjectId!)) {
+          await _setChangeState(
+            change.id,
+            TaskProjectAssignmentState.cancelled,
+          );
+          continue;
+        }
+        // The destination may have become private since this was scheduled.
+        try {
+          await _checkPrivateTarget(ref, change.targetProjectId);
+        } on GoalProblem {
           await _setChangeState(
             change.id,
             TaskProjectAssignmentState.cancelled,
@@ -390,6 +409,21 @@ class TaskProjectAssignmentService {
             updatedAt: Value(_now()),
           ),
         );
+  }
+
+  Future<void> _checkPrivateTarget(
+    ProjectAssignableRef ref,
+    String? target,
+  ) async {
+    if (target == null || ref.type != ProjectAssignableType.task) return;
+    final private =
+        await (_database.select(_database.projects)
+          ..where((p) => p.id.equals(target) & p.isPrivate)).getSingleOrNull();
+    if (private != null) {
+      await ProjectVisibility(
+        _database,
+      ).checkSources([ref.id], exceptProject: target);
+    }
   }
 
   Future<void> _ensureTargetActive(String? projectId) async {

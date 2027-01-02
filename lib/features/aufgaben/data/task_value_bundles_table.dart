@@ -5,6 +5,8 @@ import 'package:momentum/features/projekte/data/projects_table.dart';
 class TaskValueBundles extends Table {
   TextColumn get id => text()();
 
+  BoolColumn get isPrivate => boolean().withDefault(const Constant(false))();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   DateTimeColumn get updatedAt => dateTime()();

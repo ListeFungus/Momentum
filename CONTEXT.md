@@ -24,6 +24,39 @@ Abschließen erfindet keine Werte; eine Teilaktion erfordert eine eigene Auswahl
 Eine Instanz ist ein einzelner geplanter Eintrag einer Aufgabe für einen
 bestimmten Tag.
 
+## Kategorie
+
+Eine Kategorie ist ein dauerhafter Bereich, etwa Gesundheit. Sie kann Aufgaben,
+Habits, Wertebündel und Projekte enthalten. Ihre Freigabe gilt auch für neue
+Inhalte. Ein Schloss kennzeichnet eine private Ausnahme.
+
+## Projekt
+
+Ein Projekt ist ein abschließbares Vorhaben mit optionalen Zielen. Es kann
+einer Kategorie angehören oder eigenständig bleiben. Eine Aufgabe hat eine
+direkte Zuordnung und kann zugleich mehreren Zielen als Quelle dienen.
+
+## Projektziel
+
+Ein Projektziel beschreibt einen gewünschten Messwert, die Erledigung von
+Aufgaben, eine Regelmäßigkeit oder einen Zeitraum. Dieselbe Eingabe kann
+mehrere Projektziele auswerten, ohne mehrfach erfasst zu werden.
+In geteilten Projekten gehören die Zielmesswerte zur Projektfreigabe.
+
+## Pflichtziel und optionales Ziel
+
+Pflichtziele fließen in die gewählte Erfolgsregel des Projekts ein.
+Optionale Ziele zeigen ihren eigenen Fortschritt unabhängig vom Gesamterfolg.
+
+## Erfolgsregel
+
+Die Erfolgsregel bestimmt, ob alle, mindestens ein oder eine festgelegte Anzahl
+der Pflichtziele für den Projekterfolg ausreichen. Bei manueller Bewertung
+entscheidet die Person selbst über den Erfolg.
+Der Projektabschluss erfolgt immer von Hand. Bis dahin fließen neue
+Aufgaben in ein Ziel für alle Projektaufgaben ein. Der Abschluss hält den
+erreichten Stand fest. Beim Wiederöffnen gilt wieder der aktuelle Stand.
+
 ## Kalendervorkommen und Planungszeit
 
 Ein Kalendervorkommen ist entweder eine gespeicherte Instanz oder eine rein

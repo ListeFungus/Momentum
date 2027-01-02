@@ -325,6 +325,9 @@ void main() {
       final legacy = backups.changePayload(bytes, (p) {
         p['schemaVersion'] = 25;
         p['tables'].remove('task_display_groups');
+        p['tables'].remove('feature_records');
+        p['tables'].remove('project_goal_readings');
+        p['tables'].remove('project_goal_plans');
         p['tables'].remove('task_display_group_members');
       });
       await service.restore(await service.prepare(legacy));
@@ -362,6 +365,9 @@ void main() {
       );
       await disk.close();
       final raw = sqlite3.open(file.path);
+      raw.execute('DROP TABLE feature_records');
+      raw.execute('DROP TABLE project_goal_readings');
+      raw.execute('DROP TABLE project_goal_plans');
       raw.execute('DROP TABLE task_display_group_members');
       raw.execute('DROP TABLE task_display_groups');
       raw.execute('PRAGMA user_version=25');

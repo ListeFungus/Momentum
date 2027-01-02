@@ -26,6 +26,50 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isCategoryMeta = const VerificationMeta(
+    'isCategory',
+  );
+  @override
+  late final GeneratedColumn<bool> isCategory = GeneratedColumn<bool>(
+    'is_category',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_category" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _isPrivateMeta = const VerificationMeta(
+    'isPrivate',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrivate = GeneratedColumn<bool>(
+    'is_private',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_private" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
@@ -134,6 +178,9 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
   List<GeneratedColumn> get $columns => [
     id,
     name,
+    isCategory,
+    categoryId,
+    isPrivate,
     description,
     colorHex,
     sortOrder,
@@ -168,6 +215,24 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_category')) {
+      context.handle(
+        _isCategoryMeta,
+        isCategory.isAcceptableOrUnknown(data['is_category']!, _isCategoryMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('is_private')) {
+      context.handle(
+        _isPrivateMeta,
+        isPrivate.isAcceptableOrUnknown(data['is_private']!, _isPrivateMeta),
+      );
     }
     if (data.containsKey('description')) {
       context.handle(
@@ -245,6 +310,20 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
             DriftSqlType.string,
             data['${effectivePrefix}name'],
           )!,
+      isCategory:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}is_category'],
+          )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      isPrivate:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}is_private'],
+          )!,
       description:
           attachedDatabase.typeMapping.read(
             DriftSqlType.string,
@@ -298,6 +377,9 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
 class Project extends DataClass implements Insertable<Project> {
   final String id;
   final String name;
+  final bool isCategory;
+  final String? categoryId;
+  final bool isPrivate;
   final String description;
   final String colorHex;
   final int sortOrder;
@@ -310,6 +392,9 @@ class Project extends DataClass implements Insertable<Project> {
   const Project({
     required this.id,
     required this.name,
+    required this.isCategory,
+    this.categoryId,
+    required this.isPrivate,
     required this.description,
     required this.colorHex,
     required this.sortOrder,
@@ -325,6 +410,11 @@ class Project extends DataClass implements Insertable<Project> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
+    map['is_category'] = Variable<bool>(isCategory);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    map['is_private'] = Variable<bool>(isPrivate);
     map['description'] = Variable<String>(description);
     map['color_hex'] = Variable<String>(colorHex);
     map['sort_order'] = Variable<int>(sortOrder);
@@ -349,6 +439,12 @@ class Project extends DataClass implements Insertable<Project> {
     return ProjectsCompanion(
       id: Value(id),
       name: Value(name),
+      isCategory: Value(isCategory),
+      categoryId:
+          categoryId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(categoryId),
+      isPrivate: Value(isPrivate),
       description: Value(description),
       colorHex: Value(colorHex),
       sortOrder: Value(sortOrder),
@@ -381,6 +477,9 @@ class Project extends DataClass implements Insertable<Project> {
     return Project(
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
+      isCategory: serializer.fromJson<bool>(json['isCategory']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      isPrivate: serializer.fromJson<bool>(json['isPrivate']),
       description: serializer.fromJson<String>(json['description']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
@@ -398,6 +497,9 @@ class Project extends DataClass implements Insertable<Project> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
+      'isCategory': serializer.toJson<bool>(isCategory),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'isPrivate': serializer.toJson<bool>(isPrivate),
       'description': serializer.toJson<String>(description),
       'colorHex': serializer.toJson<String>(colorHex),
       'sortOrder': serializer.toJson<int>(sortOrder),
@@ -413,6 +515,9 @@ class Project extends DataClass implements Insertable<Project> {
   Project copyWith({
     String? id,
     String? name,
+    bool? isCategory,
+    Value<String?> categoryId = const Value.absent(),
+    bool? isPrivate,
     String? description,
     String? colorHex,
     int? sortOrder,
@@ -425,6 +530,9 @@ class Project extends DataClass implements Insertable<Project> {
   }) => Project(
     id: id ?? this.id,
     name: name ?? this.name,
+    isCategory: isCategory ?? this.isCategory,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    isPrivate: isPrivate ?? this.isPrivate,
     description: description ?? this.description,
     colorHex: colorHex ?? this.colorHex,
     sortOrder: sortOrder ?? this.sortOrder,
@@ -439,6 +547,11 @@ class Project extends DataClass implements Insertable<Project> {
     return Project(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
+      isCategory:
+          data.isCategory.present ? data.isCategory.value : this.isCategory,
+      categoryId:
+          data.categoryId.present ? data.categoryId.value : this.categoryId,
+      isPrivate: data.isPrivate.present ? data.isPrivate.value : this.isPrivate,
       description:
           data.description.present ? data.description.value : this.description,
       colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
@@ -458,6 +571,9 @@ class Project extends DataClass implements Insertable<Project> {
     return (StringBuffer('Project(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('isCategory: $isCategory, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('isPrivate: $isPrivate, ')
           ..write('description: $description, ')
           ..write('colorHex: $colorHex, ')
           ..write('sortOrder: $sortOrder, ')
@@ -475,6 +591,9 @@ class Project extends DataClass implements Insertable<Project> {
   int get hashCode => Object.hash(
     id,
     name,
+    isCategory,
+    categoryId,
+    isPrivate,
     description,
     colorHex,
     sortOrder,
@@ -491,6 +610,9 @@ class Project extends DataClass implements Insertable<Project> {
       (other is Project &&
           other.id == this.id &&
           other.name == this.name &&
+          other.isCategory == this.isCategory &&
+          other.categoryId == this.categoryId &&
+          other.isPrivate == this.isPrivate &&
           other.description == this.description &&
           other.colorHex == this.colorHex &&
           other.sortOrder == this.sortOrder &&
@@ -505,6 +627,9 @@ class Project extends DataClass implements Insertable<Project> {
 class ProjectsCompanion extends UpdateCompanion<Project> {
   final Value<String> id;
   final Value<String> name;
+  final Value<bool> isCategory;
+  final Value<String?> categoryId;
+  final Value<bool> isPrivate;
   final Value<String> description;
   final Value<String> colorHex;
   final Value<int> sortOrder;
@@ -518,6 +643,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   const ProjectsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
+    this.isCategory = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.isPrivate = const Value.absent(),
     this.description = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.sortOrder = const Value.absent(),
@@ -532,6 +660,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   ProjectsCompanion.insert({
     required String id,
     required String name,
+    this.isCategory = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.isPrivate = const Value.absent(),
     this.description = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.sortOrder = const Value.absent(),
@@ -547,6 +678,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   static Insertable<Project> custom({
     Expression<String>? id,
     Expression<String>? name,
+    Expression<bool>? isCategory,
+    Expression<String>? categoryId,
+    Expression<bool>? isPrivate,
     Expression<String>? description,
     Expression<String>? colorHex,
     Expression<int>? sortOrder,
@@ -561,6 +695,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
+      if (isCategory != null) 'is_category': isCategory,
+      if (categoryId != null) 'category_id': categoryId,
+      if (isPrivate != null) 'is_private': isPrivate,
       if (description != null) 'description': description,
       if (colorHex != null) 'color_hex': colorHex,
       if (sortOrder != null) 'sort_order': sortOrder,
@@ -577,6 +714,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   ProjectsCompanion copyWith({
     Value<String>? id,
     Value<String>? name,
+    Value<bool>? isCategory,
+    Value<String?>? categoryId,
+    Value<bool>? isPrivate,
     Value<String>? description,
     Value<String>? colorHex,
     Value<int>? sortOrder,
@@ -591,6 +731,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     return ProjectsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
+      isCategory: isCategory ?? this.isCategory,
+      categoryId: categoryId ?? this.categoryId,
+      isPrivate: isPrivate ?? this.isPrivate,
       description: description ?? this.description,
       colorHex: colorHex ?? this.colorHex,
       sortOrder: sortOrder ?? this.sortOrder,
@@ -612,6 +755,15 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (isCategory.present) {
+      map['is_category'] = Variable<bool>(isCategory.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (isPrivate.present) {
+      map['is_private'] = Variable<bool>(isPrivate.value);
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
@@ -651,6 +803,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     return (StringBuffer('ProjectsCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('isCategory: $isCategory, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('isPrivate: $isPrivate, ')
           ..write('description: $description, ')
           ..write('colorHex: $colorHex, ')
           ..write('sortOrder: $sortOrder, ')
@@ -702,6 +857,21 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isPrivateMeta = const VerificationMeta(
+    'isPrivate',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrivate = GeneratedColumn<bool>(
+    'is_private',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_private" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
   );
   static const VerificationMeta _beschreibungMeta = const VerificationMeta(
     'beschreibung',
@@ -788,6 +958,20 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant('daily'),
+  );
+  static const VerificationMeta _allowEarlyCompletionMeta =
+      const VerificationMeta('allowEarlyCompletion');
+  @override
+  late final GeneratedColumn<bool> allowEarlyCompletion = GeneratedColumn<bool>(
+    'allow_early_completion',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("allow_early_completion" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
   );
   static const VerificationMeta _startDateMeta = const VerificationMeta(
     'startDate',
@@ -1098,6 +1282,7 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
     id,
     projectId,
     name,
+    isPrivate,
     beschreibung,
     erfassungsmodus,
     taskType,
@@ -1105,6 +1290,7 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
     successValue,
     activeWeekdays,
     recurrence,
+    allowEarlyCompletion,
     startDate,
     createdAt,
     updatedAt,
@@ -1163,6 +1349,12 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('is_private')) {
+      context.handle(
+        _isPrivateMeta,
+        isPrivate.isAcceptableOrUnknown(data['is_private']!, _isPrivateMeta),
+      );
+    }
     if (data.containsKey('beschreibung')) {
       context.handle(
         _beschreibungMeta,
@@ -1220,6 +1412,15 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
       context.handle(
         _recurrenceMeta,
         recurrence.isAcceptableOrUnknown(data['recurrence']!, _recurrenceMeta),
+      );
+    }
+    if (data.containsKey('allow_early_completion')) {
+      context.handle(
+        _allowEarlyCompletionMeta,
+        allowEarlyCompletion.isAcceptableOrUnknown(
+          data['allow_early_completion']!,
+          _allowEarlyCompletionMeta,
+        ),
       );
     }
     if (data.containsKey('start_date')) {
@@ -1445,6 +1646,11 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
             DriftSqlType.string,
             data['${effectivePrefix}name'],
           )!,
+      isPrivate:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}is_private'],
+          )!,
       beschreibung:
           attachedDatabase.typeMapping.read(
             DriftSqlType.string,
@@ -1479,6 +1685,11 @@ class $AufgabenTable extends Aufgaben with TableInfo<$AufgabenTable, Aufgabe> {
           attachedDatabase.typeMapping.read(
             DriftSqlType.string,
             data['${effectivePrefix}recurrence'],
+          )!,
+      allowEarlyCompletion:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}allow_early_completion'],
           )!,
       startDate:
           attachedDatabase.typeMapping.read(
@@ -1614,6 +1825,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
   final String id;
   final String? projectId;
   final String name;
+  final bool isPrivate;
   final String beschreibung;
   final String erfassungsmodus;
   final String taskType;
@@ -1621,6 +1833,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
   final bool successValue;
   final String activeWeekdays;
   final String recurrence;
+  final bool allowEarlyCompletion;
   final DateTime startDate;
   final DateTime createdAt;
   final DateTime? updatedAt;
@@ -1651,6 +1864,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     required this.id,
     this.projectId,
     required this.name,
+    required this.isPrivate,
     required this.beschreibung,
     required this.erfassungsmodus,
     required this.taskType,
@@ -1658,6 +1872,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     required this.successValue,
     required this.activeWeekdays,
     required this.recurrence,
+    required this.allowEarlyCompletion,
     required this.startDate,
     required this.createdAt,
     this.updatedAt,
@@ -1693,6 +1908,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
       map['project_id'] = Variable<String>(projectId);
     }
     map['name'] = Variable<String>(name);
+    map['is_private'] = Variable<bool>(isPrivate);
     map['beschreibung'] = Variable<String>(beschreibung);
     map['erfassungsmodus'] = Variable<String>(erfassungsmodus);
     map['task_type'] = Variable<String>(taskType);
@@ -1700,6 +1916,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     map['success_value'] = Variable<bool>(successValue);
     map['active_weekdays'] = Variable<String>(activeWeekdays);
     map['recurrence'] = Variable<String>(recurrence);
+    map['allow_early_completion'] = Variable<bool>(allowEarlyCompletion);
     map['start_date'] = Variable<DateTime>(startDate);
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || updatedAt != null) {
@@ -1755,6 +1972,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
               ? const Value.absent()
               : Value(projectId),
       name: Value(name),
+      isPrivate: Value(isPrivate),
       beschreibung: Value(beschreibung),
       erfassungsmodus: Value(erfassungsmodus),
       taskType: Value(taskType),
@@ -1762,6 +1980,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
       successValue: Value(successValue),
       activeWeekdays: Value(activeWeekdays),
       recurrence: Value(recurrence),
+      allowEarlyCompletion: Value(allowEarlyCompletion),
       startDate: Value(startDate),
       createdAt: Value(createdAt),
       updatedAt:
@@ -1827,6 +2046,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
       id: serializer.fromJson<String>(json['id']),
       projectId: serializer.fromJson<String?>(json['projectId']),
       name: serializer.fromJson<String>(json['name']),
+      isPrivate: serializer.fromJson<bool>(json['isPrivate']),
       beschreibung: serializer.fromJson<String>(json['beschreibung']),
       erfassungsmodus: serializer.fromJson<String>(json['erfassungsmodus']),
       taskType: serializer.fromJson<String>(json['taskType']),
@@ -1834,6 +2054,9 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
       successValue: serializer.fromJson<bool>(json['successValue']),
       activeWeekdays: serializer.fromJson<String>(json['activeWeekdays']),
       recurrence: serializer.fromJson<String>(json['recurrence']),
+      allowEarlyCompletion: serializer.fromJson<bool>(
+        json['allowEarlyCompletion'],
+      ),
       startDate: serializer.fromJson<DateTime>(json['startDate']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
@@ -1877,6 +2100,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
       'id': serializer.toJson<String>(id),
       'projectId': serializer.toJson<String?>(projectId),
       'name': serializer.toJson<String>(name),
+      'isPrivate': serializer.toJson<bool>(isPrivate),
       'beschreibung': serializer.toJson<String>(beschreibung),
       'erfassungsmodus': serializer.toJson<String>(erfassungsmodus),
       'taskType': serializer.toJson<String>(taskType),
@@ -1884,6 +2108,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
       'successValue': serializer.toJson<bool>(successValue),
       'activeWeekdays': serializer.toJson<String>(activeWeekdays),
       'recurrence': serializer.toJson<String>(recurrence),
+      'allowEarlyCompletion': serializer.toJson<bool>(allowEarlyCompletion),
       'startDate': serializer.toJson<DateTime>(startDate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
@@ -1917,6 +2142,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     String? id,
     Value<String?> projectId = const Value.absent(),
     String? name,
+    bool? isPrivate,
     String? beschreibung,
     String? erfassungsmodus,
     String? taskType,
@@ -1924,6 +2150,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     bool? successValue,
     String? activeWeekdays,
     String? recurrence,
+    bool? allowEarlyCompletion,
     DateTime? startDate,
     DateTime? createdAt,
     Value<DateTime?> updatedAt = const Value.absent(),
@@ -1954,6 +2181,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     id: id ?? this.id,
     projectId: projectId.present ? projectId.value : this.projectId,
     name: name ?? this.name,
+    isPrivate: isPrivate ?? this.isPrivate,
     beschreibung: beschreibung ?? this.beschreibung,
     erfassungsmodus: erfassungsmodus ?? this.erfassungsmodus,
     taskType: taskType ?? this.taskType,
@@ -1961,6 +2189,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     successValue: successValue ?? this.successValue,
     activeWeekdays: activeWeekdays ?? this.activeWeekdays,
     recurrence: recurrence ?? this.recurrence,
+    allowEarlyCompletion: allowEarlyCompletion ?? this.allowEarlyCompletion,
     startDate: startDate ?? this.startDate,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
@@ -2003,6 +2232,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
       id: data.id.present ? data.id.value : this.id,
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       name: data.name.present ? data.name.value : this.name,
+      isPrivate: data.isPrivate.present ? data.isPrivate.value : this.isPrivate,
       beschreibung:
           data.beschreibung.present
               ? data.beschreibung.value
@@ -2026,6 +2256,10 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
               : this.activeWeekdays,
       recurrence:
           data.recurrence.present ? data.recurrence.value : this.recurrence,
+      allowEarlyCompletion:
+          data.allowEarlyCompletion.present
+              ? data.allowEarlyCompletion.value
+              : this.allowEarlyCompletion,
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -2104,6 +2338,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
           ..write('id: $id, ')
           ..write('projectId: $projectId, ')
           ..write('name: $name, ')
+          ..write('isPrivate: $isPrivate, ')
           ..write('beschreibung: $beschreibung, ')
           ..write('erfassungsmodus: $erfassungsmodus, ')
           ..write('taskType: $taskType, ')
@@ -2111,6 +2346,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
           ..write('successValue: $successValue, ')
           ..write('activeWeekdays: $activeWeekdays, ')
           ..write('recurrence: $recurrence, ')
+          ..write('allowEarlyCompletion: $allowEarlyCompletion, ')
           ..write('startDate: $startDate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -2146,6 +2382,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     id,
     projectId,
     name,
+    isPrivate,
     beschreibung,
     erfassungsmodus,
     taskType,
@@ -2153,6 +2390,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
     successValue,
     activeWeekdays,
     recurrence,
+    allowEarlyCompletion,
     startDate,
     createdAt,
     updatedAt,
@@ -2187,6 +2425,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
           other.id == this.id &&
           other.projectId == this.projectId &&
           other.name == this.name &&
+          other.isPrivate == this.isPrivate &&
           other.beschreibung == this.beschreibung &&
           other.erfassungsmodus == this.erfassungsmodus &&
           other.taskType == this.taskType &&
@@ -2194,6 +2433,7 @@ class Aufgabe extends DataClass implements Insertable<Aufgabe> {
           other.successValue == this.successValue &&
           other.activeWeekdays == this.activeWeekdays &&
           other.recurrence == this.recurrence &&
+          other.allowEarlyCompletion == this.allowEarlyCompletion &&
           other.startDate == this.startDate &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -2226,6 +2466,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
   final Value<String> id;
   final Value<String?> projectId;
   final Value<String> name;
+  final Value<bool> isPrivate;
   final Value<String> beschreibung;
   final Value<String> erfassungsmodus;
   final Value<String> taskType;
@@ -2233,6 +2474,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
   final Value<bool> successValue;
   final Value<String> activeWeekdays;
   final Value<String> recurrence;
+  final Value<bool> allowEarlyCompletion;
   final Value<DateTime> startDate;
   final Value<DateTime> createdAt;
   final Value<DateTime?> updatedAt;
@@ -2264,6 +2506,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     this.id = const Value.absent(),
     this.projectId = const Value.absent(),
     this.name = const Value.absent(),
+    this.isPrivate = const Value.absent(),
     this.beschreibung = const Value.absent(),
     this.erfassungsmodus = const Value.absent(),
     this.taskType = const Value.absent(),
@@ -2271,6 +2514,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     this.successValue = const Value.absent(),
     this.activeWeekdays = const Value.absent(),
     this.recurrence = const Value.absent(),
+    this.allowEarlyCompletion = const Value.absent(),
     this.startDate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -2303,6 +2547,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     required String id,
     this.projectId = const Value.absent(),
     required String name,
+    this.isPrivate = const Value.absent(),
     this.beschreibung = const Value.absent(),
     required String erfassungsmodus,
     this.taskType = const Value.absent(),
@@ -2310,6 +2555,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     this.successValue = const Value.absent(),
     this.activeWeekdays = const Value.absent(),
     this.recurrence = const Value.absent(),
+    this.allowEarlyCompletion = const Value.absent(),
     required DateTime startDate,
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -2345,6 +2591,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     Expression<String>? id,
     Expression<String>? projectId,
     Expression<String>? name,
+    Expression<bool>? isPrivate,
     Expression<String>? beschreibung,
     Expression<String>? erfassungsmodus,
     Expression<String>? taskType,
@@ -2352,6 +2599,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     Expression<bool>? successValue,
     Expression<String>? activeWeekdays,
     Expression<String>? recurrence,
+    Expression<bool>? allowEarlyCompletion,
     Expression<DateTime>? startDate,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -2384,6 +2632,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
       if (id != null) 'id': id,
       if (projectId != null) 'project_id': projectId,
       if (name != null) 'name': name,
+      if (isPrivate != null) 'is_private': isPrivate,
       if (beschreibung != null) 'beschreibung': beschreibung,
       if (erfassungsmodus != null) 'erfassungsmodus': erfassungsmodus,
       if (taskType != null) 'task_type': taskType,
@@ -2391,6 +2640,8 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
       if (successValue != null) 'success_value': successValue,
       if (activeWeekdays != null) 'active_weekdays': activeWeekdays,
       if (recurrence != null) 'recurrence': recurrence,
+      if (allowEarlyCompletion != null)
+        'allow_early_completion': allowEarlyCompletion,
       if (startDate != null) 'start_date': startDate,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -2430,6 +2681,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     Value<String>? id,
     Value<String?>? projectId,
     Value<String>? name,
+    Value<bool>? isPrivate,
     Value<String>? beschreibung,
     Value<String>? erfassungsmodus,
     Value<String>? taskType,
@@ -2437,6 +2689,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     Value<bool>? successValue,
     Value<String>? activeWeekdays,
     Value<String>? recurrence,
+    Value<bool>? allowEarlyCompletion,
     Value<DateTime>? startDate,
     Value<DateTime>? createdAt,
     Value<DateTime?>? updatedAt,
@@ -2469,6 +2722,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
       id: id ?? this.id,
       projectId: projectId ?? this.projectId,
       name: name ?? this.name,
+      isPrivate: isPrivate ?? this.isPrivate,
       beschreibung: beschreibung ?? this.beschreibung,
       erfassungsmodus: erfassungsmodus ?? this.erfassungsmodus,
       taskType: taskType ?? this.taskType,
@@ -2476,6 +2730,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
       successValue: successValue ?? this.successValue,
       activeWeekdays: activeWeekdays ?? this.activeWeekdays,
       recurrence: recurrence ?? this.recurrence,
+      allowEarlyCompletion: allowEarlyCompletion ?? this.allowEarlyCompletion,
       startDate: startDate ?? this.startDate,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -2519,6 +2774,9 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (isPrivate.present) {
+      map['is_private'] = Variable<bool>(isPrivate.value);
+    }
     if (beschreibung.present) {
       map['beschreibung'] = Variable<String>(beschreibung.value);
     }
@@ -2539,6 +2797,11 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
     }
     if (recurrence.present) {
       map['recurrence'] = Variable<String>(recurrence.value);
+    }
+    if (allowEarlyCompletion.present) {
+      map['allow_early_completion'] = Variable<bool>(
+        allowEarlyCompletion.value,
+      );
     }
     if (startDate.present) {
       map['start_date'] = Variable<DateTime>(startDate.value);
@@ -2636,6 +2899,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
           ..write('id: $id, ')
           ..write('projectId: $projectId, ')
           ..write('name: $name, ')
+          ..write('isPrivate: $isPrivate, ')
           ..write('beschreibung: $beschreibung, ')
           ..write('erfassungsmodus: $erfassungsmodus, ')
           ..write('taskType: $taskType, ')
@@ -2643,6 +2907,7 @@ class AufgabenCompanion extends UpdateCompanion<Aufgabe> {
           ..write('successValue: $successValue, ')
           ..write('activeWeekdays: $activeWeekdays, ')
           ..write('recurrence: $recurrence, ')
+          ..write('allowEarlyCompletion: $allowEarlyCompletion, ')
           ..write('startDate: $startDate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -6834,6 +7099,21 @@ class $TaskValueBundlesTable extends TaskValueBundles
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isPrivateMeta = const VerificationMeta(
+    'isPrivate',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrivate = GeneratedColumn<bool>(
+    'is_private',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_private" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6934,6 +7214,7 @@ class $TaskValueBundlesTable extends TaskValueBundles
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    isPrivate,
     createdAt,
     updatedAt,
     projectId,
@@ -6959,6 +7240,12 @@ class $TaskValueBundlesTable extends TaskValueBundles
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('is_private')) {
+      context.handle(
+        _isPrivateMeta,
+        isPrivate.isAcceptableOrUnknown(data['is_private']!, _isPrivateMeta),
+      );
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -7030,6 +7317,11 @@ class $TaskValueBundlesTable extends TaskValueBundles
             DriftSqlType.string,
             data['${effectivePrefix}id'],
           )!,
+      isPrivate:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}is_private'],
+          )!,
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -7077,6 +7369,7 @@ class $TaskValueBundlesTable extends TaskValueBundles
 
 class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
   final String id;
+  final bool isPrivate;
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? projectId;
@@ -7087,6 +7380,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
   final DateTime? lifecycleUpdatedAt;
   const TaskValueBundle({
     required this.id,
+    required this.isPrivate,
     required this.createdAt,
     required this.updatedAt,
     this.projectId,
@@ -7100,6 +7394,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['is_private'] = Variable<bool>(isPrivate);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || projectId != null) {
@@ -7122,6 +7417,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
   TaskValueBundlesCompanion toCompanion(bool nullToAbsent) {
     return TaskValueBundlesCompanion(
       id: Value(id),
+      isPrivate: Value(isPrivate),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       projectId:
@@ -7152,6 +7448,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return TaskValueBundle(
       id: serializer.fromJson<String>(json['id']),
+      isPrivate: serializer.fromJson<bool>(json['isPrivate']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       projectId: serializer.fromJson<String?>(json['projectId']),
@@ -7169,6 +7466,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'isPrivate': serializer.toJson<bool>(isPrivate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'projectId': serializer.toJson<String?>(projectId),
@@ -7182,6 +7480,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
 
   TaskValueBundle copyWith({
     String? id,
+    bool? isPrivate,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<String?> projectId = const Value.absent(),
@@ -7192,6 +7491,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
     Value<DateTime?> lifecycleUpdatedAt = const Value.absent(),
   }) => TaskValueBundle(
     id: id ?? this.id,
+    isPrivate: isPrivate ?? this.isPrivate,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     projectId: projectId.present ? projectId.value : this.projectId,
@@ -7207,6 +7507,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
   TaskValueBundle copyWithCompanion(TaskValueBundlesCompanion data) {
     return TaskValueBundle(
       id: data.id.present ? data.id.value : this.id,
+      isPrivate: data.isPrivate.present ? data.isPrivate.value : this.isPrivate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
@@ -7228,6 +7529,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
   String toString() {
     return (StringBuffer('TaskValueBundle(')
           ..write('id: $id, ')
+          ..write('isPrivate: $isPrivate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('projectId: $projectId, ')
@@ -7243,6 +7545,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
   @override
   int get hashCode => Object.hash(
     id,
+    isPrivate,
     createdAt,
     updatedAt,
     projectId,
@@ -7257,6 +7560,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
       identical(this, other) ||
       (other is TaskValueBundle &&
           other.id == this.id &&
+          other.isPrivate == this.isPrivate &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.projectId == this.projectId &&
@@ -7269,6 +7573,7 @@ class TaskValueBundle extends DataClass implements Insertable<TaskValueBundle> {
 
 class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
   final Value<String> id;
+  final Value<bool> isPrivate;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<String?> projectId;
@@ -7280,6 +7585,7 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
   final Value<int> rowid;
   const TaskValueBundlesCompanion({
     this.id = const Value.absent(),
+    this.isPrivate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.projectId = const Value.absent(),
@@ -7292,6 +7598,7 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
   });
   TaskValueBundlesCompanion.insert({
     required String id,
+    this.isPrivate = const Value.absent(),
     this.createdAt = const Value.absent(),
     required DateTime updatedAt,
     this.projectId = const Value.absent(),
@@ -7305,6 +7612,7 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
        updatedAt = Value(updatedAt);
   static Insertable<TaskValueBundle> custom({
     Expression<String>? id,
+    Expression<bool>? isPrivate,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<String>? projectId,
@@ -7317,6 +7625,7 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (isPrivate != null) 'is_private': isPrivate,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (projectId != null) 'project_id': projectId,
@@ -7332,6 +7641,7 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
 
   TaskValueBundlesCompanion copyWith({
     Value<String>? id,
+    Value<bool>? isPrivate,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<String?>? projectId,
@@ -7344,6 +7654,7 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
   }) {
     return TaskValueBundlesCompanion(
       id: id ?? this.id,
+      isPrivate: isPrivate ?? this.isPrivate,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       projectId: projectId ?? this.projectId,
@@ -7361,6 +7672,9 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (isPrivate.present) {
+      map['is_private'] = Variable<bool>(isPrivate.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -7398,6 +7712,7 @@ class TaskValueBundlesCompanion extends UpdateCompanion<TaskValueBundle> {
   String toString() {
     return (StringBuffer('TaskValueBundlesCompanion(')
           ..write('id: $id, ')
+          ..write('isPrivate: $isPrivate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('projectId: $projectId, ')
@@ -15431,6 +15746,1077 @@ class TaskDisplayGroupMembersCompanion
   }
 }
 
+class $ProjectGoalPlansTable extends ProjectGoalPlans
+    with TableInfo<$ProjectGoalPlansTable, StoredProjectGoals> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectGoalPlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _configurationMeta = const VerificationMeta(
+    'configuration',
+  );
+  @override
+  late final GeneratedColumn<String> configuration = GeneratedColumn<String>(
+    'configuration',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completionMeta = const VerificationMeta(
+    'completion',
+  );
+  @override
+  late final GeneratedColumn<String> completion = GeneratedColumn<String>(
+    'completion',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(revision).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    projectId,
+    configuration,
+    completion,
+    revision,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_goal_plans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredProjectGoals> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('configuration')) {
+      context.handle(
+        _configurationMeta,
+        configuration.isAcceptableOrUnknown(
+          data['configuration']!,
+          _configurationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_configurationMeta);
+    }
+    if (data.containsKey('completion')) {
+      context.handle(
+        _completionMeta,
+        completion.isAcceptableOrUnknown(data['completion']!, _completionMeta),
+      );
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {projectId};
+  @override
+  StoredProjectGoals map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredProjectGoals(
+      projectId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}project_id'],
+          )!,
+      configuration:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}configuration'],
+          )!,
+      completion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completion'],
+      ),
+      revision:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}revision'],
+          )!,
+    );
+  }
+
+  @override
+  $ProjectGoalPlansTable createAlias(String alias) {
+    return $ProjectGoalPlansTable(attachedDatabase, alias);
+  }
+}
+
+class StoredProjectGoals extends DataClass
+    implements Insertable<StoredProjectGoals> {
+  final String projectId;
+  final String configuration;
+  final String? completion;
+  final int revision;
+  const StoredProjectGoals({
+    required this.projectId,
+    required this.configuration,
+    this.completion,
+    required this.revision,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project_id'] = Variable<String>(projectId);
+    map['configuration'] = Variable<String>(configuration);
+    if (!nullToAbsent || completion != null) {
+      map['completion'] = Variable<String>(completion);
+    }
+    map['revision'] = Variable<int>(revision);
+    return map;
+  }
+
+  ProjectGoalPlansCompanion toCompanion(bool nullToAbsent) {
+    return ProjectGoalPlansCompanion(
+      projectId: Value(projectId),
+      configuration: Value(configuration),
+      completion:
+          completion == null && nullToAbsent
+              ? const Value.absent()
+              : Value(completion),
+      revision: Value(revision),
+    );
+  }
+
+  factory StoredProjectGoals.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredProjectGoals(
+      projectId: serializer.fromJson<String>(json['projectId']),
+      configuration: serializer.fromJson<String>(json['configuration']),
+      completion: serializer.fromJson<String?>(json['completion']),
+      revision: serializer.fromJson<int>(json['revision']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'projectId': serializer.toJson<String>(projectId),
+      'configuration': serializer.toJson<String>(configuration),
+      'completion': serializer.toJson<String?>(completion),
+      'revision': serializer.toJson<int>(revision),
+    };
+  }
+
+  StoredProjectGoals copyWith({
+    String? projectId,
+    String? configuration,
+    Value<String?> completion = const Value.absent(),
+    int? revision,
+  }) => StoredProjectGoals(
+    projectId: projectId ?? this.projectId,
+    configuration: configuration ?? this.configuration,
+    completion: completion.present ? completion.value : this.completion,
+    revision: revision ?? this.revision,
+  );
+  StoredProjectGoals copyWithCompanion(ProjectGoalPlansCompanion data) {
+    return StoredProjectGoals(
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      configuration:
+          data.configuration.present
+              ? data.configuration.value
+              : this.configuration,
+      completion:
+          data.completion.present ? data.completion.value : this.completion,
+      revision: data.revision.present ? data.revision.value : this.revision,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredProjectGoals(')
+          ..write('projectId: $projectId, ')
+          ..write('configuration: $configuration, ')
+          ..write('completion: $completion, ')
+          ..write('revision: $revision')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(projectId, configuration, completion, revision);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredProjectGoals &&
+          other.projectId == this.projectId &&
+          other.configuration == this.configuration &&
+          other.completion == this.completion &&
+          other.revision == this.revision);
+}
+
+class ProjectGoalPlansCompanion extends UpdateCompanion<StoredProjectGoals> {
+  final Value<String> projectId;
+  final Value<String> configuration;
+  final Value<String?> completion;
+  final Value<int> revision;
+  final Value<int> rowid;
+  const ProjectGoalPlansCompanion({
+    this.projectId = const Value.absent(),
+    this.configuration = const Value.absent(),
+    this.completion = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectGoalPlansCompanion.insert({
+    required String projectId,
+    required String configuration,
+    this.completion = const Value.absent(),
+    required int revision,
+    this.rowid = const Value.absent(),
+  }) : projectId = Value(projectId),
+       configuration = Value(configuration),
+       revision = Value(revision);
+  static Insertable<StoredProjectGoals> custom({
+    Expression<String>? projectId,
+    Expression<String>? configuration,
+    Expression<String>? completion,
+    Expression<int>? revision,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (projectId != null) 'project_id': projectId,
+      if (configuration != null) 'configuration': configuration,
+      if (completion != null) 'completion': completion,
+      if (revision != null) 'revision': revision,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectGoalPlansCompanion copyWith({
+    Value<String>? projectId,
+    Value<String>? configuration,
+    Value<String?>? completion,
+    Value<int>? revision,
+    Value<int>? rowid,
+  }) {
+    return ProjectGoalPlansCompanion(
+      projectId: projectId ?? this.projectId,
+      configuration: configuration ?? this.configuration,
+      completion: completion ?? this.completion,
+      revision: revision ?? this.revision,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (configuration.present) {
+      map['configuration'] = Variable<String>(configuration.value);
+    }
+    if (completion.present) {
+      map['completion'] = Variable<String>(completion.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectGoalPlansCompanion(')
+          ..write('projectId: $projectId, ')
+          ..write('configuration: $configuration, ')
+          ..write('completion: $completion, ')
+          ..write('revision: $revision, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectGoalReadingsTable extends ProjectGoalReadings
+    with TableInfo<$ProjectGoalReadingsTable, ProjectGoalReading> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectGoalReadingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES project_goal_plans (project_id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<String> goalId = GeneratedColumn<String>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    projectId,
+    goalId,
+    day,
+    amount,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_goal_readings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectGoalReading> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProjectGoalReading map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectGoalReading(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id'],
+          )!,
+      projectId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}project_id'],
+          )!,
+      goalId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}goal_id'],
+          )!,
+      day:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}day'],
+          )!,
+      amount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}amount'],
+          )!,
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $ProjectGoalReadingsTable createAlias(String alias) {
+    return $ProjectGoalReadingsTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectGoalReading extends DataClass
+    implements Insertable<ProjectGoalReading> {
+  final String id;
+  final String projectId;
+  final String goalId;
+  final String day;
+  final double amount;
+  final DateTime createdAt;
+  const ProjectGoalReading({
+    required this.id,
+    required this.projectId,
+    required this.goalId,
+    required this.day,
+    required this.amount,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['project_id'] = Variable<String>(projectId);
+    map['goal_id'] = Variable<String>(goalId);
+    map['day'] = Variable<String>(day);
+    map['amount'] = Variable<double>(amount);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ProjectGoalReadingsCompanion toCompanion(bool nullToAbsent) {
+    return ProjectGoalReadingsCompanion(
+      id: Value(id),
+      projectId: Value(projectId),
+      goalId: Value(goalId),
+      day: Value(day),
+      amount: Value(amount),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ProjectGoalReading.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectGoalReading(
+      id: serializer.fromJson<String>(json['id']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      goalId: serializer.fromJson<String>(json['goalId']),
+      day: serializer.fromJson<String>(json['day']),
+      amount: serializer.fromJson<double>(json['amount']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'projectId': serializer.toJson<String>(projectId),
+      'goalId': serializer.toJson<String>(goalId),
+      'day': serializer.toJson<String>(day),
+      'amount': serializer.toJson<double>(amount),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ProjectGoalReading copyWith({
+    String? id,
+    String? projectId,
+    String? goalId,
+    String? day,
+    double? amount,
+    DateTime? createdAt,
+  }) => ProjectGoalReading(
+    id: id ?? this.id,
+    projectId: projectId ?? this.projectId,
+    goalId: goalId ?? this.goalId,
+    day: day ?? this.day,
+    amount: amount ?? this.amount,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ProjectGoalReading copyWithCompanion(ProjectGoalReadingsCompanion data) {
+    return ProjectGoalReading(
+      id: data.id.present ? data.id.value : this.id,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      day: data.day.present ? data.day.value : this.day,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectGoalReading(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('amount: $amount, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, projectId, goalId, day, amount, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectGoalReading &&
+          other.id == this.id &&
+          other.projectId == this.projectId &&
+          other.goalId == this.goalId &&
+          other.day == this.day &&
+          other.amount == this.amount &&
+          other.createdAt == this.createdAt);
+}
+
+class ProjectGoalReadingsCompanion extends UpdateCompanion<ProjectGoalReading> {
+  final Value<String> id;
+  final Value<String> projectId;
+  final Value<String> goalId;
+  final Value<String> day;
+  final Value<double> amount;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ProjectGoalReadingsCompanion({
+    this.id = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectGoalReadingsCompanion.insert({
+    required String id,
+    required String projectId,
+    required String goalId,
+    required String day,
+    required double amount,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       projectId = Value(projectId),
+       goalId = Value(goalId),
+       day = Value(day),
+       amount = Value(amount),
+       createdAt = Value(createdAt);
+  static Insertable<ProjectGoalReading> custom({
+    Expression<String>? id,
+    Expression<String>? projectId,
+    Expression<String>? goalId,
+    Expression<String>? day,
+    Expression<double>? amount,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (projectId != null) 'project_id': projectId,
+      if (goalId != null) 'goal_id': goalId,
+      if (day != null) 'day': day,
+      if (amount != null) 'amount': amount,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectGoalReadingsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? projectId,
+    Value<String>? goalId,
+    Value<String>? day,
+    Value<double>? amount,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ProjectGoalReadingsCompanion(
+      id: id ?? this.id,
+      projectId: projectId ?? this.projectId,
+      goalId: goalId ?? this.goalId,
+      day: day ?? this.day,
+      amount: amount ?? this.amount,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<String>(goalId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectGoalReadingsCompanion(')
+          ..write('id: $id, ')
+          ..write('projectId: $projectId, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('amount: $amount, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FeatureRecordsTable extends FeatureRecords
+    with TableInfo<$FeatureRecordsTable, FeatureRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FeatureRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [kind, entityId, payload, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'feature_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FeatureRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, entityId};
+  @override
+  FeatureRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FeatureRecord(
+      kind:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}kind'],
+          )!,
+      entityId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}entity_id'],
+          )!,
+      payload:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}payload'],
+          )!,
+      updatedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}updated_at'],
+          )!,
+    );
+  }
+
+  @override
+  $FeatureRecordsTable createAlias(String alias) {
+    return $FeatureRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class FeatureRecord extends DataClass implements Insertable<FeatureRecord> {
+  final String kind;
+  final String entityId;
+  final String payload;
+  final DateTime updatedAt;
+  const FeatureRecord({
+    required this.kind,
+    required this.entityId,
+    required this.payload,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['entity_id'] = Variable<String>(entityId);
+    map['payload'] = Variable<String>(payload);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FeatureRecordsCompanion toCompanion(bool nullToAbsent) {
+    return FeatureRecordsCompanion(
+      kind: Value(kind),
+      entityId: Value(entityId),
+      payload: Value(payload),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FeatureRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FeatureRecord(
+      kind: serializer.fromJson<String>(json['kind']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      payload: serializer.fromJson<String>(json['payload']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'entityId': serializer.toJson<String>(entityId),
+      'payload': serializer.toJson<String>(payload),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FeatureRecord copyWith({
+    String? kind,
+    String? entityId,
+    String? payload,
+    DateTime? updatedAt,
+  }) => FeatureRecord(
+    kind: kind ?? this.kind,
+    entityId: entityId ?? this.entityId,
+    payload: payload ?? this.payload,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FeatureRecord copyWithCompanion(FeatureRecordsCompanion data) {
+    return FeatureRecord(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeatureRecord(')
+          ..write('kind: $kind, ')
+          ..write('entityId: $entityId, ')
+          ..write('payload: $payload, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, entityId, payload, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FeatureRecord &&
+          other.kind == this.kind &&
+          other.entityId == this.entityId &&
+          other.payload == this.payload &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FeatureRecordsCompanion extends UpdateCompanion<FeatureRecord> {
+  final Value<String> kind;
+  final Value<String> entityId;
+  final Value<String> payload;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FeatureRecordsCompanion({
+    this.kind = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FeatureRecordsCompanion.insert({
+    required String kind,
+    required String entityId,
+    required String payload,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       entityId = Value(entityId),
+       payload = Value(payload);
+  static Insertable<FeatureRecord> custom({
+    Expression<String>? kind,
+    Expression<String>? entityId,
+    Expression<String>? payload,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (entityId != null) 'entity_id': entityId,
+      if (payload != null) 'payload': payload,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FeatureRecordsCompanion copyWith({
+    Value<String>? kind,
+    Value<String>? entityId,
+    Value<String>? payload,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FeatureRecordsCompanion(
+      kind: kind ?? this.kind,
+      entityId: entityId ?? this.entityId,
+      payload: payload ?? this.payload,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FeatureRecordsCompanion(')
+          ..write('kind: $kind, ')
+          ..write('entityId: $entityId, ')
+          ..write('payload: $payload, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -15479,6 +16865,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $TaskDisplayGroupsTable(this);
   late final $TaskDisplayGroupMembersTable taskDisplayGroupMembers =
       $TaskDisplayGroupMembersTable(this);
+  late final $ProjectGoalPlansTable projectGoalPlans = $ProjectGoalPlansTable(
+    this,
+  );
+  late final $ProjectGoalReadingsTable projectGoalReadings =
+      $ProjectGoalReadingsTable(this);
+  late final $FeatureRecordsTable featureRecords = $FeatureRecordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15506,9 +16898,19 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     taskTypeChanges,
     taskDisplayGroups,
     taskDisplayGroupMembers,
+    projectGoalPlans,
+    projectGoalReadings,
+    featureRecords,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'projects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('projects', kind: UpdateKind.update)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'projects',
@@ -15709,6 +17111,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         TableUpdate('task_display_group_members', kind: UpdateKind.delete),
       ],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'projects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('project_goal_plans', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'project_goal_plans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('project_goal_readings', kind: UpdateKind.delete)],
+    ),
   ]);
 }
 
@@ -15716,6 +17132,9 @@ typedef $$ProjectsTableCreateCompanionBuilder =
     ProjectsCompanion Function({
       required String id,
       required String name,
+      Value<bool> isCategory,
+      Value<String?> categoryId,
+      Value<bool> isPrivate,
       Value<String> description,
       Value<String> colorHex,
       Value<int> sortOrder,
@@ -15731,6 +17150,9 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
     ProjectsCompanion Function({
       Value<String> id,
       Value<String> name,
+      Value<bool> isCategory,
+      Value<String?> categoryId,
+      Value<bool> isPrivate,
       Value<String> description,
       Value<String> colorHex,
       Value<int> sortOrder,
@@ -15746,6 +17168,25 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
 final class $$ProjectsTableReferences
     extends BaseReferences<_$AppDatabase, $ProjectsTable, Project> {
   $$ProjectsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ProjectsTable _categoryIdTable(_$AppDatabase db) =>
+      db.projects.createAlias(
+        $_aliasNameGenerator(db.projects.categoryId, db.projects.id),
+      );
+
+  $$ProjectsTableProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$AufgabenTable, List<Aufgabe>> _aufgabenRefsTable(
     _$AppDatabase db,
@@ -15876,6 +17317,29 @@ final class $$ProjectsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ProjectGoalPlansTable, List<StoredProjectGoals>>
+  _projectGoalPlansRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.projectGoalPlans,
+    aliasName: $_aliasNameGenerator(
+      db.projects.id,
+      db.projectGoalPlans.projectId,
+    ),
+  );
+
+  $$ProjectGoalPlansTableProcessedTableManager get projectGoalPlansRefs {
+    final manager = $$ProjectGoalPlansTableTableManager(
+      $_db,
+      $_db.projectGoalPlans,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _projectGoalPlansRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ProjectsTableFilterComposer
@@ -15894,6 +17358,16 @@ class $$ProjectsTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isCategory => $composableBuilder(
+    column: $table.isCategory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15941,6 +17415,29 @@ class $$ProjectsTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$ProjectsTableFilterComposer get categoryId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> aufgabenRefs(
     Expression<bool> Function($$AufgabenTableFilterComposer f) f,
@@ -16075,6 +17572,31 @@ class $$ProjectsTableFilterComposer
         );
     return f(composer);
   }
+
+  Expression<bool> projectGoalPlansRefs(
+    Expression<bool> Function($$ProjectGoalPlansTableFilterComposer f) f,
+  ) {
+    final $$ProjectGoalPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectGoalPlans,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectGoalPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.projectGoalPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProjectsTableOrderingComposer
@@ -16093,6 +17615,16 @@ class $$ProjectsTableOrderingComposer
 
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isCategory => $composableBuilder(
+    column: $table.isCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -16140,6 +17672,29 @@ class $$ProjectsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ProjectsTableOrderingComposer get categoryId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ProjectsTableAnnotationComposer
@@ -16156,6 +17711,14 @@ class $$ProjectsTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isCategory => $composableBuilder(
+    column: $table.isCategory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isPrivate =>
+      $composableBuilder(column: $table.isPrivate, builder: (column) => column);
 
   GeneratedColumn<String> get description => $composableBuilder(
     column: $table.description,
@@ -16187,6 +17750,29 @@ class $$ProjectsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get categoryId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> aufgabenRefs<T extends Object>(
     Expression<T> Function($$AufgabenTableAnnotationComposer a) f,
@@ -16321,6 +17907,31 @@ class $$ProjectsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> projectGoalPlansRefs<T extends Object>(
+    Expression<T> Function($$ProjectGoalPlansTableAnnotationComposer a) f,
+  ) {
+    final $$ProjectGoalPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectGoalPlans,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectGoalPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projectGoalPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProjectsTableTableManager
@@ -16337,11 +17948,13 @@ class $$ProjectsTableTableManager
           (Project, $$ProjectsTableReferences),
           Project,
           PrefetchHooks Function({
+            bool categoryId,
             bool aufgabenRefs,
             bool taskValueBundlesRefs,
             bool targetProjectAssignmentChanges,
             bool previousProjectAssignmentChanges,
             bool projectDeletionBatchesRefs,
+            bool projectGoalPlansRefs,
           })
         > {
   $$ProjectsTableTableManager(_$AppDatabase db, $ProjectsTable table)
@@ -16359,6 +17972,9 @@ class $$ProjectsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<bool> isCategory = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -16372,6 +17988,9 @@ class $$ProjectsTableTableManager
               }) => ProjectsCompanion(
                 id: id,
                 name: name,
+                isCategory: isCategory,
+                categoryId: categoryId,
+                isPrivate: isPrivate,
                 description: description,
                 colorHex: colorHex,
                 sortOrder: sortOrder,
@@ -16387,6 +18006,9 @@ class $$ProjectsTableTableManager
               ({
                 required String id,
                 required String name,
+                Value<bool> isCategory = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -16400,6 +18022,9 @@ class $$ProjectsTableTableManager
               }) => ProjectsCompanion.insert(
                 id: id,
                 name: name,
+                isCategory: isCategory,
+                categoryId: categoryId,
+                isPrivate: isPrivate,
                 description: description,
                 colorHex: colorHex,
                 sortOrder: sortOrder,
@@ -16422,11 +18047,13 @@ class $$ProjectsTableTableManager
                       )
                       .toList(),
           prefetchHooksCallback: ({
+            categoryId = false,
             aufgabenRefs = false,
             taskValueBundlesRefs = false,
             targetProjectAssignmentChanges = false,
             previousProjectAssignmentChanges = false,
             projectDeletionBatchesRefs = false,
+            projectGoalPlansRefs = false,
           }) {
             return PrefetchHooks(
               db: db,
@@ -16438,8 +18065,40 @@ class $$ProjectsTableTableManager
                 if (previousProjectAssignmentChanges)
                   db.taskProjectAssignmentChanges,
                 if (projectDeletionBatchesRefs) db.projectDeletionBatches,
+                if (projectGoalPlansRefs) db.projectGoalPlans,
               ],
-              addJoins: null,
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (categoryId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$ProjectsTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn:
+                                $$ProjectsTableReferences
+                                    ._categoryIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (aufgabenRefs)
@@ -16548,6 +18207,28 @@ class $$ProjectsTableTableManager
                           ),
                       typedResults: items,
                     ),
+                  if (projectGoalPlansRefs)
+                    await $_getPrefetchedData<
+                      Project,
+                      $ProjectsTable,
+                      StoredProjectGoals
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ProjectsTableReferences
+                          ._projectGoalPlansRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).projectGoalPlansRefs,
+                      referencedItemsForCurrentItem:
+                          (item, referencedItems) => referencedItems.where(
+                            (e) => e.projectId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
                 ];
               },
             );
@@ -16569,11 +18250,13 @@ typedef $$ProjectsTableProcessedTableManager =
       (Project, $$ProjectsTableReferences),
       Project,
       PrefetchHooks Function({
+        bool categoryId,
         bool aufgabenRefs,
         bool taskValueBundlesRefs,
         bool targetProjectAssignmentChanges,
         bool previousProjectAssignmentChanges,
         bool projectDeletionBatchesRefs,
+        bool projectGoalPlansRefs,
       })
     >;
 typedef $$AufgabenTableCreateCompanionBuilder =
@@ -16581,6 +18264,7 @@ typedef $$AufgabenTableCreateCompanionBuilder =
       required String id,
       Value<String?> projectId,
       required String name,
+      Value<bool> isPrivate,
       Value<String> beschreibung,
       required String erfassungsmodus,
       Value<String> taskType,
@@ -16588,6 +18272,7 @@ typedef $$AufgabenTableCreateCompanionBuilder =
       Value<bool> successValue,
       Value<String> activeWeekdays,
       Value<String> recurrence,
+      Value<bool> allowEarlyCompletion,
       required DateTime startDate,
       Value<DateTime> createdAt,
       Value<DateTime?> updatedAt,
@@ -16621,6 +18306,7 @@ typedef $$AufgabenTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String?> projectId,
       Value<String> name,
+      Value<bool> isPrivate,
       Value<String> beschreibung,
       Value<String> erfassungsmodus,
       Value<String> taskType,
@@ -16628,6 +18314,7 @@ typedef $$AufgabenTableUpdateCompanionBuilder =
       Value<bool> successValue,
       Value<String> activeWeekdays,
       Value<String> recurrence,
+      Value<bool> allowEarlyCompletion,
       Value<DateTime> startDate,
       Value<DateTime> createdAt,
       Value<DateTime?> updatedAt,
@@ -16960,6 +18647,11 @@ class $$AufgabenTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get beschreibung => $composableBuilder(
     column: $table.beschreibung,
     builder: (column) => ColumnFilters(column),
@@ -16992,6 +18684,11 @@ class $$AufgabenTableFilterComposer
 
   ColumnFilters<String> get recurrence => $composableBuilder(
     column: $table.recurrence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get allowEarlyCompletion => $composableBuilder(
+    column: $table.allowEarlyCompletion,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17436,6 +19133,11 @@ class $$AufgabenTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get beschreibung => $composableBuilder(
     column: $table.beschreibung,
     builder: (column) => ColumnOrderings(column),
@@ -17468,6 +19170,11 @@ class $$AufgabenTableOrderingComposer
 
   ColumnOrderings<String> get recurrence => $composableBuilder(
     column: $table.recurrence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get allowEarlyCompletion => $composableBuilder(
+    column: $table.allowEarlyCompletion,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -17640,6 +19347,9 @@ class $$AufgabenTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
+  GeneratedColumn<bool> get isPrivate =>
+      $composableBuilder(column: $table.isPrivate, builder: (column) => column);
+
   GeneratedColumn<String> get beschreibung => $composableBuilder(
     column: $table.beschreibung,
     builder: (column) => column,
@@ -17670,6 +19380,11 @@ class $$AufgabenTableAnnotationComposer
 
   GeneratedColumn<String> get recurrence => $composableBuilder(
     column: $table.recurrence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get allowEarlyCompletion => $composableBuilder(
+    column: $table.allowEarlyCompletion,
     builder: (column) => column,
   );
 
@@ -18117,6 +19832,7 @@ class $$AufgabenTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String?> projectId = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
                 Value<String> beschreibung = const Value.absent(),
                 Value<String> erfassungsmodus = const Value.absent(),
                 Value<String> taskType = const Value.absent(),
@@ -18124,6 +19840,7 @@ class $$AufgabenTableTableManager
                 Value<bool> successValue = const Value.absent(),
                 Value<String> activeWeekdays = const Value.absent(),
                 Value<String> recurrence = const Value.absent(),
+                Value<bool> allowEarlyCompletion = const Value.absent(),
                 Value<DateTime> startDate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
@@ -18155,6 +19872,7 @@ class $$AufgabenTableTableManager
                 id: id,
                 projectId: projectId,
                 name: name,
+                isPrivate: isPrivate,
                 beschreibung: beschreibung,
                 erfassungsmodus: erfassungsmodus,
                 taskType: taskType,
@@ -18162,6 +19880,7 @@ class $$AufgabenTableTableManager
                 successValue: successValue,
                 activeWeekdays: activeWeekdays,
                 recurrence: recurrence,
+                allowEarlyCompletion: allowEarlyCompletion,
                 startDate: startDate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -18195,6 +19914,7 @@ class $$AufgabenTableTableManager
                 required String id,
                 Value<String?> projectId = const Value.absent(),
                 required String name,
+                Value<bool> isPrivate = const Value.absent(),
                 Value<String> beschreibung = const Value.absent(),
                 required String erfassungsmodus,
                 Value<String> taskType = const Value.absent(),
@@ -18202,6 +19922,7 @@ class $$AufgabenTableTableManager
                 Value<bool> successValue = const Value.absent(),
                 Value<String> activeWeekdays = const Value.absent(),
                 Value<String> recurrence = const Value.absent(),
+                Value<bool> allowEarlyCompletion = const Value.absent(),
                 required DateTime startDate,
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
@@ -18233,6 +19954,7 @@ class $$AufgabenTableTableManager
                 id: id,
                 projectId: projectId,
                 name: name,
+                isPrivate: isPrivate,
                 beschreibung: beschreibung,
                 erfassungsmodus: erfassungsmodus,
                 taskType: taskType,
@@ -18240,6 +19962,7 @@ class $$AufgabenTableTableManager
                 successValue: successValue,
                 activeWeekdays: activeWeekdays,
                 recurrence: recurrence,
+                allowEarlyCompletion: allowEarlyCompletion,
                 startDate: startDate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -21234,6 +22957,7 @@ typedef $$TaskEntryValuesTableProcessedTableManager =
 typedef $$TaskValueBundlesTableCreateCompanionBuilder =
     TaskValueBundlesCompanion Function({
       required String id,
+      Value<bool> isPrivate,
       Value<DateTime> createdAt,
       required DateTime updatedAt,
       Value<String?> projectId,
@@ -21247,6 +22971,7 @@ typedef $$TaskValueBundlesTableCreateCompanionBuilder =
 typedef $$TaskValueBundlesTableUpdateCompanionBuilder =
     TaskValueBundlesCompanion Function({
       Value<String> id,
+      Value<bool> isPrivate,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<String?> projectId,
@@ -21410,6 +23135,11 @@ class $$TaskValueBundlesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21595,6 +23325,11 @@ class $$TaskValueBundlesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isPrivate => $composableBuilder(
+    column: $table.isPrivate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -21665,6 +23400,9 @@ class $$TaskValueBundlesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPrivate =>
+      $composableBuilder(column: $table.isPrivate, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -21869,6 +23607,7 @@ class $$TaskValueBundlesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<bool> isPrivate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<String?> projectId = const Value.absent(),
@@ -21880,6 +23619,7 @@ class $$TaskValueBundlesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => TaskValueBundlesCompanion(
                 id: id,
+                isPrivate: isPrivate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 projectId: projectId,
@@ -21893,6 +23633,7 @@ class $$TaskValueBundlesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<bool> isPrivate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 required DateTime updatedAt,
                 Value<String?> projectId = const Value.absent(),
@@ -21904,6 +23645,7 @@ class $$TaskValueBundlesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => TaskValueBundlesCompanion.insert(
                 id: id,
+                isPrivate: isPrivate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 projectId: projectId,
@@ -29058,6 +30800,756 @@ typedef $$TaskDisplayGroupMembersTableProcessedTableManager =
       TaskDisplayGroupMember,
       PrefetchHooks Function({bool taskId, bool groupId})
     >;
+typedef $$ProjectGoalPlansTableCreateCompanionBuilder =
+    ProjectGoalPlansCompanion Function({
+      required String projectId,
+      required String configuration,
+      Value<String?> completion,
+      required int revision,
+      Value<int> rowid,
+    });
+typedef $$ProjectGoalPlansTableUpdateCompanionBuilder =
+    ProjectGoalPlansCompanion Function({
+      Value<String> projectId,
+      Value<String> configuration,
+      Value<String?> completion,
+      Value<int> revision,
+      Value<int> rowid,
+    });
+
+final class $$ProjectGoalPlansTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ProjectGoalPlansTable,
+          StoredProjectGoals
+        > {
+  $$ProjectGoalPlansTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
+      db.projects.createAlias(
+        $_aliasNameGenerator(db.projectGoalPlans.projectId, db.projects.id),
+      );
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<String>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProjectGoalPlansTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectGoalPlansTable> {
+  $$ProjectGoalPlansTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get configuration => $composableBuilder(
+    column: $table.configuration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completion => $composableBuilder(
+    column: $table.completion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectGoalPlansTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectGoalPlansTable> {
+  $$ProjectGoalPlansTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get configuration => $composableBuilder(
+    column: $table.configuration,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get completion => $composableBuilder(
+    column: $table.completion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectGoalPlansTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectGoalPlansTable> {
+  $$ProjectGoalPlansTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get configuration => $composableBuilder(
+    column: $table.configuration,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get completion => $composableBuilder(
+    column: $table.completion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectGoalPlansTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectGoalPlansTable,
+          StoredProjectGoals,
+          $$ProjectGoalPlansTableFilterComposer,
+          $$ProjectGoalPlansTableOrderingComposer,
+          $$ProjectGoalPlansTableAnnotationComposer,
+          $$ProjectGoalPlansTableCreateCompanionBuilder,
+          $$ProjectGoalPlansTableUpdateCompanionBuilder,
+          (StoredProjectGoals, $$ProjectGoalPlansTableReferences),
+          StoredProjectGoals,
+          PrefetchHooks Function({bool projectId})
+        > {
+  $$ProjectGoalPlansTableTableManager(
+    _$AppDatabase db,
+    $ProjectGoalPlansTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () =>
+                  $$ProjectGoalPlansTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$ProjectGoalPlansTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$ProjectGoalPlansTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> projectId = const Value.absent(),
+                Value<String> configuration = const Value.absent(),
+                Value<String?> completion = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectGoalPlansCompanion(
+                projectId: projectId,
+                configuration: configuration,
+                completion: completion,
+                revision: revision,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String projectId,
+                required String configuration,
+                Value<String?> completion = const Value.absent(),
+                required int revision,
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectGoalPlansCompanion.insert(
+                projectId: projectId,
+                configuration: configuration,
+                completion: completion,
+                revision: revision,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          $$ProjectGoalPlansTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({projectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (projectId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.projectId,
+                            referencedTable: $$ProjectGoalPlansTableReferences
+                                ._projectIdTable(db),
+                            referencedColumn:
+                                $$ProjectGoalPlansTableReferences
+                                    ._projectIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProjectGoalPlansTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectGoalPlansTable,
+      StoredProjectGoals,
+      $$ProjectGoalPlansTableFilterComposer,
+      $$ProjectGoalPlansTableOrderingComposer,
+      $$ProjectGoalPlansTableAnnotationComposer,
+      $$ProjectGoalPlansTableCreateCompanionBuilder,
+      $$ProjectGoalPlansTableUpdateCompanionBuilder,
+      (StoredProjectGoals, $$ProjectGoalPlansTableReferences),
+      StoredProjectGoals,
+      PrefetchHooks Function({bool projectId})
+    >;
+typedef $$ProjectGoalReadingsTableCreateCompanionBuilder =
+    ProjectGoalReadingsCompanion Function({
+      required String id,
+      required String projectId,
+      required String goalId,
+      required String day,
+      required double amount,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ProjectGoalReadingsTableUpdateCompanionBuilder =
+    ProjectGoalReadingsCompanion Function({
+      Value<String> id,
+      Value<String> projectId,
+      Value<String> goalId,
+      Value<String> day,
+      Value<double> amount,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$ProjectGoalReadingsTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectGoalReadingsTable> {
+  $$ProjectGoalReadingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProjectGoalReadingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectGoalReadingsTable> {
+  $$ProjectGoalReadingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProjectGoalReadingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectGoalReadingsTable> {
+  $$ProjectGoalReadingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get goalId =>
+      $composableBuilder(column: $table.goalId, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ProjectGoalReadingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectGoalReadingsTable,
+          ProjectGoalReading,
+          $$ProjectGoalReadingsTableFilterComposer,
+          $$ProjectGoalReadingsTableOrderingComposer,
+          $$ProjectGoalReadingsTableAnnotationComposer,
+          $$ProjectGoalReadingsTableCreateCompanionBuilder,
+          $$ProjectGoalReadingsTableUpdateCompanionBuilder,
+          (
+            ProjectGoalReading,
+            BaseReferences<
+              _$AppDatabase,
+              $ProjectGoalReadingsTable,
+              ProjectGoalReading
+            >,
+          ),
+          ProjectGoalReading,
+          PrefetchHooks Function()
+        > {
+  $$ProjectGoalReadingsTableTableManager(
+    _$AppDatabase db,
+    $ProjectGoalReadingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$ProjectGoalReadingsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$ProjectGoalReadingsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$ProjectGoalReadingsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> goalId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectGoalReadingsCompanion(
+                id: id,
+                projectId: projectId,
+                goalId: goalId,
+                day: day,
+                amount: amount,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String projectId,
+                required String goalId,
+                required String day,
+                required double amount,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectGoalReadingsCompanion.insert(
+                id: id,
+                projectId: projectId,
+                goalId: goalId,
+                day: day,
+                amount: amount,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProjectGoalReadingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectGoalReadingsTable,
+      ProjectGoalReading,
+      $$ProjectGoalReadingsTableFilterComposer,
+      $$ProjectGoalReadingsTableOrderingComposer,
+      $$ProjectGoalReadingsTableAnnotationComposer,
+      $$ProjectGoalReadingsTableCreateCompanionBuilder,
+      $$ProjectGoalReadingsTableUpdateCompanionBuilder,
+      (
+        ProjectGoalReading,
+        BaseReferences<
+          _$AppDatabase,
+          $ProjectGoalReadingsTable,
+          ProjectGoalReading
+        >,
+      ),
+      ProjectGoalReading,
+      PrefetchHooks Function()
+    >;
+typedef $$FeatureRecordsTableCreateCompanionBuilder =
+    FeatureRecordsCompanion Function({
+      required String kind,
+      required String entityId,
+      required String payload,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FeatureRecordsTableUpdateCompanionBuilder =
+    FeatureRecordsCompanion Function({
+      Value<String> kind,
+      Value<String> entityId,
+      Value<String> payload,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$FeatureRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $FeatureRecordsTable> {
+  $$FeatureRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FeatureRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FeatureRecordsTable> {
+  $$FeatureRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FeatureRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FeatureRecordsTable> {
+  $$FeatureRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$FeatureRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FeatureRecordsTable,
+          FeatureRecord,
+          $$FeatureRecordsTableFilterComposer,
+          $$FeatureRecordsTableOrderingComposer,
+          $$FeatureRecordsTableAnnotationComposer,
+          $$FeatureRecordsTableCreateCompanionBuilder,
+          $$FeatureRecordsTableUpdateCompanionBuilder,
+          (
+            FeatureRecord,
+            BaseReferences<_$AppDatabase, $FeatureRecordsTable, FeatureRecord>,
+          ),
+          FeatureRecord,
+          PrefetchHooks Function()
+        > {
+  $$FeatureRecordsTableTableManager(
+    _$AppDatabase db,
+    $FeatureRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$FeatureRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$FeatureRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$FeatureRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FeatureRecordsCompanion(
+                kind: kind,
+                entityId: entityId,
+                payload: payload,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required String entityId,
+                required String payload,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FeatureRecordsCompanion.insert(
+                kind: kind,
+                entityId: entityId,
+                payload: payload,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FeatureRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FeatureRecordsTable,
+      FeatureRecord,
+      $$FeatureRecordsTableFilterComposer,
+      $$FeatureRecordsTableOrderingComposer,
+      $$FeatureRecordsTableAnnotationComposer,
+      $$FeatureRecordsTableCreateCompanionBuilder,
+      $$FeatureRecordsTableUpdateCompanionBuilder,
+      (
+        FeatureRecord,
+        BaseReferences<_$AppDatabase, $FeatureRecordsTable, FeatureRecord>,
+      ),
+      FeatureRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -29141,4 +31633,10 @@ class $AppDatabaseManager {
         _db,
         _db.taskDisplayGroupMembers,
       );
+  $$ProjectGoalPlansTableTableManager get projectGoalPlans =>
+      $$ProjectGoalPlansTableTableManager(_db, _db.projectGoalPlans);
+  $$ProjectGoalReadingsTableTableManager get projectGoalReadings =>
+      $$ProjectGoalReadingsTableTableManager(_db, _db.projectGoalReadings);
+  $$FeatureRecordsTableTableManager get featureRecords =>
+      $$FeatureRecordsTableTableManager(_db, _db.featureRecords);
 }

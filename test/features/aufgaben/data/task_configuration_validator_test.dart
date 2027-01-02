@@ -27,6 +27,7 @@ void main() {
     String goalType = TaskGoalType.none,
     int goalValue = 1,
     int? goalWindowDays,
+    String goalPeriod = GoalPeriod.week,
     String valueType = TaskValueType.none,
     String valueCommitment = TaskValueCommitment.none,
     String valueUnitKey = TaskValueUnitKey.none,
@@ -47,6 +48,7 @@ void main() {
       goalType: goalType,
       goalValue: goalValue,
       goalWindowDays: goalWindowDays,
+      goalPeriod: goalPeriod,
       valueType: valueType,
       valueCommitment: valueCommitment,
       valueUnitKey: valueUnitKey,
@@ -55,6 +57,53 @@ void main() {
   }
 
   group('TaskConfigurationValidator', () {
+    test('Leere Wochenwahl bleibt leer und ist nicht speicherbar', () {
+      final result = TaskConfigurationValidator.validate(
+        configuration(
+          recurrence: HabitRecurrence.weeklyFixedDays,
+          activeDays: {},
+        ),
+      );
+      expect(result.configuration.activeDays, isEmpty);
+      expect(
+        result.issues.map((issue) => issue.code),
+        contains('invalid_weekdays'),
+      );
+    });
+
+    test('Anzahl Tage ist ein eigener Zeitraum für Prozentziele', () {
+      TaskConfigurationValidation validate(String type, int? days) =>
+          TaskConfigurationValidator.validate(
+            configuration(
+              recurrence: HabitRecurrence.daily,
+              missedPolicy: MissedPolicy.direct,
+              goalType: type,
+              goalPeriod: GoalPeriod.days,
+              goalValue: 80,
+              goalWindowDays: days,
+            ),
+          );
+      final result = validate(TaskGoalType.percentage, 10);
+      expect(result.canSave, isTrue);
+      expect(result.configuration.goalWindowDays, 10);
+      expect(
+        result.configuration.goalPeriodAlignment,
+        GoalPeriodAlignment.fromStartDate,
+      );
+      expect(
+        result.ruleFor(TaskConfigurationField.goalWindowDays).isEnabled,
+        isTrue,
+      );
+      expect(
+        result.ruleFor(TaskConfigurationField.goalPeriodAlignment).isEnabled,
+        isFalse,
+      );
+      for (final days in <int?>[null, 0, -1, 999999999]) {
+        expect(validate(TaskGoalType.percentage, days).canSave, isFalse);
+      }
+      expect(validate(TaskGoalType.countPerPeriod, 10).canSave, isFalse);
+    });
+
     test('one-off task without due date only allows no missed policy', () {
       final result = TaskConfigurationValidator.validate(configuration());
 

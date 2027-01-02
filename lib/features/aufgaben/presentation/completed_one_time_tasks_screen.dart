@@ -7,6 +7,7 @@ import 'package:momentum/features/aufgaben/presentation/task_detail_screen.dart'
 import 'package:momentum/features/aufgaben/presentation/task_edit_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_value_bundle_create_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_card.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_entry_dialogs.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_card_metric_selection_sheet.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
 
@@ -65,37 +66,31 @@ class CompletedOneTimeTasksScreen extends StatelessWidget {
                   final task = tasks[index];
                   final scheduledDate =
                       task.entry?.scheduledDate ?? task.task.startDate;
+                  Future<void> answer(bool? value) => saveTaskDayAnswer(
+                    context,
+                    repository,
+                    task,
+                    scheduledDate,
+                    value,
+                  );
 
                   return TaskCard(
+                    work: repository.work,
                     key: ValueKey('task:${task.task.id}:$scheduledDate'),
                     task: task,
                     scheduledDate: scheduledDate,
                     metaLabel: _statusLabel(task),
-                    onCompletedChanged: (isCompleted) {
-                      repository.setTaskCompleted(
-                        taskId: task.task.id,
-                        scheduledDate: scheduledDate,
-                        isCompleted: isCompleted,
-                      );
-                    },
-                    onBooleanValueChanged: (value) {
-                      repository.setBooleanHabitValue(
-                        task: task.task,
-                        scheduledDate: scheduledDate,
-                        value: value,
-                      );
-                    },
-                    onValueSaved: (value) async {
-                      await repository.setTaskEntryValue(
-                        task: task.task,
-                        scheduledDate: scheduledDate,
-                        valueType: task.task.valueType,
-                        numberValue: value.numberValue,
-                        durationSeconds: value.durationSeconds,
-                        timeMinutes: value.timeMinutes,
-                        dayOffset: value.dayOffset,
-                      );
-                    },
+                    referenceDate: repository.today,
+                    onCompletedChanged: answer,
+                    onBooleanValueChanged: answer,
+                    onValueSaved:
+                        (value) => saveTaskDayValue(
+                          context,
+                          repository,
+                          task,
+                          scheduledDate,
+                          value,
+                        ),
                     onEditNote: () {
                       _editTaskEntryNote(
                         context: context,
@@ -144,6 +139,7 @@ class CompletedOneTimeTasksScreen extends StatelessWidget {
                           builder:
                               (context) => TaskEditScreen(
                                 task: task.task,
+                                entryId: task.entry?.id,
                                 repository: repository,
                                 projectRepository: projectRepository,
                               ),

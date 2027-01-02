@@ -16,10 +16,26 @@ extension SparkTransfer on Spark {
     final receipt = '$home/receipts/$id';
     if (await db.get(receipt) != null) return {};
     final projectEdit = input['action'] == 'editProject';
+    final target =
+        (projectEdit || input['action'] == 'createProjectContent')
+            ? identifier(input['projectId'] ?? g['objectId'])
+            : g['objectId'];
+    if (target != g['objectId'] &&
+        (await db.require(
+              'spark/${g['owner']}/projects/$target',
+            )).data['category'] !=
+            g['objectId']) {
+      reject('permission-denied');
+    }
+    if (input['action'] == 'createProjectContent' &&
+        (g['kind'] != 'project' ||
+            g['rights']['create'] != true ||
+            input['grantVersion'] != g['version'])) {
+      reject('permission-denied');
+    }
     if (projectEdit &&
         (g['kind'] != 'project' ||
             g['rights']['edit'] != true ||
-            input['projectId'] != g['objectId'] ||
             input['grantVersion'] != g['version'])) {
       reject('permission-denied');
     }
@@ -37,7 +53,7 @@ extension SparkTransfer on Spark {
           'creator': uid,
           'grant': grant.id,
           'version': g['version'],
-          'project': g['objectId'],
+          'project': target,
           'task': input['taskId'],
           'payload': jsonEncode(
             edit ? {'name': input['name']} : input['changes'],
@@ -59,20 +75,35 @@ extension SparkTransfer on Spark {
     final changes = <Json>[];
     try {
       final payload = jsonDecode(p['payload']);
+      if (p['action'] == 'create' || p['action'] == 'editProject') {
+        final project = await db.require(
+          '$home/projects/${identifier(p['project'])}',
+        );
+        final grant = (await db.require(_grant(p['grant']))).data;
+        if (project.data['active'] != true ||
+            grant['owner'] != uid ||
+            grant['recipient'] != p['creator'] ||
+            grant['status'] != 'accepted' ||
+            grant['version'] != p['version'] ||
+            grant['kind'] != 'project' ||
+            (grant['objectId'] != p['project'] &&
+                grant['objectId'] != project.data['category']) ||
+            grant['rights'][p['action'] == 'create' ? 'create' : 'edit'] !=
+                true) {
+          reject();
+        }
+        if (grant['objectId'] != p['project'] &&
+            (await db.require(
+                  '$home/projects/${grant['objectId']}',
+                )).data['active'] !=
+                true) {
+          reject();
+        }
+      }
       if (p['action'] == 'editProject') {
         // A contribution can change visible fields only, never ownership,
         // membership, ordering or lifecycle state.
         final id = identifier(p['project']);
-        final grant = (await db.require(_grant(p['grant']))).data;
-        if (grant['owner'] != uid ||
-            grant['recipient'] != p['creator'] ||
-            grant['status'] != 'accepted' ||
-            grant['kind'] != 'project' ||
-            grant['objectId'] != id ||
-            grant['rights']['edit'] != true ||
-            grant['version'] != p['version']) {
-          reject();
-        }
         final old =
             (await db.require(row('projects', [id]))).data['data'] as Json;
         if (old['trashed_at'] != null || old['deleted_at'] != null) reject();
@@ -97,6 +128,7 @@ extension SparkTransfer on Spark {
         );
       } else if (p['action'] == 'edit' || p['action'] == 'remove') {
         final id = identifier(p['task']);
+        await checkShareable(id);
         final remove = p['action'] == 'remove';
         final name = remove ? 'remove' : (payload['name'] as String).trim();
         if (name.isEmpty || name.length > 200) reject();
@@ -142,6 +174,7 @@ extension SparkTransfer on Spark {
       }
     } on SparkException catch (e) {
       if (!{
+        'permission-denied',
         'failed-precondition',
         'not-found',
         'invalid-argument',
@@ -191,12 +224,20 @@ extension SparkTransfer on Spark {
           project = identifier(input['project']);
       final head = await db.require(home);
       final destination = await db.require('spark/$target/projects/$project');
-      final destinationVersion =
+      final destinationGrant =
           target == uid
               ? null
-              : (await db.require(
-                _grant(input['destinationGrant']),
-              )).data['version'];
+              : (await active({'grantId': input['destinationGrant']})).data;
+      if (destinationGrant != null &&
+          (destinationGrant['owner'] != target ||
+              (destinationGrant['objectId'] != project &&
+                  destinationGrant['objectId'] !=
+                      destination.data['category']) ||
+              destinationGrant['kind'] != 'project' ||
+              destinationGrant['rights']['create'] != true)) {
+        reject('permission-denied');
+      }
+      final destinationVersion = destinationGrant?['version'];
       final move = input['mode'] == 'transfer';
       final history = input['history'] == true;
       final isBundle = input['kind'] == 'bundle';
@@ -204,6 +245,7 @@ extension SparkTransfer on Spark {
       final payload = <Json>[], sources = <String>[];
       String? title;
       if (isBundle) {
+        await checkShareable(task);
         final root =
             (await db.require(row('task_value_bundles', [task]))).data['data']
                 as Json;
@@ -239,6 +281,7 @@ extension SparkTransfer on Spark {
       }
       var entries = 0, oldEntries = 0;
       for (final source in sourceIds) {
+        await checkShareable(source);
         final original = await db.require(row('aufgaben', [source]));
         final data = original.data['data'] as Json;
         if (data['is_active'] != 1 ||
@@ -462,6 +505,9 @@ extension SparkTransfer on Spark {
       for (final m in await db.query('${d.path}/members')) {
         changes.add(db.remove(m.path));
       }
+      for (final child in await db.query('${d.path}/children')) {
+        changes.add(db.remove(child.path));
+      }
       changes.add(db.remove(d.path));
     }
     for (final collection in [
@@ -524,6 +570,7 @@ List<Json> _incomingRows(List raw, String project, String seed, bool history) {
       ...task,
       'id': id,
       'project_id': project,
+      'is_private': 0,
       'trashed_at': null,
       'purge_at': null,
     }),
@@ -620,6 +667,7 @@ List<Json> _unpackTransfer(List raw, String project, String id) {
           ...d,
           'id': mapped(d['id']),
           'project_id': project,
+          'is_private': 0,
         }),
       );
     }

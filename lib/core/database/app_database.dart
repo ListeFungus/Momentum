@@ -10,6 +10,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:momentum/core/database/account_change_journal.dart';
+import 'package:momentum/core/database/local_calendar_days.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_tabelle.dart';
 import 'package:momentum/features/aufgaben/data/missed_policy.dart';
 import 'package:momentum/features/aufgaben/data/post_buffer_behavior.dart';
@@ -26,9 +27,24 @@ import 'package:momentum/features/aufgaben/data/task_lifecycle_tables.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_versions_table.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundles_table.dart';
 import 'package:momentum/features/projekte/data/projects_table.dart';
+import 'package:momentum/features/projekte/data/project_goal_tables.dart';
 import 'package:momentum/features/projekte/data/project_deletion_tables.dart';
 
 part 'app_database.g.dart';
+
+/// Versioned, per-account extensions to existing task and project records.
+/// Each owner reads and writes its own typed payload in the same transaction
+/// as the referenced task, occurrence or project.
+@DataClassName('FeatureRecord')
+class FeatureRecords extends Table {
+  TextColumn get kind => text()();
+  TextColumn get entityId => text()();
+  TextColumn get payload => text()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {kind, entityId};
+}
 
 @DriftDatabase(
   tables: [
@@ -54,16 +70,21 @@ part 'app_database.g.dart';
     TaskTypeChanges,
     TaskDisplayGroups,
     TaskDisplayGroupMembers,
+    ProjectGoalPlans,
+    ProjectGoalReadings,
+    FeatureRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase()
     : _journalEnabled = false,
-      super(driftDatabase(name: 'momentum'));
+      super(driftDatabase(name: 'momentum', native: _native));
 
   AppDatabase.forAccount(String uid)
     : _journalEnabled = true,
-      super(driftDatabase(name: _accountName(uid)));
+      super(driftDatabase(name: _accountName(uid), native: _native));
+
+  static const _native = DriftNativeOptions(setup: registerCalendarDay);
 
   AppDatabase.forTesting(super.e, {bool account = false})
     : _journalEnabled = account;
@@ -90,6 +111,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   AccountChangeJournal? _journal;
+  late final _localDays = LocalCalendarDays(this);
+
+  Future<void> refreshCalendarDays() => _localDays.refresh();
 
   Future<AccountChangeJournal> accountJournal() async {
     if (!_journalEnabled) {
@@ -109,12 +133,35 @@ class AppDatabase extends _$AppDatabase {
   }, requireNew: requireNew);
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 30;
 
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
       onUpgrade: (migrator, from, to) async {
+        if (from < 30) {
+          await migrator.createTable(featureRecords);
+        }
+        if (from < 29 &&
+            (await customSelect('PRAGMA table_info(aufgaben)').get())
+                .isNotEmpty) {
+          await _addColumnIfMissing(
+            migrator,
+            'aufgaben',
+            aufgaben,
+            aufgaben.allowEarlyCompletion,
+          );
+          await _addColumnIfMissing(
+            migrator,
+            'aufgaben',
+            aufgaben,
+            aufgaben.isPrivate,
+          );
+        }
+        if (from < 27) {
+          await migrator.createTable(projectGoalPlans);
+          await migrator.createTable(projectGoalReadings);
+        }
         if (from < 26) {
           await migrator.createTable(taskDisplayGroups);
           await migrator.createTable(taskDisplayGroupMembers);
@@ -380,6 +427,56 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(calendarSettings);
           }
         }
+        if (from < 29) {
+          // Rebuild journal triggers on open so they include the new columns.
+          for (final table in [
+            'aufgaben',
+            if (from < 28) ...['projects', 'task_value_bundles'],
+          ]) {
+            for (final operation in [
+              'insert',
+              'delete',
+              'update',
+              'update_previous_key',
+              'update_new_key',
+            ]) {
+              await customStatement(
+                'DROP TRIGGER IF EXISTS "sync_${table}_$operation"',
+              );
+            }
+          }
+        }
+        if (from < 28) {
+          await _addColumnIfMissing(
+            migrator,
+            'projects',
+            projects,
+            projects.isCategory,
+          );
+          await _addColumnIfMissing(
+            migrator,
+            'projects',
+            projects,
+            projects.categoryId,
+          );
+          await _addColumnIfMissing(
+            migrator,
+            'projects',
+            projects,
+            projects.isPrivate,
+          );
+          await _addColumnIfMissing(
+            migrator,
+            'task_value_bundles',
+            taskValueBundles,
+            taskValueBundles.isPrivate,
+          );
+          // Don't create new ids or touch historical task assignments. A goal
+          // plan may exist on devices that already ran the goal editor.
+          await customStatement(
+            'UPDATE projects SET is_category=1 WHERE id NOT IN (SELECT project_id FROM project_goal_plans)',
+          );
+        }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
@@ -388,9 +485,10 @@ class AppDatabase extends _$AppDatabase {
         }
         if (_journalEnabled) {
           final journal = AccountChangeJournal(this);
-          await journal.install();
+          await transaction(journal.install);
           _journal = journal;
         }
+        await _localDays.install(account: _journalEnabled);
       },
     );
   }

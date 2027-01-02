@@ -122,11 +122,18 @@ Future<void> main() async {
       'atomic activation',
     );
     final today = DateTime.now().toIso8601String().substring(0, 10);
+    final selected = DateTime.parse(today);
+    final yesterday = DateTime.utc(
+      selected.year,
+      selected.month,
+      selected.day - 1,
+    ).toIso8601String().substring(0, 10);
     Json task(String id) => {
       'id': id,
       'name': 'Einkaufen',
       'project_id': 'private',
       'task_type': 'task',
+      'recurrence': 'daily',
       'is_active': 1,
       'erfassungsmodus': 'checkbox',
       'value_commitment': 'none',
@@ -157,7 +164,7 @@ Future<void> main() async {
         change('task_entries', entry('other', 'secret')),
         change('task_entries', {
           ...entry('closed', 'shopping'),
-          'scheduled_date': '2026-01-02',
+          'scheduled_date': yesterday,
           'status': 'success',
           'checkbox_value': 1,
         }),
@@ -227,6 +234,8 @@ Future<void> main() async {
     final items = await day();
     check(
       items.length == 1 &&
+          items.single['historyStatuses'][today] == 'pending' &&
+          !items.single['historyStatuses'].containsKey(yesterday) &&
           !jsonEncode(items).contains('private') &&
           items.single['project'] == null,
       'filtered day: $items',

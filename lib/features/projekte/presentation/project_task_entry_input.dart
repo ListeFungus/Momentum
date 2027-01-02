@@ -51,6 +51,9 @@ class _ProjectTaskEntryInputState extends State<ProjectTaskEntryInput> {
   Widget build(BuildContext context) {
     final task = widget.task;
     final date = widget.scheduledDate;
+    Future<void> answer(bool? value) => _write(
+      () => saveTaskDayAnswer(context, widget.repository, task, date, value),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -72,28 +75,14 @@ class _ProjectTaskEntryInputState extends State<ProjectTaskEntryInput> {
                   ? ValueTaskInput(
                     task: task,
                     scheduledDate: date,
-                    onSave: (input) async {
-                      final performedOn = await selectPerformedOnForPastEntry(
-                        context,
-                        date,
-                      );
-                      if (performedOn == null) {
-                        throw StateError(
-                          'Speichern abgebrochen. Der Entwurf bleibt erhalten.',
-                        );
-                      }
-                      // ValueTaskInput owns async errors and draft retention.
-                      await widget.repository.setTaskEntryValue(
-                        task: task.task,
-                        scheduledDate: date,
-                        valueType: task.task.valueType,
-                        numberValue: input.numberValue,
-                        durationSeconds: input.durationSeconds,
-                        timeMinutes: input.timeMinutes,
-                        dayOffset: input.dayOffset,
-                        performedOn: performedOn,
-                      );
-                    },
+                    onSave:
+                        (input) => saveTaskDayValue(
+                          context,
+                          widget.repository,
+                          task,
+                          date,
+                          input,
+                        ),
                   )
                   : task.task.erfassungsmodus == 'three_state' ||
                       task.task.taskType == TaskTypes.habit
@@ -111,47 +100,12 @@ class _ProjectTaskEntryInputState extends State<ProjectTaskEntryInput> {
                             scheduledDate: date,
                           ),
                         ),
-                    onChanged:
-                        (value) => _write(() async {
-                          final performedOn =
-                              value == task.task.successValue
-                                  ? await selectPerformedOnForPastEntry(
-                                    context,
-                                    date,
-                                  )
-                                  : null;
-                          if (value == task.task.successValue &&
-                              performedOn == null) {
-                            return;
-                          }
-                          await widget.repository.setBooleanHabitValue(
-                            task: task.task,
-                            scheduledDate: date,
-                            value: value,
-                            performedOn: performedOn,
-                          );
-                        }),
+                    onChanged: answer,
                   )
                   : CheckboxTaskInput(
                     isCompleted: task.isCompleted,
                     accentColor: widget.accentColor,
-                    onChanged:
-                        (value) => _write(() async {
-                          final performedOn =
-                              value
-                                  ? await selectPerformedOnForPastEntry(
-                                    context,
-                                    date,
-                                  )
-                                  : null;
-                          if (value && performedOn == null) return;
-                          await widget.repository.setTaskCompleted(
-                            taskId: task.task.id,
-                            scheduledDate: date,
-                            isCompleted: value,
-                            performedOn: performedOn,
-                          );
-                        }),
+                    onChanged: answer,
                   ),
         ),
       ],

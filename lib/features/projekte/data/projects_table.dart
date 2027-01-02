@@ -8,6 +8,16 @@ class Projects extends Table {
 
   TextColumn get name => text()();
 
+  // Categories keep the original container id. A project may have one parent.
+  BoolColumn get isCategory => boolean().withDefault(const Constant(false))();
+  TextColumn get categoryId =>
+      text().nullable().references(
+        Projects,
+        #id,
+        onDelete: KeyAction.setNull,
+      )();
+  BoolColumn get isPrivate => boolean().withDefault(const Constant(false))();
+
   TextColumn get description => text().withDefault(const Constant(''))();
 
   TextColumn get colorHex =>

@@ -51,6 +51,58 @@ void main() {
       ..where((t) => t.name.equals(name))).getSingle();
   }
 
+  test('Tagesplanung einer offenen Serie ändert keine anderen Tage', () async {
+    await tasks.createTask(
+      name: 'Täglich',
+      beschreibung: '',
+      erfassungsmodus: 'checkbox',
+      taskType: 'task',
+      projectId: null,
+    );
+    final task = await db.select(db.aufgaben).getSingle();
+    final entry = await db.select(db.taskEntries).getSingle();
+    final tomorrow = calendarAddDays(today, 1);
+    const plan = CalendarPlanning(startMinute: 840, durationMinutes: 30);
+    await expectLater(
+      commands.change(
+        expectedTask: task,
+        expectedEntry: entry,
+        day: tomorrow,
+        planning: plan,
+      ),
+      throwsStateError,
+    );
+    await commands.change(
+      expectedTask: task,
+      expectedEntry: entry,
+      day: today,
+      planning: plan,
+    );
+    await expectLater(
+      commands.change(
+        expectedTask: task,
+        expectedEntry: entry,
+        day: today,
+        planning: const CalendarPlanning(),
+      ),
+      throwsStateError,
+    );
+    expect(await db.select(db.aufgaben).getSingle(), task);
+    await tasks.ensureTaskInstancesUpToDate(date: tomorrow);
+    final entries = await db.select(db.taskEntries).get();
+    expect(entries, hasLength(2));
+    expect(
+      entries.singleWhere((e) => e.id == entry.id).plannedStartMinute,
+      840,
+    );
+    expect(
+      entries
+          .singleWhere((e) => e.scheduledDate == tomorrow)
+          .plannedStartMinute,
+      isNull,
+    );
+  });
+
   Future<String> snapshot() async => jsonEncode({
     for (final table in db.allTables)
       table.actualTableName:
@@ -313,6 +365,12 @@ void main() {
       recurrence: 'monthly_fixed_days',
       weekdays: {32},
     );
+    final start = await calendar.loadRange(
+      today,
+      today,
+      const CalendarFilter(),
+    );
+    expect(start.occurrences, isEmpty);
     final paused = await create('Pause', recurrence: 'daily');
     await db
         .into(db.taskPlanningInterruptions)

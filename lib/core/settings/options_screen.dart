@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+import 'day_budget.dart';
+import 'local_preferences.dart';
 import 'package:momentum/core/settings/card_display_repository.dart';
 import 'package:momentum/core/settings/card_display_scope.dart';
 import 'package:momentum/core/settings/checklist_density.dart';
 import 'package:momentum/core/settings/theme_preference.dart';
 
 class OptionsScreen extends StatelessWidget {
-  const OptionsScreen({super.key});
+  const OptionsScreen({this.preferences, super.key});
+  final LocalPreferences? preferences;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -14,22 +19,35 @@ class OptionsScreen extends StatelessWidget {
       children: [
         ValueListenableBuilder<bool>(
           valueListenable: ThemePreference.instance,
-          builder: (context, dark, _) => SwitchListTile(
-            title: const Text('Dunkles Design'),
-            value: dark,
-            onChanged: (next) async {
-              try {
-                await ThemePreference.instance.configure(next);
-              } catch (_) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Design konnte nicht gespeichert werden.'),
-                  ));
-                }
-              }
-            },
-          ),
+          builder:
+              (context, dark, _) => SwitchListTile(
+                title: const Text('Dunkles Design'),
+                value: dark,
+                onChanged: (next) async {
+                  try {
+                    await ThemePreference.instance.configure(next);
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Design konnte nicht gespeichert werden.',
+                          ),
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
         ),
+        if (preferences case final prefs?)
+          ListTile(
+            leading: const Icon(Icons.event_available_outlined),
+            title: const Text('Tageslimit'),
+            subtitle: const Text('Aufgaben und geplante Minuten'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => editDayBudget(context, prefs),
+          ),
         ListTile(
           leading: const Icon(Icons.view_agenda_outlined),
           title: const Text('Kartenanzeige'),
@@ -42,7 +60,40 @@ class OptionsScreen extends StatelessWidget {
                 ),
               ),
         ),
+        const Divider(),
+        const _AppVersionTile(),
       ],
+    ),
+  );
+}
+
+class _AppVersionTile extends StatefulWidget {
+  const _AppVersionTile();
+
+  @override
+  State<_AppVersionTile> createState() => _AppVersionTileState();
+}
+
+class _AppVersionTileState extends State<_AppVersionTile> {
+  late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
+
+  String _label(AsyncSnapshot<PackageInfo> snapshot) {
+    if (snapshot.connectionState != ConnectionState.done) return '…';
+    final version = snapshot.data?.version.trim() ?? '';
+    final buildNumber = snapshot.data?.buildNumber.trim() ?? '';
+    if (version.isEmpty) {
+      return buildNumber.isEmpty ? 'Nicht verfügbar' : 'Build $buildNumber';
+    }
+    return buildNumber.isEmpty ? version : '$version ($buildNumber)';
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.info_outline),
+    title: const Text('App-Version'),
+    subtitle: FutureBuilder<PackageInfo>(
+      future: _packageInfo,
+      builder: (context, snapshot) => Text(_label(snapshot)),
     ),
   );
 }

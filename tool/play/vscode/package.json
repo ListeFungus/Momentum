@@ -1,0 +1,25 @@
+{
+  "name": "momentum-internal-play",
+  "displayName": "Momentum – Interner Test",
+  "description": "Momentum lokal prüfen, ein App Bundle bauen und im internen Test von Google Play bereitstellen.",
+  "publisher": "momentum-local",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "vscode": "^1.85.0" },
+  "main": "./extension.cjs",
+  "activationEvents": ["workspaceContains:tool/play/target.json"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "contributes": {
+    "commands": [
+      { "command": "momentum.internalPlay", "title": "Momentum: Interner Play-Test" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "momentum.internalPlay", "when": "momentum.playAvailable" }
+      ]
+    }
+  }
+}

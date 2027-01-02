@@ -8,10 +8,12 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var calendar: DeviceCalendarChannel? = null
     private var permissionResult: ((Boolean) -> Unit)? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        calendar = DeviceCalendarChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "momentum/reminders")
             .setMethodCallHandler { call, result ->
                 val scope = call.argument<String>("scope")
@@ -54,6 +56,12 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        calendar?.close()
+        calendar = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     private fun allowNotifications(done: (Boolean) -> Unit) {
         if (Build.VERSION.SDK_INT < 33 ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -71,6 +79,7 @@ class MainActivity : FlutterActivity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == DeviceCalendarChannel.REQUEST) calendar?.onPermission()
         if (requestCode == 81) {
             val callback = permissionResult
             permissionResult = null

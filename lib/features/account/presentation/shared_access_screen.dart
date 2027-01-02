@@ -1,12 +1,17 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:momentum/core/firebase/spark_store.dart';
-import 'package:drift/native.dart';
+import 'package:momentum/features/account/presentation/shared_project_target.dart';
 import 'package:flutter/material.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/core/firebase/account_sync.dart';
 import 'package:momentum/core/settings/personal_reminders.dart';
+import 'package:momentum/features/auszeiten/data/time_off.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import 'package:momentum/features/account/presentation/content_transfer_dialog.dart';
+import 'package:momentum/features/account/presentation/people_screen.dart';
+import 'package:momentum/features/account/presentation/sharing_directory.dart';
+import 'package:momentum/features/account/presentation/sharing_rights.dart';
 import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/features/aufgaben/data/task_lifecycle_service.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
@@ -14,9 +19,12 @@ import 'package:momentum/features/aufgaben/data/task_for_date.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_calculation.dart';
 import 'package:momentum/features/aufgaben/presentation/aufgabe_hinzufuegen_screen.dart';
 import 'package:momentum/features/aufgaben/presentation/task_creation_mode.dart';
-import 'package:momentum/features/aufgaben/presentation/widgets/task_entry_dialogs.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/past_answer_dialog.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/task_modes/value_task_input.dart';
 import 'package:momentum/features/projekte/data/project_repository.dart';
+import 'package:momentum/features/projekte/data/project_goals.dart';
+import 'package:momentum/features/projekte/presentation/project_goals_panel.dart';
+import 'package:momentum/features/projekte/presentation/project_activity_screen.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:momentum/core/settings/checklist_density.dart';
@@ -29,364 +37,221 @@ import 'package:momentum/features/projekte/presentation/widgets/project_card.dar
 
 part 'shared_day.dart';
 part 'shared_task_row.dart';
+part 'sharing_overview.dart';
 
-class SharedAccessScreen extends StatelessWidget {
-  const SharedAccessScreen({super.key});
+typedef _SharedTarget = ({SharedRow entry, Map<String, Object?> fields});
+typedef _SharedAnswer =
+    ({_SharedTarget target, DateTime day, DateTime performedOn});
 
-  @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Gemeinsame Inhalte'),
-        bottom: const TabBar(
-          tabs: [
-            Tab(text: 'Einladungen'),
-            Tab(text: 'Freigaben'),
-            Tab(text: 'Übernahmen'),
-          ],
-        ),
-      ),
-      body: const TabBarView(
-        children: [
-          _SharingList(invites: true),
-          _SharingList(invites: false),
-          ContentTransferList(),
-        ],
-      ),
-    ),
-  );
+String _answerAccess(SharedRow entry) =>
+    entry['record']['status'] == 'pending' ? 'recording' : 'correction';
+
+bool _canAnswerShared(SharedRow entry, {bool feed = false}) {
+  if (entry['record'] is! Map) return false;
+  final access = _answerAccess(entry);
+  final path = entry['${access}Path'];
+  // Day projections express the permission through the grant path alone.
+  // A readTask result additionally carries an explicit per-entry decision.
+  final allowed = entry[access == 'recording' ? 'canRecord' : 'canCorrect'];
+  return entry['canRecord'] != false &&
+      (allowed == true || (feed && allowed == null)) &&
+      path is String &&
+      path.isNotEmpty &&
+      entry['${access}Version'] is int;
 }
 
-class _SharingList extends StatefulWidget {
-  const _SharingList({required this.invites});
-
-  final bool invites;
-
-  @override
-  State<_SharingList> createState() => _SharingListState();
+Map<String, Object?> _sharedAnswerFields(SharedRow entry) {
+  final row = _map(entry['record']);
+  final access = _answerAccess(entry);
+  return {
+    'taskId': row['task_id'],
+    'entryId': row['id'],
+    'grantId': entry['${access}Path'],
+    'grantVersion': entry['${access}Version'],
+    'baseRevision': row['revision'],
+    if (entry['virtual'] == true) ...{
+      'virtual': true,
+      'scheduledDay': row['scheduled_date'],
+    },
+  };
 }
 
-class _SharingListState extends State<_SharingList> {
-  SharingScope? _scope;
-  List<Map<String, dynamic>> _records = [];
-  bool _busy = false;
-  String? _next;
-  String? _error;
+/// Feed and detail rows share the authorized record and access paths. A
+/// different date needs its own record, permission, and revision from Spark.
+Future<_SharedAnswer?> _sharedAnswerDay(
+  BuildContext context, {
+  required AccountSync sync,
+  required String owner,
+  required String? grantId,
+  required SharedRow task,
+  required SharedRow initial,
+  required bool boolean,
+  required bool? answer,
+  required TaskValueInput? measured,
+  DateTime? alternativePerformedOn,
+}) async {
+  final date = DateTime.parse(initial['record']['scheduled_date']);
+  final today = DateUtils.dateOnly(DateTime.now());
+  final accessRevision = sync.sharingRevision;
+  final dayRevision = sync.dayRevision;
+  final taskId = task['id'];
+  final success =
+      boolean ? answer == (task['success_value'] == 1) : answer == true;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final scope = SharingScope.maybeOf(context);
-    if (scope == _scope) return;
-    _scope = scope;
-    if (scope != null) _run(_load);
+  bool writable(SharedRow entry, DateTime day) {
+    final row = _map(entry['record']);
+    final feed = identical(entry, initial) && entry['entry'] == row['id'];
+    return row['task_id'] == taskId &&
+        row['scheduled_date'] == dayKey(day) &&
+        row['revision'] is int &&
+        row['id'] is String &&
+        entry['waiting'] != true &&
+        entry['pendingSync'] != true &&
+        _canAnswerShared(entry, feed: feed);
   }
 
-  Future<void> _run(Future<void> Function() task) async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await task();
-    } on SparkException catch (error) {
-      _error = _sharingError(error);
-    } catch (_) {
-      _error = 'Der Abgleich ist gerade nicht erreichbar.';
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _load({bool next = false}) async {
-    final result = await _scope!.call(
-      widget.invites ? 'listInvitations' : 'listGrants',
-      {if (next) 'after': _next},
+  Future<bool> pending(SharedRow entry) async {
+    final journal = await sync.database.accountJournal();
+    return (await journal.pendingSharedEntries()).any(
+      (change) =>
+          change['owner'] == owner &&
+          change['entryId'] == entry['record']['id'],
     );
-    final rows = (result['results'] as List).map(_map).toList();
-    _records = next ? [..._records, ...rows] : rows;
-    _next = result['after'] as String?;
   }
 
-  Future<void> _apply(String action, Map<String, dynamic> record) =>
-      _run(() async {
-        if (widget.invites) {
-          await _scope!.call(action, {
-            'invitationId': record['invitationId'],
-            'offerVersion': record['version'],
-          });
-        } else {
-          await _scope!.call(action, {
-            'grantId': record['grantId'],
-            'grantVersion': record['version'],
-          });
-        }
-        await _load();
+  AnswerDay<_SharedTarget> describe(SharedRow entry) {
+    final row = _map(entry['record']);
+    final value = entry['value'];
+    final existing =
+        value == null ? null : sync.database.taskEntryValues.map(_map(value));
+    final previous =
+        existing != null
+            ? formatAnswerMeasurement(
+              existing.numberValue ?? existing.durationSeconds?.toDouble(),
+              existing.timeMinutes,
+              existing.dayOffset,
+              existing.unitLabel,
+            )
+            : formatAnswerStatus(
+              status: row['status'],
+              yesNo: boolean,
+              answer: switch (row['checkbox_value'] ?? entry['answer']) {
+                1 || true => true,
+                0 || false => false,
+                _ => null,
+              },
+              origin: row['resolution_origin'],
+            );
+    return AnswerDay(
+      (entry: entry, fields: _sharedAnswerFields(entry)),
+      currentAnswer: previous,
+      askPerformedOn:
+          success ||
+          measured != null &&
+              existing == null &&
+              alternativePerformedOn == null,
+      performedOn:
+          alternativePerformedOn ??
+          (measured != null && existing != null
+              ? DateTime.tryParse(row['performed_on'] ?? '') ??
+                  DateTime.parse(row['scheduled_date'])
+              : null),
+    );
+  }
+
+  if (!writable(initial, date)) return null;
+  final first = describe(initial);
+  if (!date.isBefore(today)) {
+    return (
+      target: first.target,
+      day: date,
+      performedOn: first.performedOn ?? today,
+    );
+  }
+  final choice = await confirmPastAnswer<_SharedTarget>(
+    context,
+    initialDay: date,
+    today: today,
+    taskName: task['name'],
+    answerLabel:
+        measured != null
+            ? formatAnswerMeasurement(
+              measured.numberValue ?? measured.durationSeconds?.toDouble(),
+              measured.timeMinutes,
+              measured.dayOffset,
+              task['value_unit_label'] ?? '',
+            )
+            : answer == null
+            ? 'Wieder öffnen'
+            : !boolean
+            ? 'Erledigt'
+            : answer
+            ? 'Ja'
+            : 'Nein',
+    initial: first,
+    loadDay: (day) async {
+      if (alternativePerformedOn != null ||
+          sync.sharingRevision != accessRevision) {
+        return null;
+      }
+      final result = await sync.readSharedContent('readTask', {
+        'owner': owner,
+        'grantId': grantId,
+        'taskId': taskId,
+        'day': dayKey(day),
       });
-
-  Future<void> _end(Map<String, dynamic> record) async {
-    final leaving = record['incoming'] == true;
-    final result = await showDialog<bool>(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(leaving ? 'Freigabe verlassen?' : 'Zugriff entziehen?'),
-            content: const Text(
-              'Diese Freigabe endet. Bestehende Inhalte und Beiträge bleiben erhalten. '
-              'Andere gültige Freigaben bleiben wirksam.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Abbrechen'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(leaving ? 'Verlassen' : 'Zugriff entziehen'),
-              ),
-            ],
-          ),
-    );
-    if (result == true && mounted) {
-      await _apply(leaving ? 'leave' : 'revoke', record);
-    }
-  }
-
-  Future<void> _rights(Map<String, dynamic> record) async {
-    final rights = Map<String, dynamic>.from(_map(record['rights']));
-    final labels = {
-      'record': 'Erfassen',
-      'correct': 'Korrigieren',
-      'edit': 'Bearbeiten',
-      if (record['kind'] == 'project') ...{
-        'create': 'Neue Inhalte erstellen',
-        'removeOwn': 'Eigene Inhalte entfernen',
-      },
-    };
-    final ok = await showDialog<bool>(
-      context: context,
-      builder:
-          (context) => StatefulBuilder(
-            builder:
-                (context, update) => AlertDialog(
-                  title: const Text('Rechte anpassen'),
-                  scrollable: true,
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final e in labels.entries)
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(e.value),
-                          value: rights[e.key] == true,
-                          onChanged:
-                              e.key == 'correct' && rights['record'] != true
-                                  ? null
-                                  : (v) => update(() {
-                                    rights[e.key] = v;
-                                    if (e.key == 'record' && !v) {
-                                      rights['correct'] = false;
-                                    }
-                                  }),
-                        ),
-                    ],
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Abbrechen'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Speichern'),
-                    ),
-                  ],
-                ),
-          ),
-    );
-    if (ok == true && mounted) {
-      await _run(() async {
-        await _scope!.call('access', {
-          'grantId': record['grantId'],
-          'grantVersion': record['version'],
-          'history': record['history'],
-          'rights': rights,
-        });
-        await _load();
-      });
-    }
-  }
-
-  Future<void> _history(Map<String, dynamic> record) async {
-    final enabled = record['history'] != true;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(
-              enabled
-                  ? 'Bisherigen Verlauf freigeben?'
-                  : 'Historie einschränken?',
-            ),
-            content: Text(
-              enabled
-                  ? 'Die eingeladene Person erhält Zugriff auf den vorhandenen Verlauf dieses Inhalts.'
-                  : 'Für diese Person gilt wieder der Zeitraum seit Freigabe.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Abbrechen'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Bestätigen'),
-              ),
-            ],
-          ),
-    );
-    if (confirmed != true || !mounted) return;
-    await _run(() async {
-      await _scope!.call('access', {
-        'grantId': record['grantId'],
-        'grantVersion': record['version'],
-        'rights': record['rights'],
-        'history': enabled,
-      });
-      await _load();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: () => _run(_load),
-    child: ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: MomentumSpacing.formInsets(context),
-      children: [
-        if (_busy) const LinearProgressIndicator(),
-        if (_error case final error?)
-          Semantics(liveRegion: true, child: Text(error)),
-        if (_records.isEmpty && !_busy && _error == null)
-          Text(
-            widget.invites ? 'Keine Inhaltseinladungen.' : 'Keine Freigaben.',
-          ),
-        for (final record in _records) _tile(record),
-        if (_next != null)
-          TextButton(
-            onPressed: _busy ? null : () => _run(() => _load(next: true)),
-            child: const Text('Mehr laden'),
-          ),
-      ],
-    ),
+      final other = _map(result['task']);
+      for (final field in [
+        'id',
+        'task_type',
+        'erfassungsmodus',
+        'success_value',
+        'value_type',
+        'value_unit_key',
+        'value_unit_label',
+      ]) {
+        if (other[field] != task[field]) return null;
+      }
+      // Older pending rows can accompany the requested day. Never fall back
+      // to one of them when the selected occurrence is absent or not shared.
+      final rows =
+          (result['entries'] as List)
+              .map(_map)
+              .where((e) => e['record']['scheduled_date'] == dayKey(day))
+              .toList();
+      if (rows.length != 1 ||
+          !writable(rows.single, day) ||
+          await pending(rows.single) ||
+          !context.mounted ||
+          sync.sharingRevision != accessRevision) {
+        return null;
+      }
+      return describe(rows.single);
+    },
   );
-
-  Widget _tile(Map<String, dynamic> record) {
-    final rights = _map(record['rights']);
-    final kind = record['kind'];
-    final title = record['title'] as String? ?? 'Inhalt';
-    final incoming = record['incoming'] == true;
-    final status = switch (record['status']) {
-      'pending' => 'Ausstehend',
-      'accepted' => 'Angenommen',
-      'declined' => 'Abgelehnt',
-      'withdrawn' => 'Zurückgezogen',
-      'expired' => 'Abgelaufen',
-      _ => 'Beendet',
-    };
-    final access = [
-      if (rights['record'] == true) 'Erfassen',
-      if (rights['correct'] == true) 'Korrigieren',
-      if (rights['edit'] == true) 'Bearbeiten',
-      if (rights['create'] == true) 'Neue Inhalte',
-      if (rights['removeOwn'] == true) 'Eigene Inhalte entfernen',
-    ];
-    final canOpen = !widget.invites && incoming && status == 'Angenommen';
-    final options = <Widget>[
-      if (widget.invites && record['status'] == 'pending')
-        if (incoming) ...[
-          _button('Annehmen', () => _apply('accept', record)),
-          _button('Ablehnen', () => _apply('decline', record)),
-        ] else
-          _button('Zurückziehen', () => _apply('withdraw', record)),
-      if (!widget.invites && record['status'] == 'accepted') ...[
-        if (canOpen)
-          _button(
-            'Öffnen',
-            () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder:
-                    (_) =>
-                        kind == 'bundle'
-                            ? _SharedBundleScreen(
-                              scope: _scope!,
-                              grant: record,
-                              bundleId: record['objectId'] as String,
-                            )
-                            : _SharedContentScreen(
-                              scope: _scope!,
-                              grant: record,
-                              taskId:
-                                  kind == 'task'
-                                      ? record['objectId'] as String
-                                      : null,
-                            ),
-              ),
-            ),
+  if (choice == null || !context.mounted) return null;
+  final entry = choice.target.entry;
+  if (await pending(entry) ||
+      !writable(entry, choice.day) ||
+      !mapEquals(choice.target.fields, _sharedAnswerFields(entry)) ||
+      sync.sharingRevision != accessRevision ||
+      sync.dayRevision != dayRevision) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Der Eintrag hat sich geändert. Bitte nach dem Abgleich erneut öffnen.',
           ),
-        if (!incoming) _button('Rechte anpassen', () => _rights(record)),
-        if (!incoming)
-          _button(
-            record['history'] == true
-                ? 'Historie einschränken'
-                : 'Historie freigeben',
-            () => _history(record),
-          ),
-        _button(
-          incoming ? 'Verlassen' : 'Zugriff entziehen',
-          () => _end(record),
         ),
-      ],
-    ];
-    return Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            title: Text(title),
-            subtitle: Text(
-              [
-                kind == 'project'
-                    ? 'Projekt'
-                    : kind == 'bundle'
-                    ? 'Bündel'
-                    : 'Aufgabe oder Habit',
-                if (incoming) 'Von ${record['senderName']}' else 'Ausgehend',
-                status,
-                access.isEmpty ? 'Nur ansehen' : access.join(', '),
-                record['history'] == true
-                    ? 'Mit bisherigem Verlauf'
-                    : 'Seit Freigabe',
-                if ((record['sourceTitles'] as List?) case final sources?
-                    when sources.isNotEmpty)
-                  'Quellen: ${sources.join(', ')}',
-              ].join(' · '),
-            ),
-          ),
-          if (options.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Wrap(spacing: 8, children: options),
-            ),
-        ],
-      ),
-    );
+      );
+    }
+    return null;
   }
-
-  Widget _button(String text, VoidCallback action) =>
-      TextButton(onPressed: _busy ? null : action, child: Text(text));
+  return (
+    target: choice.target,
+    day: choice.day,
+    performedOn: choice.performedOn ?? choice.day,
+  );
 }
 
 class _SharedContentScreen extends StatefulWidget {
@@ -407,13 +272,25 @@ class _SharedContentScreen extends StatefulWidget {
 }
 
 class _SharedContentScreenState extends State<_SharedContentScreen> {
+  TimeOffIndex _breaks = const TimeOffIndex([]);
+  bool _onBreak(Map<String, dynamic> entry) =>
+      entry['isExcused'] == true ||
+      (!_breaks.isEmpty &&
+          _breaks.excludes(
+            'shared:${widget.grant['owner']}:${widget.taskId}',
+            DateTime.parse(_map(entry['record'])['scheduled_date'] as String),
+          ));
+
   List<Map<String, dynamic>> _rows = [];
   Map<String, dynamic>? _task;
+  ProjectGoalResult? _goals;
+  Map<String, dynamic> _goalReadings = {};
   String? _title;
   String? _error;
   String? _after;
   bool _busy = false;
   bool _canCreate = false;
+  bool _category = false;
   int? _grantVersion;
   Map<String, dynamic> _actions = {};
   int? _accessRevision;
@@ -421,7 +298,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
   final _submitted = <String, String>{};
 
   String get _cacheKey =>
-      'share:${widget.grant['grantId']}:${widget.taskId ?? 'project'}:${dayKey(_date)}';
+      'share:${widget.grant['grantId']}:${widget.taskId ?? widget.grant['objectId'] ?? 'project'}:${dayKey(_date)}';
 
   late final _date = widget.date ?? DateTime.now();
 
@@ -439,6 +316,8 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     _accessRevision = revision;
     setState(() {
       _rows = [];
+      _goals = null;
+      _goalReadings = {};
       _actions = {};
       _canCreate = false;
     });
@@ -467,6 +346,8 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
       _error = _sharingError(error);
       if (error.code == 'permission-denied' || error.code == 'not-found') {
         _rows = [];
+        _goals = null;
+        _goalReadings = {};
         _actions = {};
         _canCreate = false;
         final journal = await widget.scope.sync.database.accountJournal();
@@ -492,6 +373,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     final action = taskId == null ? 'readProject' : 'readTask';
     final fields = <String, Object?>{
       'grantId': widget.grant['grantId'],
+      if (taskId == null) 'projectId': widget.grant['objectId'],
       if (taskId != null) 'owner': widget.grant['owner'],
       if (taskId != null) 'taskId': taskId,
       if (taskId != null) 'day': dayKey(_date),
@@ -518,6 +400,32 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     }
     if (!mounted || revision != _accessRevision) return;
     _task = taskId == null ? null : _map(result['task']);
+    if (taskId == null) {
+      _category = result['isCategory'] == true;
+      _goals = null;
+      _goalReadings = {};
+      if (result['goalHistoryTooLarge'] == true) {
+        _error =
+            'Der Messverlauf ist für die Freigabe zu groß. Die aktuellen Zielwerte bleiben sichtbar.';
+      }
+      try {
+        if (result['goals'] case final String text) {
+          _goals = ProjectGoalResult.fromJson(jsonDecode(text));
+        }
+        if (result['goalReadings'] case final String text) {
+          final history = jsonDecode(text) as Map<String, dynamic>;
+          for (final rows in history.values) {
+            for (final r in rows as List) {
+              parseGoalDay(r['day'] as String);
+              if (r['value'] is! String) throw const FormatException();
+            }
+          }
+          _goalReadings = history;
+        }
+      } catch (_) {
+        _error = 'Ein Teil der Projektziele konnte nicht geladen werden.';
+      }
+    }
     _actions = {
       for (final key in [
         'editPath',
@@ -528,25 +436,33 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
         key: result[key],
     };
     _title = (_task?['name'] ?? result['name']) as String?;
-    _canCreate = result['canCreate'] == true;
-    _grantVersion = (result['grantVersion'] as num?)?.toInt();
+    _canCreate =
+        (result['canCreate'] ?? widget.grant['rights']?['create']) == true;
+    _grantVersion =
+        ((result['grantVersion'] ?? widget.grant['version']) as num?)?.toInt();
     _after = result['after'] as String?;
     final page = (result[taskId == null ? 'tasks' : 'entries'] as List).map(
       _map,
     );
     _rows = next ? [..._rows, ...page] : page.toList();
     if (taskId != null) {
+      _breaks = await TimeOffIndex.load(widget.scope.sync.database);
+      if (!mounted || revision != _accessRevision) return;
       await PersonalReminders.cancel(
         widget.scope.sync.uid,
         _rows
+            .where(
+              (entry) =>
+                  _onBreak(entry) ||
+                  _map(entry['record'])['status'] != 'pending',
+            )
             .map((entry) => _map(entry['record']))
-            .where((entry) => entry['status'] != 'pending')
             .map((entry) => entry['id'] as String),
       );
     }
   }
 
-  Future<void> _record(
+  Future<bool> _record(
     Map<String, dynamic> entry, {
     bool? completed,
     bool? answer,
@@ -554,8 +470,28 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     TaskValueInput? measured,
     DateTime? performedOn,
   }) async {
+    if (_busy || _task == null || !_rows.contains(entry)) return false;
+    final choice = await _sharedAnswerDay(
+      context,
+      sync: widget.scope.sync,
+      owner: widget.grant['owner'],
+      grantId: widget.grant['grantId'],
+      task: _task!,
+      initial: entry,
+      boolean: boolean,
+      answer:
+          boolean
+              ? answer
+              : completed == true
+              ? true
+              : null,
+      measured: measured,
+      alternativePerformedOn: performedOn,
+    );
+    if (!mounted || choice == null || !_rows.contains(entry)) return false;
+    final redirected = dayKey(choice.day) != entry['record']['scheduled_date'];
+    entry = choice.target.entry;
     final row = _map(entry['record']);
-    final date = DateTime.parse(row['scheduled_date'] as String);
     final mode =
         measured != null
             ? 'recordValue'
@@ -564,13 +500,9 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
             : 'recordCheckbox';
     final answered =
         measured != null || (boolean ? answer != null : completed == true);
-    final performed =
-        performedOn ??
-        (answered ? await selectPerformedOnForPastEntry(context, date) : date);
-    if (performed == null || !mounted) return;
     final token =
         '${row['id']}:${row['revision']}:$mode:$completed:$answer:${measured?.numberValue}:'
-        '${measured?.timeMinutes}:${measured?.dayOffset}:${dayKey(performed)}';
+        '${measured?.timeMinutes}:${measured?.dayOffset}:${dayKey(choice.performedOn)}';
     final captureTime =
         measured == null ? null : widget.scope.sync.calibratedCaptureTime();
     final pendingValue =
@@ -581,17 +513,14 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
               measured,
               _task?['value_unit_label'] as String? ?? '',
             );
+    var queued = false;
     await _run(() async {
-      final path = row['status'] == 'pending' ? 'recording' : 'correction';
       final operation = _submitted.putIfAbsent(token, () => const Uuid().v4());
       await widget.scope.sync.queueSharingRequest(operation, {
         'action': mode,
         'owner': widget.grant['owner'],
-        'taskId': widget.taskId,
-        'entryId': row['id'],
-        'grantId': entry['${path}Path'],
-        'grantVersion': entry['${path}Version'],
-        'baseRevision': row['revision'],
+        ...choice.target.fields,
+        'performedOn': dayKey(choice.performedOn),
         'operation': operation,
         if (mode == 'recordCheckbox') 'completed': completed,
         if (boolean) 'answer': answer,
@@ -603,12 +532,8 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
             'dayOffset': measured.dayOffset,
           },
         if (captureTime != null) 'captureAt': captureTime,
-        'performedOn': dayKey(performed),
-        if (entry['virtual'] == true) ...{
-          'virtual': true,
-          'scheduledDay': dayKey(date),
-        },
       });
+      queued = true;
       _submitted.remove(token);
       final success =
           boolean
@@ -639,6 +564,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
       if (await widget.scope.sync.syncNow()) {
         await _load();
       } else if (await journal.requestWasRejected(operation)) {
+        queued = false;
         await journal.discardProjection(_cacheKey);
         _rows = [];
         _error =
@@ -647,6 +573,8 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
         _error = 'Auf diesem Gerät gespeichert · Abgleich ausstehend';
       }
     });
+    if (queued && redirected) measured?.savedOnAnotherDay();
+    return queued;
   }
 
   Future<void> _modify(String action) => _modifyShared(
@@ -659,63 +587,32 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
   );
 
   Future<void> _newProjectContent() async {
-    final projectId = widget.grant['objectId'] as String;
-    final grantVersion = _grantVersion;
-    if (grantVersion == null || _title == null) return;
-    final scratch = AppDatabase.forTesting(
-      NativeDatabase.memory(),
-      account: true,
-    );
+    final version = _grantVersion;
+    if (!_canCreate || version == null || _title == null) return;
+    final sync = widget.scope.sync;
     var queued = false;
-    try {
-      final journal = await scratch.accountJournal();
-      await scratch.customStatement(
-        'INSERT INTO projects (id, name) VALUES (?, ?)',
-        [projectId, _title],
-      );
-      await journal.acknowledge(
-        (await journal.nextOperation()).first.operationId,
-      );
-      if (!mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder:
-              (_) => AufgabeHinzufuegenScreen(
-                aufgabenRepository: AufgabenRepository(scratch),
-                projectRepository: ProjectRepository(scratch),
-                initialProjectId: projectId,
-                lockProject: true,
-                creationMode: TaskCreationMode.advanced,
-                onSaved: () async {
-                  final changes = await journal.nextOperation();
-                  final operation = changes.first.operationId;
-                  await widget.scope.sync.queueSharingRequest(operation, {
-                    'action': 'createProjectContent',
-                    'grantId': widget.grant['grantId'],
-                    'grantVersion': grantVersion,
-                    'operation': operation,
-                    'changes': [
-                      for (final change in changes)
-                        {
-                          'table': change.table,
-                          'key': change.key,
-                          'before': null,
-                          'after': transferAccountRow(
-                            change.table,
-                            change.after,
-                            upload: true,
-                          ),
-                        },
-                    ],
-                  });
-                  queued = true;
-                },
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => AufgabeHinzufuegenScreen(
+              aufgabenRepository: AufgabenRepository(sync.database),
+              projectRepository: ProjectRepository(sync.database),
+              sharedProject: SharedProjectTarget(
+                widget.scope,
+                widget.grant['objectId'],
+                widget.grant['grantId'],
+                widget.grant['owner'],
+                _title!,
+                version,
               ),
-        ),
-      );
-    } finally {
-      await scratch.close();
-    }
+              lockProject: true,
+              creationMode: TaskCreationMode.advanced,
+              onSaved: () async {
+                queued = true;
+              },
+            ),
+      ),
+    );
     if (!queued || !mounted) return;
     await _run(() async {
       if (await widget.scope.sync.syncNow()) {
@@ -753,11 +650,61 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
                   ),
               ],
             ),
+          if (widget.taskId == null &&
+              widget.grant['objectId'] != null &&
+              widget.grant['owner'] != null)
+            OutlinedButton.icon(
+              icon: const Icon(Icons.bar_chart_outlined),
+              label: const Text('Erledigungen und Beiträge'),
+              onPressed:
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder:
+                          (_) => ProjectActivityScreen(
+                            repo: ProjectRepository(widget.scope.sync.database),
+                            scope: widget.scope,
+                            owner: widget.grant['owner'],
+                            title: _title ?? 'Geteiltes Projekt',
+                            projectId: widget.grant['objectId'],
+                          ),
+                    ),
+                  ),
+            ),
+          if (_goals case final goals?) ...[
+            const SizedBox(height: 12),
+            GoalProgressView(
+              result: goals,
+              actions: (i) {
+                final rows = _goalReadings['$i'] as List?;
+                if (rows == null || rows.isEmpty) return null;
+                return ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text('Verlauf (${rows.length})'),
+                  children: [
+                    for (final reading in rows.reversed)
+                      ListTile(
+                        title: Text(reading['value']),
+                        subtitle: Text(
+                          displayGoalDay(parseGoalDay(reading['day'])),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            const Divider(height: 36),
+            Text(
+              'Projektinhalte',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+          ],
           if (widget.taskId == null && _canCreate) ...[
             OutlinedButton.icon(
               onPressed: _busy ? null : _newProjectContent,
               icon: const Icon(Icons.add),
-              label: const Text('Neuen Inhalt erstellen'),
+              label: const Text('Aufgabe oder Habit erstellen'),
             ),
             OutlinedButton(
               onPressed:
@@ -774,10 +721,10 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
                               projectName: _title ?? 'Projekt',
                             ),
                       ),
-              child: const Text('Vorhandenen Inhalt hinzufügen'),
+              child: const Text('Eigene Inhalte kopieren oder verschieben'),
             ),
           ],
-          if (_rows.isEmpty && !_busy && _error == null)
+          if (!_category && _rows.isEmpty && !_busy && _error == null)
             Text(
               widget.taskId == null
                   ? 'Hier sind noch keine Aufgaben freigegeben.'
@@ -787,6 +734,11 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
             SharedDayBuilder(
               date: _date,
               builder: (context, day) {
+                final children = day.projects.where(
+                  (p) =>
+                      p['owner'] == widget.grant['owner'] &&
+                      p['categoryId'] == widget.grant['objectId'],
+                );
                 final entries = day.items.where(
                   (item) =>
                       item['owner'] == widget.grant['owner'] &&
@@ -799,6 +751,22 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
                 return Column(
                   children: [
                     if (day.notice != null) day.notice!,
+                    for (final child in children)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: day.projectCard(
+                          context,
+                          child,
+                          ProjectRepository(widget.scope.sync.database),
+                        ),
+                      ),
+                    if (_category &&
+                        children.isEmpty &&
+                        entries.isEmpty &&
+                        _rows.isEmpty &&
+                        !_busy &&
+                        _error == null)
+                      const Text('Noch keine Inhalte in dieser Kategorie.'),
                     for (final item in entries) day.task(item),
                     for (final row in _rows)
                       if (!activeIds.contains(row['id']))
@@ -848,10 +816,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
     final boolean =
         mode == 'three_state' ||
         (mode == 'checkbox' && _task?['task_type'] == 'habit');
-    final enabled =
-        status == 'pending'
-            ? entry['canRecord'] == true
-            : entry['canCorrect'] == true;
+    final enabled = _canAnswerShared(entry);
     final day = DateTime.parse(row['scheduled_date'] as String);
     final date = MaterialLocalizations.of(context).formatMediumDate(day);
     final note = row['note'] as String? ?? '';
@@ -869,6 +834,11 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
         subtitle: Text(
           [
             description,
+            if (entry['ownerOnly'] case final String reason) reason,
+            if (entry['isExcused'] == true)
+              'Gemeinsam ausgesetzt · ohne Wertung'
+            else if (_onBreak(entry))
+              'Nur für mich ausgesetzt · ohne Wertung',
             if (note.isNotEmpty) note,
             if (entry['both'] == true)
               'Beide bestätigt'
@@ -895,6 +865,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
       ),
     ];
     if (status == 'pending' &&
+        !_onBreak(entry) &&
         entry['virtual'] != true &&
         PersonalReminders.available) {
       children.add(
@@ -957,7 +928,11 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
               ),
             ),
             scheduledDate: day,
-            onSave: (input) => _record(entry, measured: input),
+            onSave: (input) async {
+              if (!await _record(entry, measured: input)) {
+                throw StateError('Der Wert wurde nicht gespeichert.');
+              }
+            },
           ),
         );
       } else if (!waiting && value != null) {
@@ -995,7 +970,7 @@ class _SharedContentScreenState extends State<_SharedContentScreen> {
                             () => _record(
                               entry,
                               measured: _measurementInput(candidate),
-                              performedOn: performedOn,
+                              performedOn: performedOn ?? day,
                             ),
                       ),
             ),

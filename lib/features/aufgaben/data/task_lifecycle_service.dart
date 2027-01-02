@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
+import 'parallel_goals.dart';
 import 'task_display_group_store.dart';
 import 'package:momentum/core/database/app_database.dart';
 import 'package:momentum/features/aufgaben/data/task_lifecycle_tables.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
 import 'package:uuid/uuid.dart';
 
 class TaskLifecycleException implements Exception {
@@ -174,6 +176,8 @@ class TaskLifecycleService {
     await _database.transaction(() async {
       final task = await _task(preview.entityId);
       if (task.trashedAt != null) return;
+      final work = TaskWorkService(_database, now:_now);
+      await work.pauseForTrash(task.id);
       final currentBundleIds = await _bundleIdsReferencingTask(task.id);
       final currentNames = await _bundleNamesReferencingTask(task.id);
       if (task.lifecycleRevision != preview.lifecycleRevision ||
@@ -199,6 +203,7 @@ class TaskLifecycleService {
         TaskPlanningInterruptionReason.trash,
         fromDay: nextDayKey(_now()),
       );
+      await work.refreshLinks();
     });
   }
 
@@ -227,6 +232,7 @@ class TaskLifecycleService {
           updatedAt: Value(now),
         ),
       );
+      await TaskWorkService(_database, now:_now).refreshLinks();
     });
   }
 
@@ -336,6 +342,18 @@ class TaskLifecycleService {
         );
       }
       if (requireExpired && _now().toUtc().isBefore(task.purgeAt!)) return;
+      await TaskWorkService(_database, now:_now).purge(taskId);
+      // These records have no direct FK. Resolve the occurrence IDs before
+      // the task deletion cascades to its entries.
+      final entries =
+          _database.selectOnly(_database.taskEntries)
+            ..addColumns([_database.taskEntries.id])
+            ..where(_database.taskEntries.taskId.equals(taskId));
+      await (_database.delete(_database.featureRecords)..where(
+        (r) =>
+            (r.kind.equals(GoalSet.kind) & r.entityId.equals(taskId)) |
+            (r.kind.equals('nextOccurrence') & r.entityId.isInQuery(entries)),
+      )).go();
       await _database
           .into(_database.entityDeletionMarkers)
           .insert(

@@ -6,6 +6,7 @@ import 'package:momentum/features/projekte/data/project_repository.dart';
 import 'package:momentum/features/projekte/data/project_lifecycle_service.dart';
 import 'package:momentum/features/projekte/presentation/project_edit_screen.dart';
 import 'package:momentum/features/projekte/presentation/project_detail_screen.dart';
+import 'project_activity_screen.dart';
 import 'package:momentum/features/projekte/presentation/widgets/project_card.dart';
 
 class ProjectsScreen extends StatelessWidget {
@@ -32,19 +33,25 @@ class ProjectsScreen extends StatelessWidget {
             ],
           ),
           Expanded(
-            child: TabBarView(
-              children: [
-                _ProjectList(
-                  repository: repository,
-                  aufgabenRepository: aufgabenRepository,
-                ),
-                _ProjectList(
-                  repository: repository,
-                  aufgabenRepository: aufgabenRepository,
-                  archived: true,
-                ),
-                _ProjectTrash(repository: repository),
-              ],
+            child: StreamBuilder<Map<String, bool>>(
+              stream: repository.goals.watchEndedProjects(),
+              builder:
+                  (_, closed) => TabBarView(
+                    children: [
+                      _ProjectList(
+                        repository: repository,
+                        aufgabenRepository: aufgabenRepository,
+                        closed: closed.data ?? const {},
+                      ),
+                      _ProjectList(
+                        repository: repository,
+                        aufgabenRepository: aufgabenRepository,
+                        closed: closed.data ?? const {},
+                        archived: true,
+                      ),
+                      _ProjectTrash(repository: repository),
+                    ],
+                  ),
             ),
           ),
         ],
@@ -55,6 +62,7 @@ class ProjectsScreen extends StatelessWidget {
 
 class _ProjectList extends StatelessWidget {
   const _ProjectList({
+    required this.closed,
     required this.repository,
     required this.aufgabenRepository,
     this.archived = false,
@@ -63,6 +71,7 @@ class _ProjectList extends StatelessWidget {
   final ProjectRepository repository;
   final AufgabenRepository aufgabenRepository;
   final bool archived;
+  final Map<String, bool> closed;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +83,9 @@ class _ProjectList extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Center(
-            child: Text('Die Projekte konnten nicht geladen werden.'),
+            child: Text(
+              'Kategorien und Projekte konnten nicht geladen werden.',
+            ),
           );
         }
 
@@ -94,11 +105,31 @@ class _ProjectList extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (day.notice != null) day.notice!,
+                if (!archived && (projects.isNotEmpty || received.isNotEmpty))
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed:
+                          () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder:
+                                  (_) => ProjectActivityScreen(
+                                    repo: repository,
+                                    title: 'Alle Projekte',
+                                    scope: day.scope,
+                                  ),
+                            ),
+                          ),
+                      icon: const Icon(Icons.bar_chart_outlined),
+                      label: const Text('Gesamtstatistik'),
+                    ),
+                  ),
                 if (projects.length > 1)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                     child: Text(
-                      'Zum Sortieren eine Projektkarte gedrückt halten und verschieben.',
+                      'Zum Sortieren eine Karte gedrückt halten und verschieben.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -111,8 +142,8 @@ class _ProjectList extends StatelessWidget {
                         padding: const EdgeInsets.all(24),
                         child: Text(
                           archived
-                              ? 'Noch keine archivierten Projekte.'
-                              : 'Noch keine Projekte. Mit „Projekt“ kannst du eines anlegen.',
+                              ? 'Noch keine archivierten Kategorien oder Projekte.'
+                              : 'Lege mit „Erstellen“ deine erste Kategorie oder dein erstes Projekt an.',
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -145,7 +176,9 @@ class _ProjectList extends StatelessWidget {
                         if (index >= projects.length) {
                           final grant = received[index - projects.length];
                           return Padding(
-                            key: ValueKey('shared:${grant['grantId']}'),
+                            key: ValueKey(
+                              'shared:${grant['grantId']}:${grant['objectId']}',
+                            ),
                             padding: const EdgeInsets.only(bottom: 14),
                             child: day.projectCard(context, grant, repository),
                           );
@@ -159,6 +192,13 @@ class _ProjectList extends StatelessWidget {
                             index: index,
                             child: ProjectCard(
                               project: project,
+                              categoryName:
+                                  projects
+                                      .where((p) => p.id == project.categoryId)
+                                      .firstOrNull
+                                      ?.name,
+                              closed: closed.containsKey(project.id),
+                              aborted: closed[project.id] == true,
                               avatar: day.avatar(
                                 day.recipients('project:${project.id}'),
                               ),
@@ -203,6 +243,8 @@ class _ProjectList extends StatelessWidget {
                               archiveLabel:
                                   archived
                                       ? 'Aus Archiv holen'
+                                      : project.isCategory
+                                      ? 'Kategorie archivieren'
                                       : 'Projekt archivieren',
                             ),
                           ),
@@ -262,7 +304,11 @@ class _ProjectTrash extends StatelessWidget {
                         context: context,
                         builder:
                             (dialogContext) => AlertDialog(
-                              title: const Text('Projekt wiederherstellen'),
+                              title: Text(
+                                project.isCategory
+                                    ? 'Kategorie wiederherstellen'
+                                    : 'Projekt wiederherstellen',
+                              ),
                               content: Text(
                                 '${preview.restorableTaskIds.length} '
                                 'Aufgaben/Habits und '
@@ -277,13 +323,21 @@ class _ProjectTrash extends StatelessWidget {
                                       () => Navigator.of(
                                         dialogContext,
                                       ).pop(false),
-                                  child: const Text('Nur Projekt'),
+                                  child: Text(
+                                    project.isCategory
+                                        ? 'Nur Kategorie'
+                                        : 'Nur Projekt',
+                                  ),
                                 ),
                                 FilledButton(
                                   onPressed:
                                       () =>
                                           Navigator.of(dialogContext).pop(true),
-                                  child: const Text('Projekt und Inhalte'),
+                                  child: Text(
+                                    project.isCategory
+                                        ? 'Kategorie und Inhalte'
+                                        : 'Projekt und Inhalte',
+                                  ),
                                 ),
                               ],
                             ),
@@ -302,7 +356,7 @@ class _ProjectTrash extends StatelessWidget {
                           (dialogContext) => AlertDialog(
                             title: const Text('Endgültig löschen?'),
                             content: const Text(
-                              'Der Projektname, die Beschreibung und die Farbe '
+                              'Der Name, die Beschreibung und die Farbe '
                               'werden dauerhaft entfernt.',
                             ),
                             actions: [
@@ -360,7 +414,11 @@ Future<void> _confirmDeleteProject({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Was soll mit den zugeordneten Inhalten passieren?'),
+            Text(
+              project.isCategory
+                  ? 'Projekte bleiben mit ihren Inhalten erhalten. Was soll mit den direkt zugeordneten Inhalten passieren?'
+                  : 'Was soll mit den zugeordneten Inhalten passieren?',
+            ),
             const SizedBox(height: 8),
             Text(
               '${preview.tasks.length} Aufgaben/Habits und '
@@ -374,18 +432,22 @@ Future<void> _confirmDeleteProject({
                     context,
                   ).pop(_ProjectDeleteChoice.projectOnly),
               icon: const Icon(Icons.folder_delete_outlined),
-              label: const Align(
+              label: Align(
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Nur Projekt löschen'),
+                      Text(
+                        project.isCategory
+                            ? 'Nur Kategorie löschen'
+                            : 'Nur Projekt löschen',
+                      ),
                       SizedBox(height: 2),
                       Text(
                         'Aufgaben, Habits und Bündel bleiben erhalten und sind '
-                        'danach ohne Projekt.',
+                        'danach ohne Zuordnung.',
                         style: TextStyle(fontWeight: FontWeight.normal),
                       ),
                     ],
@@ -403,14 +465,18 @@ Future<void> _confirmDeleteProject({
               style: OutlinedButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
               ),
-              label: const Align(
+              label: Align(
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Projekt und Inhalte löschen'),
+                      Text(
+                        project.isCategory
+                            ? 'Kategorie und direkte Inhalte löschen'
+                            : 'Projekt und Inhalte löschen',
+                      ),
                       SizedBox(height: 2),
                       Text(
                         'Alle aktuell zugeordneten Aufgaben, Habits und Bündel '

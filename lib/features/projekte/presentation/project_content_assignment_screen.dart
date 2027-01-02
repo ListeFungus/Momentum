@@ -60,8 +60,7 @@ class _ProjectContentAssignmentScreenState
                 padding: const EdgeInsets.all(20),
                 children: [
                   const Text(
-                    'Änderungen gelten ab heute. Inhalte aus anderen Projekten '
-                    'werden transparent hierher verschoben.',
+                    'Änderungen gelten ab heute. Du verschiebst die ausgewählten Inhalte hierher. Für alle ohne Schloss gelten die Freigaben des neuen Ziels.',
                   ),
                   const SizedBox(height: 20),
                   Text(
@@ -72,12 +71,19 @@ class _ProjectContentAssignmentScreenState
                     CheckboxListTile(
                       value: _taskIds.contains(task.id),
                       title: Text(task.name),
+                      secondary:
+                          task.isPrivate
+                              ? const Icon(
+                                Icons.lock_outline,
+                                semanticLabel: 'Privat',
+                              )
+                              : null,
                       subtitle:
                           task.projectId == null ||
                                   task.projectId == widget.projectId
                               ? null
                               : const Text(
-                                'Aktuell einem anderen Projekt zugeordnet',
+                                'Bereits einer Kategorie oder einem Projekt zugeordnet',
                               ),
                       onChanged:
                           _saving
@@ -98,12 +104,19 @@ class _ProjectContentAssignmentScreenState
                     CheckboxListTile(
                       value: _bundleIds.contains(item.bundle.id),
                       title: Text(item.name),
+                      secondary:
+                          item.bundle.isPrivate
+                              ? const Icon(
+                                Icons.lock_outline,
+                                semanticLabel: 'Privat',
+                              )
+                              : null,
                       subtitle:
                           item.bundle.projectId == null ||
                                   item.bundle.projectId == widget.projectId
                               ? null
                               : const Text(
-                                'Aktuell einem anderen Projekt zugeordnet',
+                                'Bereits einer Kategorie oder einem Projekt zugeordnet',
                               ),
                       onChanged:
                           _saving

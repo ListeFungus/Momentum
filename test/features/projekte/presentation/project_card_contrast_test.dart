@@ -12,6 +12,8 @@ void main() {
     for (final hex in projectColorOptions) {
       final project = Project(
         id: hex,
+        isCategory: false,
+        isPrivate: false,
         name: 'Kontrasttest',
         description: 'Beschreibung',
         colorHex: hex,

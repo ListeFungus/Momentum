@@ -5,6 +5,7 @@ import 'package:momentum/core/firebase/account_import.dart';
 import 'package:momentum/core/firebase/account_sync.dart';
 import 'package:momentum/core/firebase/momentum_firebase.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
+import 'package:momentum/core/privacy/privacy_link.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({
@@ -397,7 +398,9 @@ class _AccountScreenState extends State<AccountScreen> {
                           onPressed:
                               _busy ? null : () => _deleteAccount(widget.sync!),
                           child: const Text('Konto löschen'),
-                        ),
+                        )
+                      else
+                        const PrivacyLink(deletion: true),
                     ]);
               },
             ),
@@ -413,6 +416,7 @@ class _AccountScreenState extends State<AccountScreen> {
           padding: const EdgeInsets.only(top: 16),
           child: Semantics(liveRegion: true, child: Text(message)),
         ),
+      const PrivacyLink(),
     ],
   );
 

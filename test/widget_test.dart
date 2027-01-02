@@ -68,6 +68,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
+    expect(find.text('Datenschutzerklärung'), findsOneWidget);
     await tester.tap(find.text('Import & Export'));
     await tester.pumpAndSettle();
     expect(find.text('Sicherung exportieren'), findsOneWidget);
@@ -79,6 +80,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Optionen'));
     await tester.pumpAndSettle();
+    expect(find.text('App-Version'), findsOneWidget);
     await tester.tap(find.text('Kartenanzeige'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nur eine Karte gleichzeitig aufklappen'));
@@ -151,9 +153,11 @@ void main() {
     await tester.tap(find.text('Projekte'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Noch keine Projekte.'), findsOneWidget);
-
-    await tester.tap(find.text('Projekt'));
+    expect(find.textContaining('erste Kategorie'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Erstellen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kategorie erstellen'), findsOneWidget);
+    await tester.tap(find.text('Projekt erstellen'));
     await tester.pumpAndSettle();
 
     expect(find.text('Projekt hinzufügen'), findsOneWidget);

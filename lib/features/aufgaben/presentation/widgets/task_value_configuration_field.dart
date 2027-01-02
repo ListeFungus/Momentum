@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
+import 'unit_picker.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
 import 'package:momentum/features/aufgaben/data/task_value_unit.dart';
@@ -14,6 +16,7 @@ class TaskValueConfigurationField extends StatelessWidget {
     required this.onValueCommitmentChanged,
     required this.onUnitKeyChanged,
     required this.onUnitLabelChanged,
+    this.repository,
     super.key,
   });
 
@@ -26,6 +29,7 @@ class TaskValueConfigurationField extends StatelessWidget {
   final ValueChanged<String> onValueCommitmentChanged;
   final ValueChanged<String> onUnitKeyChanged;
   final ValueChanged<String> onUnitLabelChanged;
+  final AufgabenRepository? repository;
 
   bool get _usesCustomUnit =>
       valueType == TaskValueType.number && unitKey == TaskValueUnitKey.custom;
@@ -134,22 +138,11 @@ class TaskValueConfigurationField extends StatelessWidget {
             ),
             if (_usesCustomUnit) ...[
               const SizedBox(height: 12),
-              TextFormField(
-                initialValue: unitLabel,
+              _CustomUnitField(
+                value: unitLabel,
                 enabled: enabled,
-                decoration: const InputDecoration(
-                  labelText: 'Eigene Beschriftung',
-                  hintText: 'z. B. Schritte, Seiten, Wiederholungen',
-                  border: OutlineInputBorder(),
-                ),
+                repository: repository,
                 onChanged: onUnitLabelChanged,
-                validator: (value) {
-                  if (_usesCustomUnit &&
-                      (value == null || value.trim().isEmpty)) {
-                    return 'Bitte gib eine Beschriftung ein.';
-                  }
-                  return null;
-                },
               ),
             ],
           ],
@@ -188,6 +181,68 @@ class TaskValueConfigurationField extends StatelessWidget {
       _UnitOption(TaskValueUnitKey.custom, 'Eigene Beschriftung'),
     ];
   }
+}
+
+class _CustomUnitField extends StatefulWidget {
+  const _CustomUnitField({
+    required this.value,
+    required this.enabled,
+    required this.repository,
+    required this.onChanged,
+  });
+  final String value;
+  final bool enabled;
+  final AufgabenRepository? repository;
+  final ValueChanged<String> onChanged;
+  @override
+  State<_CustomUnitField> createState() => _CustomUnitFieldState();
+}
+
+class _CustomUnitFieldState extends State<_CustomUnitField> {
+  late final controller = TextEditingController(text: widget.value);
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      TextFormField(
+        controller: controller,
+        enabled: widget.enabled,
+        decoration: const InputDecoration(
+          labelText: 'Eigene Beschriftung',
+          hintText: 'z. B. Schritte, Seiten, Wiederholungen',
+          border: OutlineInputBorder(),
+        ),
+        onChanged: widget.onChanged,
+        validator:
+            (value) =>
+                value == null || value.trim().isEmpty
+                    ? 'Bitte gib eine Beschriftung ein.'
+                    : null,
+      ),
+      if (widget.enabled && widget.repository != null)
+        TextButton.icon(
+          icon: const Icon(Icons.straighten_outlined),
+          label: const Text('Eigene Einheiten'),
+          onPressed: () async {
+            final picked = await showModalBottomSheet<String>(
+              context: context,
+              showDragHandle: true,
+              builder: (_) => UnitPicker(widget.repository!),
+            );
+            if (picked != null && mounted) {
+              controller.text = picked;
+              widget.onChanged(picked);
+            }
+          },
+        ),
+    ],
+  );
 }
 
 class _UnitOption {

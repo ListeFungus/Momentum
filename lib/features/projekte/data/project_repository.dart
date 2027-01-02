@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:momentum/core/database/app_database.dart';
+import 'package:momentum/core/date/calendar_days.dart';
+import 'package:momentum/features/auszeiten/data/time_off.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
 import 'package:momentum/features/aufgaben/data/task_entry_status.dart';
 import 'package:momentum/features/aufgaben/data/task_project_assignment_service.dart';
@@ -7,6 +9,10 @@ import 'package:momentum/features/aufgaben/data/task_definition_resolver.dart';
 import 'package:momentum/features/aufgaben/data/aufgaben_repository.dart';
 import 'package:momentum/features/aufgaben/data/task_value_bundle_calculation.dart';
 import 'package:momentum/features/projekte/data/project_lifecycle_service.dart';
+import 'project_goal_repository.dart';
+import 'project_goals.dart';
+import 'project_contributions.dart';
+import 'project_visibility.dart';
 import 'package:uuid/uuid.dart';
 
 class ProjectRepository {
@@ -24,6 +30,22 @@ class ProjectRepository {
   final ProjectLifecycleService _lifecycle;
   final DateTime Function() _now;
   final Uuid _uuid = const Uuid();
+  late final goals = ProjectGoalRepository(_database, now: _now);
+  late final contributions = ProjectContributions(_database);
+  AppDatabase get database => _database;
+  late final visibility = ProjectVisibility(_database);
+
+  Stream<List<Project>> watchChildren(String categoryId) =>
+      (_database.select(_database.projects)
+            ..where(
+              (p) =>
+                  p.categoryId.equals(categoryId) &
+                  p.deletedAt.isNull() &
+                  p.trashedAt.isNull() &
+                  p.archivedAt.isNull(),
+            )
+            ..orderBy([(p) => OrderingTerm.asc(p.sortOrder)]))
+          .watch();
 
   Stream<List<Project>> watchProjects() {
     final query =
@@ -93,9 +115,12 @@ class ProjectRepository {
 
     return _database
         .customSelect(
-          'SELECT 1',
+          'SELECT 1 AS project_details',
           readsFrom: {
+            _database.featureRecords,
             _database.projects,
+            _database.taskValueBundles,
+            _database.taskValueBundleVersions,
             _database.aufgaben,
             _database.taskEntries,
             _database.taskDefinitionVersions,
@@ -104,7 +129,7 @@ class ProjectRepository {
         )
         .watch()
         .asyncMap((_) async {
-          await _assignmentService.applyDueChanges(DateTime.now());
+          await _assignmentService.applyDueChanges(_now());
           final project = await projectQuery.getSingleOrNull();
 
           if (project == null) {
@@ -112,6 +137,7 @@ class ProjectRepository {
           }
 
           final rows = await taskQuery.get();
+          final timeOff = await TimeOffIndex.load(_database);
           final taskMap = <String, _TaskSummaryBuilder>{};
 
           for (final row in rows) {
@@ -121,6 +147,7 @@ class ProjectRepository {
             // statistics are restricted to their historical project.
             taskMap.putIfAbsent(task.id, () => _TaskSummaryBuilder(task));
             if (entry != null) {
+              if (_omitted(timeOff, task.id, entry.scheduledDate)) continue;
               final snapshotTask = await _definitionResolver.taskForEntry(
                 task,
                 entry,
@@ -204,8 +231,9 @@ class ProjectRepository {
   }) {
     return _database
         .customSelect(
-          'SELECT 1',
+          'SELECT 1 AS project_analytics',
           readsFrom: {
+            _database.featureRecords,
             _database.projects,
             _database.aufgaben,
             _database.taskEntries,
@@ -226,12 +254,13 @@ class ProjectRepository {
     String projectId, {
     required int? days,
   }) async {
-    await _assignmentService.applyDueChanges(DateTime.now());
-    final today = _dateOnly(DateTime.now());
+    await _assignmentService.applyDueChanges(_now());
+    final today = _dateOnly(_now());
+    final timeOff = await TimeOffIndex.load(_database);
     final from =
         days == null
             ? DateTime.fromMillisecondsSinceEpoch(0)
-            : today.subtract(Duration(days: days - 1));
+            : calendarAddDays(today, 1 - days);
     final entries =
         await (_database.select(_database.taskEntries).join([
           innerJoin(
@@ -248,6 +277,7 @@ class ProjectRepository {
     for (final row in entries) {
       final task = row.readTable(_database.aufgaben);
       final entry = row.readTable(_database.taskEntries);
+      if (_omitted(timeOff, task.id, entry.scheduledDate)) continue;
       final snapshot = await _definitionResolver.taskForEntry(task, entry);
       final resolved = await _assignmentService.projectIdForDate(
         taskId: task.id,
@@ -313,6 +343,24 @@ class ProjectRepository {
           continue;
         }
         for (final point in summary.points) {
+          if (_omitted(
+                timeOff,
+                version.firstTaskId,
+                calendarAddDays(
+                  point.scheduledDate,
+                  version.firstTaskDayOffset,
+                ),
+              ) ||
+              _omitted(
+                timeOff,
+                version.secondTaskId,
+                calendarAddDays(
+                  point.scheduledDate,
+                  version.secondTaskDayOffset,
+                ),
+              )) {
+            continue;
+          }
           final resolved = await _assignmentService.bundleProjectIdForDate(
             bundleId: bundleId,
             date: point.scheduledDate,
@@ -343,6 +391,30 @@ class ProjectRepository {
       taskNames: taskNames.toList()..sort(),
       bundleNames: bundleNames.toList()..sort(),
       hasUnavailableBundle: hasUnavailableBundle,
+    );
+  }
+
+  bool _omitted(TimeOffIndex index, String task, DateTime day) =>
+      index.excludes(task, day) && !index.personalOnly(task, day);
+
+  Stream<List<Aufgabe>> watchGoalSources(String? projectId) {
+    final t = _database.aufgaben, p = _database.projects;
+    final query =
+        _database.select(t).join([
+            leftOuterJoin(p, t.projectId.equalsExp(p.id), useColumns: false),
+          ])
+          ..where(
+            t.trashedAt.isNull() &
+                t.isPrivate.not() &
+                (p.id.isNull() |
+                    p.isPrivate.not() |
+                    (projectId == null
+                        ? const Constant(false)
+                        : p.id.equals(projectId))),
+          )
+          ..orderBy([OrderingTerm.asc(t.name)]);
+    return query.watch().map(
+      (rows) => rows.map((r) => r.readTable(t)).toList(),
     );
   }
 
@@ -464,10 +536,24 @@ class ProjectRepository {
     required String description,
     required String colorHex,
     required Set<String> taskIds,
+    ProjectGoalPlan? goalPlan,
+    bool isCategory = false,
+    String? categoryId,
+    bool isPrivate = false,
   }) {
     final projectId = _uuid.v4();
 
     return _database.transaction(() async {
+      if (isCategory &&
+          (categoryId != null ||
+              isPrivate ||
+              (goalPlan?.goals.isNotEmpty ?? false))) {
+        throw const GoalProblem(
+          'Kategorien liegen auf der obersten Ebene. Lege Ziele in einem Projekt an.',
+        );
+      }
+      await visibility.checkParent(categoryId);
+      if (isPrivate) await visibility.checkSources(taskIds);
       final currentProjects = await _database.select(_database.projects).get();
       final nextSortOrder =
           currentProjects.isEmpty
@@ -484,6 +570,9 @@ class ProjectRepository {
           .insert(
             ProjectsCompanion.insert(
               id: projectId,
+              isCategory: Value(isCategory),
+              categoryId: Value(categoryId),
+              isPrivate: Value(isPrivate),
               name: name.trim(),
               description: Value(description.trim()),
               colorHex: Value(colorHex),
@@ -495,6 +584,9 @@ class ProjectRepository {
         projectId: projectId,
         taskIds: taskIds,
       );
+      if (goalPlan != null && goalPlan.goals.isNotEmpty) {
+        await goals.save(projectId, goalPlan, revision: 0);
+      }
     });
   }
 
@@ -504,6 +596,8 @@ class ProjectRepository {
     required String description,
     required String colorHex,
     Set<String>? taskIds,
+    Value<String?> categoryId = const Value.absent(),
+    bool? isPrivate,
   }) {
     return _database.transaction(() async {
       final project =
@@ -514,8 +608,27 @@ class ProjectRepository {
       }
       final nextName = name.trim();
       final nextDescription = description.trim();
+      final parent = categoryId.present ? categoryId.value : project.categoryId;
+      final private = isPrivate ?? project.isPrivate;
+      if (project.isCategory && (parent != null || private)) {
+        throw const GoalProblem(
+          'Eine Kategorie kann keiner Kategorie untergeordnet werden.',
+        );
+      }
+      if (parent != project.categoryId) await visibility.checkParent(parent);
+      if (private && !project.isPrivate) {
+        final all =
+            await (_database.select(_database.aufgaben)
+              ..where((t) => t.projectId.equals(projectId))).get();
+        await visibility.checkSources(
+          all.map((t) => t.id),
+          exceptProject: projectId,
+        );
+      }
       if (project.name == nextName &&
           project.description == nextDescription &&
+          project.categoryId == parent &&
+          project.isPrivate == private &&
           project.colorHex == colorHex) {
         return;
       }
@@ -523,6 +636,8 @@ class ProjectRepository {
         ..where((project) => project.id.equals(projectId))).write(
         ProjectsCompanion(
           name: Value(nextName),
+          categoryId: Value(parent),
+          isPrivate: Value(private),
           description: Value(nextDescription),
           colorHex: Value(colorHex),
           revision: Value(project.revision + 1),

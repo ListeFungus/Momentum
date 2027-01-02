@@ -17,6 +17,8 @@ class Aufgaben extends Table {
 
   TextColumn get name => text()();
 
+  BoolColumn get isPrivate => boolean().withDefault(const Constant(false))();
+
   TextColumn get beschreibung => text().withDefault(const Constant(''))();
 
   TextColumn get erfassungsmodus => text()();
@@ -31,6 +33,9 @@ class Aufgaben extends Table {
       text().withDefault(const Constant('1,2,3,4,5,6,7'))();
 
   TextColumn get recurrence => text().withDefault(const Constant('daily'))();
+
+  BoolColumn get allowEarlyCompletion =>
+      boolean().withDefault(const Constant(false))();
 
   DateTimeColumn get startDate => dateTime()();
 

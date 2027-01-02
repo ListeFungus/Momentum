@@ -1,5 +1,11 @@
+import 'widgets/next_occurrence_sheet.dart';
 import 'dart:convert';
+import '../../auszeiten/presentation/time_off_field.dart';
 import 'package:flutter/material.dart';
+import 'package:momentum/features/projekte/data/project_goals.dart'
+    show GoalProblem;
+import 'package:momentum/features/account/presentation/shared_project_target.dart';
+import 'package:momentum/features/account/presentation/sharing_scope.dart';
 import 'package:momentum/core/theme/momentum_theme.dart';
 import '../data/task_type_change_service.dart';
 import 'widgets/task_type_change_dialog.dart';
@@ -12,14 +18,19 @@ import 'package:momentum/features/aufgaben/data/task_capture_mode.dart';
 import 'package:momentum/features/aufgaben/data/task_configuration.dart';
 import 'package:momentum/features/aufgaben/data/task_configuration_validator.dart';
 import 'package:momentum/features/aufgaben/data/task_goal.dart';
+import '../data/parallel_goals.dart';
+import 'widgets/parallel_goal_field.dart';
 import 'package:momentum/features/aufgaben/data/task_goal_evaluation_summary.dart';
 import 'package:momentum/features/aufgaben/data/task_pending_definition_changes_table.dart';
 import 'package:momentum/features/aufgaben/data/task_project_assignment_changes_table.dart';
 import 'package:momentum/features/aufgaben/data/task_types.dart';
+import 'package:momentum/features/aufgaben/data/task_work.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/task_work_widgets.dart';
 import 'package:momentum/features/aufgaben/data/task_value_commitment.dart';
 import 'package:momentum/features/aufgaben/data/task_value_type.dart';
 import 'package:momentum/features/aufgaben/data/task_value_unit.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/due_date_field.dart';
+import 'package:momentum/features/aufgaben/presentation/widgets/early_completion_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/habit_rhythm_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/missed_policy_field.dart';
 import 'package:momentum/features/aufgaben/presentation/widgets/project_dropdown_field.dart';
@@ -33,12 +44,14 @@ import 'package:momentum/features/projekte/data/project_repository.dart';
 class TaskEditScreen extends StatefulWidget {
   const TaskEditScreen({
     required this.task,
+    this.entryId,
     required this.repository,
     required this.projectRepository,
     super.key,
   });
 
   final Aufgabe task;
+  final String? entryId;
   final AufgabenRepository repository;
   final ProjectRepository projectRepository;
 
@@ -69,6 +82,7 @@ class _TaskEditLoaderState extends State<TaskEditScreen> {
       }
       return _TaskEditForm(
         task: snapshot.data!,
+        entryId: widget.entryId,
         repository: widget.repository,
         projectRepository: widget.projectRepository,
       );
@@ -79,10 +93,12 @@ class _TaskEditLoaderState extends State<TaskEditScreen> {
 class _TaskEditForm extends StatefulWidget {
   const _TaskEditForm({
     required this.task,
+    required this.entryId,
     required this.repository,
     required this.projectRepository,
   });
   final Aufgabe task;
+  final String? entryId;
   final AufgabenRepository repository;
   final ProjectRepository projectRepository;
   @override
@@ -103,13 +119,21 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
   late final TextEditingController _questionController;
 
   late String _selectedProjectId;
+  final _timeOffChoices = <String, bool>{};
   late String _selectedTaskType;
+  late String _mode;
+  late bool _success;
   late String _selectedRecurrence;
+  late bool _allowEarlyCompletion;
   late Set<int> _selectedDays;
+  Set<int> _weeklyDraft = {};
   late DateTime _startDate;
   DateTime? _dueDate;
   late CalendarPlanning _calendarPlanning;
   bool _calendarEdited = false;
+  TaskWorkDraft? _workDraft;
+  GoalSet? _goals;
+  bool _goalsChanged = false;
   late String _selectedMissedPolicy;
   late String _selectedMissedConsequence;
   late int _missedBufferDays;
@@ -128,17 +152,12 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
 
   bool get _isHabit => _selectedTaskType == TaskTypes.habit;
 
-  bool get _usesThreeStateCapture =>
-      widget.task.erfassungsmodus == TaskCaptureMode.threeState;
+  bool get _usesThreeStateCapture => _mode == TaskCaptureMode.threeState;
 
-  bool get _usesValueCapture =>
-      widget.task.erfassungsmodus == TaskCaptureMode.value;
+  bool get _usesValueCapture => _mode == TaskCaptureMode.value;
 
   bool get _selectedGoalUsesWindow =>
-      _selectedGoalType == TaskGoalType.rollingSuccessCount ||
-      _selectedGoalType == TaskGoalType.valueSumMin ||
-      _selectedGoalType == TaskGoalType.valueAverageMin ||
-      _selectedGoalType == TaskGoalType.valueAverageMax;
+      TaskGoalType.usesWindowDays(_selectedGoalType, _selectedGoalPeriod);
 
   bool get _usesSelectedDays =>
       _selectedRecurrence == HabitRecurrence.weeklyFixedDays ||
@@ -146,7 +165,7 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
 
   TaskConfiguration get _currentConfiguration => TaskConfiguration(
     taskType: _selectedTaskType,
-    captureMode: widget.task.erfassungsmodus,
+    captureMode: _mode,
     recurrence: _selectedRecurrence,
     startDate: _startDate,
     dueDate: _dueDate,
@@ -182,7 +201,10 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
     _questionController = TextEditingController(text: widget.task.questionText);
     _selectedProjectId = widget.task.projectId ?? '';
     _selectedTaskType = widget.task.taskType;
+    _mode = widget.task.erfassungsmodus;
+    _success = widget.task.successValue;
     _selectedRecurrence = widget.task.recurrence;
+    _allowEarlyCompletion = widget.task.allowEarlyCompletion;
     _selectedDays =
         widget.task.activeWeekdays
             .split(',')
@@ -220,7 +242,10 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
     _selectedValueUnitLabel = widget.task.valueUnitLabel;
     _sanitizeSelections();
     _initialTypeChangeForm = _typeChangeFormSignature;
-    widget.repository.startDateBlockedReason(widget.task.id).then((reason) {
+    GoalSet.load(widget.repository.database, widget.task.id).then((value) {
+      if (mounted) setState(() => _goals = value);
+    });
+    widget.repository.editStartBlockedReason(widget.task.id).then((reason) {
       if (mounted) setState(() => _startDateBlockedReason = reason);
     });
     widget.repository.watchPendingDefinitionChanges(widget.task.id).first.then((
@@ -256,6 +281,17 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
     }
 
     final validation = _configurationValidation;
+    for (final goal in (_goals?.additional ?? const <GoalRule>[]).where(
+      (g) => g.active,
+    )) {
+      final problem = goal.problem(_currentConfiguration);
+      if (problem != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Weiteres Ziel · $problem')));
+        return;
+      }
+    }
     if (!validation.canSave) {
       ScaffoldMessenger.of(
         context,
@@ -286,76 +322,95 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
       if (!mounted || (_hasProjectChanged && projectPlan == null)) {
         return;
       }
-      if (goalChangeTiming == _GoalChangeTiming.nextBlock) {
-        await widget.repository.scheduleTaskGoalChangeForNextBlock(
-          taskId: widget.task.id,
-          goalType: validation.configuration.goalType,
-          goalValue: validation.configuration.goalValue,
-          goalWindowDays: validation.configuration.goalWindowDays,
-          goalPeriod: validation.configuration.goalPeriod,
-          goalPeriodAlignment: validation.configuration.goalPeriodAlignment,
-        );
-      } else {
-        await widget.repository.updateTask(
-          taskId: widget.task.id,
-          name: _nameController.text,
-          description: _descriptionController.text,
-          projectId: widget.task.projectId,
-          taskType: _selectedTaskType,
-          startDate: _startDate,
-          dueDate: validation.configuration.dueDate,
-          calendarPlanning: _calendarEdited ? _calendarPlanning : null,
-          questionText: _questionController.text,
-          successValue: true,
-          activeWeekdays: _usesSelectedDays ? _selectedDays : _dailyWeekdays,
-          recurrence: _selectedRecurrence,
-          missedPolicy: _selectedMissedPolicy,
-          missedConsequence: _selectedMissedConsequence,
-          missedBufferDays: _missedBufferDays,
-          postBufferBehavior: _selectedPostBufferBehavior,
-          maxCarryoverCount: _maxCarryoverCount,
-          goalType: _selectedGoalType,
-          goalValue: _goalValue,
-          goalWindowDays: _selectedGoalUsesWindow ? _goalWindowDays : null,
-          goalPeriod: _selectedGoalPeriod,
-          goalPeriodAlignment: _selectedGoalPeriodAlignment,
-          valueType:
-              _usesValueCapture ? _selectedValueType : TaskValueType.none,
-          valueCommitment:
-              _usesValueCapture
-                  ? _selectedValueCommitment
-                  : TaskValueCommitment.none,
-          valueUnitKey:
-              _usesValueCapture ? _selectedValueUnitKey : TaskValueUnitKey.none,
-          valueUnitLabel: _usesValueCapture ? _selectedValueUnitLabel : '',
-        );
-      }
-
-      if (projectPlan != null) {
-        final targetProjectId =
-            _selectedProjectId.isEmpty ? null : _selectedProjectId;
-        if (projectPlan.scope == _ProjectChangeScope.allHistory) {
-          await widget.repository.moveTaskProjectHistory(
+      await widget.repository.database.transaction(() async {
+        if (goalChangeTiming == _GoalChangeTiming.nextBlock) {
+          await widget.repository.scheduleTaskGoalChangeForNextBlock(
             taskId: widget.task.id,
-            projectId: targetProjectId,
+            goalType: validation.configuration.goalType,
+            goalValue: validation.configuration.goalValue,
+            goalWindowDays: validation.configuration.goalWindowDays,
+            goalPeriod: validation.configuration.goalPeriod,
+            goalPeriodAlignment: validation.configuration.goalPeriodAlignment,
           );
         } else {
-          await widget.repository.assignTaskProjectFromDate(
+          await widget.repository.updateTask(
+            goals: _goalsChanged ? _goals : null,
+            timeOffChoices: _timeOffChoices,
+            workDraft: _isHabit ? null : _workDraft,
             taskId: widget.task.id,
-            projectId: targetProjectId,
-            effectiveDate: projectPlan.effectiveDate!,
+            name: _nameController.text,
+            description: _descriptionController.text,
+            projectId: widget.task.projectId,
+            taskType: _selectedTaskType,
+            startDate: _startDate,
+            dueDate: validation.configuration.dueDate,
+            calendarPlanning: _calendarEdited ? _calendarPlanning : null,
+            questionText: _questionController.text,
+            successValue: _success,
+            captureMode: _mode,
+            activeWeekdays: _usesSelectedDays ? _selectedDays : _dailyWeekdays,
+            recurrence: _selectedRecurrence,
+            allowEarlyCompletion:
+                _currentConfiguration.supportsEarlyCompletion &&
+                _allowEarlyCompletion,
+            missedPolicy: _selectedMissedPolicy,
+            missedConsequence: _selectedMissedConsequence,
+            missedBufferDays: _missedBufferDays,
+            postBufferBehavior: _selectedPostBufferBehavior,
+            maxCarryoverCount: _maxCarryoverCount,
+            goalType: _selectedGoalType,
+            goalValue: _goalValue,
+            goalWindowDays: validation.configuration.goalWindowDays,
+            goalPeriod: validation.configuration.goalPeriod,
+            goalPeriodAlignment: validation.configuration.goalPeriodAlignment,
+            valueType:
+                _usesValueCapture ? _selectedValueType : TaskValueType.none,
+            valueCommitment:
+                _usesValueCapture
+                    ? _selectedValueCommitment
+                    : TaskValueCommitment.none,
+            valueUnitKey:
+                _usesValueCapture
+                    ? _selectedValueUnitKey
+                    : TaskValueUnitKey.none,
+            valueUnitLabel: _usesValueCapture ? _selectedValueUnitLabel : '',
           );
         }
-      }
+
+        if (projectPlan != null) {
+          final targetProjectId =
+              _selectedProjectId.isEmpty ? null : _selectedProjectId;
+          if (projectPlan.scope == _ProjectChangeScope.allHistory) {
+            await widget.repository.moveTaskProjectHistory(
+              taskId: widget.task.id,
+              projectId: targetProjectId,
+            );
+          } else {
+            await widget.repository.assignTaskProjectFromDate(
+              taskId: widget.task.id,
+              projectId: targetProjectId,
+              effectiveDate: projectPlan.effectiveDate!,
+            );
+          }
+        }
+      });
 
       if (mounted) {
         Navigator.of(context).pop();
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Die Aufgabe konnte nicht aktualisiert werden.'),
+          SnackBar(
+            content: Text(
+              error is StateError
+                  ? error.message
+                  : error is GoalProblem
+                  ? error.message
+                  : error is StateError
+                  ? error.message
+                  : 'Die Aufgabe konnte nicht aktualisiert werden.',
+            ),
           ),
         );
       }
@@ -370,11 +425,14 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
 
   late final String _initialTypeChangeForm;
   String get _typeChangeFormSignature => jsonEncode([
+    _goalsChanged,
     _nameController.text,
     _descriptionController.text,
     _questionController.text,
     _selectedProjectId,
     _selectedTaskType,
+    _mode,
+    _success,
     _startDate.toIso8601String(),
     _dueDate?.toIso8601String(),
     _selectedRecurrence,
@@ -508,19 +566,24 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
   }
 
   Future<bool> _confirmScheduledChanges() async {
-    if (!_hasScheduleChanged) {
+    if (!_hasScheduleChanged &&
+        widget.task.erfassungsmodus == _mode &&
+        widget.task.successValue == _success &&
+        widget.task.valueType == _currentConfiguration.valueType &&
+        widget.task.valueUnitKey == _currentConfiguration.valueUnitKey &&
+        widget.task.valueCommitment == _currentConfiguration.valueCommitment &&
+        _workDraft == null) {
       return true;
     }
-    final effectiveDate = _nextLocalDay(DateTime.now());
     return await showDialog<bool>(
           context: context,
           builder:
               (context) => AlertDialog(
-                title: const Text('Planungsänderung vormerken?'),
+                title: const Text('Änderung ab jetzt übernehmen?'),
                 content: Text(
-                  'Gilt ab morgen, ${_formatDate(effectiveDate)}. Heutige und '
-                  'ältere Einträge behalten ihre bisherigen Regeln. So bleiben '
-                  'laufende Fristen und historische Auswertungen nachvollziehbar.',
+                  _selectedRecurrence == HabitRecurrence.none
+                      ? 'Offene Aufgaben werden angepasst. Häkchen und Notizen bleiben erhalten. Erledigte Einträge bleiben unverändert.'
+                      : 'Unbegonnene Termine ändern sich sofort. Angefangene behalten ihre bisherige Fassung bis zur nächsten Wiederholung. Frühere Antworten bleiben erhalten.',
                 ),
                 actions: [
                   TextButton(
@@ -529,7 +592,7 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                   ),
                   FilledButton(
                     onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text('Ab morgen speichern'),
+                    child: const Text('Ab jetzt speichern'),
                   ),
                 ],
               ),
@@ -545,10 +608,10 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: const Text('Projektzuordnung ändern'),
-            content: const Text(
-              '„Ab Datum“ erhält die frühere Zuordnung. „Gesamte Historie“ '
-              'verschiebt bewusst auch ältere Auswertungen zum neuen Projekt.',
+            title: const Text('Zuordnung ändern'),
+            scrollable: true,
+            content: Text(
+              '„Ab Datum“ erhält die frühere Zuordnung. „Gesamte Historie“ verschiebt auch ältere Auswertungen.\n\n${widget.task.isPrivate ? 'Dieser Inhalt bleibt privat.' : 'Ab dem Wechsel gelten die Freigaben der neuen Kategorie oder des Projekts.'}',
             ),
             actions: [
               TextButton(
@@ -652,6 +715,7 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
   }
 
   bool _shouldOfferGoalChangeTiming(TaskConfiguration configuration) {
+    if (_goalsChanged) return false;
     if (!_hasGoalChanged(configuration) ||
         !_hasOnlyGoalChanged(configuration)) {
       return false;
@@ -673,7 +737,13 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
     final projectId = _selectedProjectId.isEmpty ? null : _selectedProjectId;
     final activeDays = _usesSelectedDays ? _selectedDays : _dailyWeekdays;
 
-    return !_calendarEdited &&
+    return !_goalsChanged &&
+        _timeOffChoices.isEmpty &&
+        _workDraft == null &&
+        widget.task.erfassungsmodus == _mode &&
+        widget.task.successValue == _success &&
+        !_calendarEdited &&
+        widget.task.allowEarlyCompletion == _allowEarlyCompletion &&
         widget.task.name == _nameController.text.trim() &&
         widget.task.beschreibung == _descriptionController.text.trim() &&
         widget.task.projectId == projectId &&
@@ -817,27 +887,49 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                     ),
                     const SizedBox(height: 20),
                     DropdownButtonFormField<String>(
-                      value: widget.task.erfassungsmodus,
+                      value: _mode,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Erfassungsmodus',
                         helperText:
-                            'Der Erfassungsmodus kann bei bestehenden Einträgen nicht geändert werden.',
+                            'Bisherige Antworten behalten ihre bisherige Erfassungsart.',
+                        helperMaxLines: 2,
                         border: OutlineInputBorder(),
                       ),
                       items: [
-                        DropdownMenuItem(
-                          value: widget.task.erfassungsmodus,
-                          child: Text(
-                            _captureModeLabels[widget.task.erfassungsmodus] ??
-                                widget.task.erfassungsmodus,
+                        for (final mode in _captureModeLabels.entries)
+                          DropdownMenuItem(
+                            value: mode.key,
+                            child: Text(mode.value),
                           ),
-                        ),
                       ],
-                      onChanged: null,
+                      onChanged:
+                          _isSaving
+                              ? null
+                              : (mode) {
+                                if (mode == null) return;
+                                setState(() {
+                                  _mode = mode;
+                                  _sanitizeSelections();
+                                });
+                              },
                     ),
                     if (_usesThreeStateCapture) ...[
                       const SizedBox(height: 20),
                       const _ThreeStateInfoBox(),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          _success
+                              ? 'Ja zählt als Erfolg'
+                              : 'Nein zählt als Erfolg',
+                        ),
+                        value: _success,
+                        onChanged:
+                            _isSaving
+                                ? null
+                                : (v) => setState(() => _success = v),
+                      ),
                     ],
                     if (_usesValueCapture) ...[
                       const SizedBox(height: 20),
@@ -846,17 +938,29 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                         valueCommitment: _selectedValueCommitment,
                         unitKey: _selectedValueUnitKey,
                         unitLabel: _selectedValueUnitLabel,
-                        enabled: false,
-                        onValueTypeChanged: (_) {},
-                        onValueCommitmentChanged: (_) {},
-                        onUnitKeyChanged: (_) {},
-                        onUnitLabelChanged: (_) {},
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Messart, Verbindlichkeit und Einheit bleiben für '
-                        'bestehende Auswertungen fest. Für eine andere '
-                        'Messkonfiguration bitte „Als neue Aufgabe kopieren“.',
+                        enabled: !_isSaving,
+                        repository: widget.repository,
+                        onValueTypeChanged:
+                            (v) => setState(() {
+                              _selectedValueType = v;
+                              _selectedValueUnitKey =
+                                  _defaultUnitKeyForValueType(v);
+                              _selectedValueUnitLabel = '';
+                              _sanitizeSelections();
+                            }),
+                        onValueCommitmentChanged:
+                            (v) => setState(() {
+                              _selectedValueCommitment = v;
+                              _sanitizeSelections();
+                            }),
+                        onUnitKeyChanged:
+                            (v) => setState(() {
+                              _selectedValueUnitKey = v;
+                              _selectedValueUnitLabel = '';
+                              _sanitizeSelections();
+                            }),
+                        onUnitLabelChanged:
+                            (v) => setState(() => _selectedValueUnitLabel = v),
                       ),
                     ],
                     const SizedBox(height: 20),
@@ -897,14 +1001,16 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                       startDate: _startDate,
                       helperText:
                           _startDateBlockedReason == null
-                              ? 'Beginn der erwarteten Messungen.'
+                              ? 'Beginn der Planung.'
                               : 'Startdatum bleibt unverändert.',
                       enabled: !_isSaving && _startDateBlockedReason == null,
                       onChanged: (value) => setState(() => _startDate = value),
                     ),
                     Text(
                       _startDateBlockedReason ??
-                          'Vorhandene Messwerte bleiben erhalten. Das Startdatum bestimmt, ab wann Messungen erwartet werden.',
+                          (_usesValueCapture
+                              ? 'Vorhandene Messwerte bleiben erhalten. Das Startdatum bestimmt, ab wann Messungen erwartet werden.'
+                              : 'Der erste Termin folgt dem gewählten Rhythmus.'),
                     ),
                     CalendarPlanningField(
                       value: _calendarPlanning,
@@ -922,19 +1028,32 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                       'Eine eigenständige Kopie beginnt standardmäßig heute.',
                     ),
                     const SizedBox(height: 20),
+                    if (widget.task.recurrence == HabitRecurrence.chooseNext)
+                      MoveFlexibleDate(
+                        repo: widget.repository,
+                        taskId: widget.task.id,
+                      ),
                     HabitRhythmField(
                       recurrence: _selectedRecurrence,
                       selectedDays: _selectedDays,
                       enabled: !_isSaving,
                       includeNone: !_isHabit,
+                      flexible:
+                          !_isHabit &&
+                          !_usesValueCapture &&
+                          !_usesThreeStateCapture,
                       onRecurrenceChanged: (recurrence) {
                         setState(() {
+                          if (_selectedRecurrence ==
+                              HabitRecurrence.weeklyFixedDays) {
+                            _weeklyDraft = _selectedDays;
+                          }
                           _selectedRecurrence = recurrence;
                           if (recurrence == HabitRecurrence.monthlyFixedDays) {
                             _selectedDays = {1};
                           } else if (recurrence ==
                               HabitRecurrence.weeklyFixedDays) {
-                            _selectedDays = {..._dailyWeekdays};
+                            _selectedDays = _weeklyDraft;
                           }
                           _sanitizeSelections();
                         });
@@ -945,6 +1064,16 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                         });
                       },
                     ),
+                    if (_currentConfiguration.supportsEarlyCompletion)
+                      EarlyCompletionField(
+                        value: _allowEarlyCompletion,
+                        onChanged:
+                            _isSaving
+                                ? null
+                                : (value) => setState(
+                                  () => _allowEarlyCompletion = value,
+                                ),
+                      ),
                     const SizedBox(height: 20),
                     MissedPolicyField(
                       selectedPolicy: _selectedMissedPolicy,
@@ -990,7 +1119,27 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                       },
                     ),
                     const SizedBox(height: 20),
+                    if (!_isHabit) ...[
+                      WorkField(
+                        service: widget.repository.work,
+                        taskId: widget.task.id,
+                        entryId: widget.entryId,
+                        allowSteps:
+                            _currentConfiguration.captureMode ==
+                            TaskCaptureMode.checkbox,
+                        enabled: !_isSaving,
+                        draft: _workDraft,
+                        onChanged:
+                            (value) => setState(() => _workDraft = value),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     TaskGoalField(
+                      startDate: _startDate,
+                      canAnswerNo: TaskGoalType.canAnswerNo(
+                        _selectedTaskType,
+                        _mode,
+                      ),
                       selectedGoalType: _selectedGoalType,
                       goalValue: _goalValue,
                       goalWindowDays: _goalWindowDays,
@@ -1003,9 +1152,12 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                               ? _selectedValueType
                               : TaskValueType.none,
                       enabled: !_isSaving,
-                      onGoalTypeChanged: (goalType) {
+                      onGoalTypeChanged: (type) {
                         setState(() {
-                          _selectedGoalType = goalType;
+                          final previous = TaskGoalType.base(_selectedGoalType);
+                          _selectedGoalType = type;
+                          final goalType = TaskGoalType.base(type);
+                          if (previous == goalType) return;
                           if (goalType == TaskGoalType.percentage) {
                             _goalValue = 80;
                           } else if (goalType == TaskGoalType.maxFailures) {
@@ -1046,7 +1198,30 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                         });
                       },
                     ),
+                    if (_goals case final goals?)
+                      ParallelGoalField(
+                        config: _currentConfiguration,
+                        goals: goals,
+                        enabled: !_isSaving,
+                        onChanged:
+                            (next, {bool clearOriginal = false}) =>
+                                setState(() {
+                                  _goalsChanged = true;
+                                  _goals = next;
+                                  if (clearOriginal) {
+                                    _selectedGoalType = TaskGoalType.none;
+                                  }
+                                }),
+                      ),
                     const SizedBox(height: 20),
+                    if (_selectedRecurrence != HabitRecurrence.none &&
+                        _selectedRecurrence != HabitRecurrence.chooseNext)
+                      TimeOffField(
+                        db: widget.repository.database,
+                        projectId: _selectedProjectId,
+                        taskId: widget.task.id,
+                        changes: _timeOffChoices,
+                      ),
                     ProjectDropdownField(
                       projects: snapshot.data ?? const [],
                       selectedProjectId: _selectedProjectId,
@@ -1057,6 +1232,41 @@ class _TaskEditScreenState extends State<_TaskEditForm> {
                         });
                       },
                     ),
+                    if (!widget.task.isPrivate &&
+                        SharingScope.maybeOf(context) != null)
+                      TextButton.icon(
+                        icon: const Icon(Icons.group_add_outlined),
+                        label: const Text(
+                          'In eine Freigabe kopieren oder verschieben',
+                        ),
+                        onPressed:
+                            _isSaving
+                                ? null
+                                : () async {
+                                  if (!_hasOnlyGoalChanged(
+                                        _currentConfiguration,
+                                      ) ||
+                                      _hasGoalChanged(_currentConfiguration)) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Speichere zuerst deine Änderungen. Danach kannst du den gespeicherten Stand übertragen.',
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  final target = await chooseSharedProject(
+                                    context,
+                                  );
+                                  if (target != null && context.mounted) {
+                                    await target.transfer(
+                                      context,
+                                      taskId: widget.task.id,
+                                    );
+                                  }
+                                },
+                      ),
                     const SizedBox(height: 32),
                     FilledButton.icon(
                       onPressed:
@@ -1092,7 +1302,7 @@ class _ThreeStateInfoBox extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Text(
-          'Ja zählt als Erfolg. Nein zählt als nicht erfolgreich. Ohne Auswahl bleibt der Eintrag offen. Ausnahmen wie Krankheit sollen später bewusst mit Grund eingetragen werden.',
+          'Für die Statistik zählt „Ja“ als Erfolg. Beim Ziel kannst du auch „Nein“ oder alle aktiven Eingaben zählen. Ohne Antwort bleibt der Eintrag offen.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -1129,9 +1339,6 @@ String _encodeWeekdays(Set<int> weekdays) {
 }
 
 DateTime _dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
-
-DateTime _nextLocalDay(DateTime date) =>
-    DateTime(date.year, date.month, date.day + 1);
 
 String _formatDate(DateTime date) {
   return '${date.day.toString().padLeft(2, '0')}.'
